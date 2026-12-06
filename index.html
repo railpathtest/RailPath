@@ -3613,7 +3613,14 @@
     }
 
     function setSyncStatus(text) {
-      if (syncBadge) syncBadge.textContent = text;
+      let displayTxt = text;
+      if (text === "☁️ सिंक्ड" && typeof window.getNtpcProg === 'function') {
+        const np = window.getNtpcProg() || {};
+        const shCnt = Object.keys(np.completedShifts || {}).length;
+        const mnCnt = Object.keys(np.completedMiniSets || {}).length;
+        displayTxt = `☁️ सिंक्ड (NTPC: ${shCnt} शिफ्ट, ${mnCnt} सेट)`;
+      }
+      if (syncBadge) syncBadge.textContent = displayTxt;
       const stBadge = document.getElementById("st-sync-badge");
       if (stBadge) {
         stBadge.textContent = text;
@@ -4393,6 +4400,7 @@
           negativeMarking: state.negativeMarking,
           pausedTest: state.pausedTest || null,
           pausedTests: state.pausedTests || {},
+          ntpcProgress: np,
           appSettings: getAppSettingsForCloud(),
           updatedAt: Date.now()
         };
@@ -4523,6 +4531,9 @@
             const [sSnap, nSnap] = await Promise.all([getDoc(sRef), getDoc(nRef).catch(() => null)]);
             const sData = (sSnap && sSnap.exists()) ? (sSnap.data() || {}) : {};
             const nData = (nSnap && nSnap.exists()) ? (nSnap.data() || {}) : {};
+            if (sData.ntpcProgress && typeof window.applyCloudNtpcProg === 'function') {
+              window.applyCloudNtpcProg(sData.ntpcProgress);
+            }
             if (nData.ntpcProgress) {
               sData.ntpcProgress = nData.ntpcProgress;
             }
@@ -4589,6 +4600,9 @@
           const ntpcDocRef = doc(db, "users", user.uid, "data", "railpath_ntpc_progress");
           const [snap, ntpcSnap] = await Promise.all([getDoc(ref), getDoc(ntpcDocRef).catch(() => null)]);
           const data = snap.exists() ? snap.data() : {};
+          if (data.ntpcProgress && typeof window.applyCloudNtpcProg === 'function') {
+            window.applyCloudNtpcProg(data.ntpcProgress);
+          }
           if (ntpcSnap && ntpcSnap.exists() && ntpcSnap.data() && ntpcSnap.data().ntpcProgress) {
             data.ntpcProgress = ntpcSnap.data().ntpcProgress;
           }
