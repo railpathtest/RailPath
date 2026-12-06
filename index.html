@@ -1507,7 +1507,7 @@
       };
     };
     window.rpApplyQuestionEdits = function(editsMap) {
-      if (!editsMap || typeof editsMap !== 'object' || typeof TESTS_DATA === 'undefined') return;
+      if (!editsMap || typeof editsMap !== 'object' || typeof TESTS_DATA === 'undefined' || Object.keys(editsMap).length === 0) return;
       TESTS_DATA.forEach((t) => {
         if (!t._origQuestions) {
           t._origQuestions = (t.questions || []).map((q, idx) => Object.assign({}, q, { _origIdx: idx }));
@@ -1892,6 +1892,8 @@
       });
 
       const subjTabsEl = document.getElementById('subjectTabs');
+      const testsSecEl = document.getElementById('testsSection');
+      if (testsSecEl && testsSecEl.classList.contains('hidden')) return;
       const chapGridEl = document.getElementById('chaptersGrid');
       const ntpcContEl = document.getElementById('ntpcContainer');
 
@@ -3567,7 +3569,7 @@
           onSnapshot = fsMod.onSnapshot;
           window.__rpFirebaseReady = true;
           attachAuthListener();
-          if (window.syncAllMediaWithCloud) window.syncAllMediaWithCloud();
+          if (window.syncAllMediaWithCloud) setTimeout(() => window.syncAllMediaWithCloud && window.syncAllMediaWithCloud(), 1200);
           return true;
         } catch (err) {
           console.warn("Offline mode: Firebase SDK skipped.", err);
@@ -4796,7 +4798,7 @@
     }
 
     window.__rpTryInitFirebase = loadFirebaseSdk;
-    setTimeout(loadFirebaseSdk, 80);
+    setTimeout(loadFirebaseSdk, 300);
     })();
   </script>
 
@@ -5512,6 +5514,7 @@
         const sideBtn = document.querySelector(`[data-sidebar-cat="${cat}"]`);
         if (sideBtn) setActiveSidebar(sideBtn);
         if (cat === 'ntpc' && typeof window.openNtpcMode === 'function') window.openNtpcMode('dates');
+        else if (typeof window.renderHome === 'function') window.renderHome();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
       function hideTestsSection() {
