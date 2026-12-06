@@ -4398,8 +4398,15 @@
       }
     };
 
+    let _rpCloudSaving = false;
+    let _rpCloudSaveQueued = false;
     window.saveProgressToCloud = async function () {
       if (!currentUser) return;
+      if (_rpCloudSaving) {
+        _rpCloudSaveQueued = true;
+        return;
+      }
+      _rpCloudSaving = true;
       try {
         setSyncStatus("⏳ सेव हो रहा है...");
         const ref = doc(db, "users", currentUser.uid, "data", "rrb_sci_mock_1_35_progress");
@@ -4438,7 +4445,13 @@
         setSyncStatus("☁️ सिंक्ड");
       } catch (err) {
         console.error("Cloud save error:", err);
-        setSyncStatus("⚠️ सिंक त्रुटि");
+        setSyncStatus("⚠️ सिंक त्रुटि: " + (err && err.code ? err.code : "Error"));
+      } finally {
+        _rpCloudSaving = false;
+        if (_rpCloudSaveQueued) {
+          _rpCloudSaveQueued = false;
+          setTimeout(() => { window.saveProgressToCloud && window.saveProgressToCloud(); }, 150);
+        }
       }
     };
 
@@ -6900,7 +6913,38 @@
       // Register Service Worker on https:// or localhost for full offline refresh support
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js').catch(() => {});
+          const RP_BUILD_VER = '2026-12-06-v2';
+          try {
+            if (localStorage.getItem('rp_sw_build_ver') !== RP_BUILD_VER && 'caches' in window) {
+              caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))).catch(() => {});
+              localStorage.setItem('rp_sw_build_ver', RP_BUILD_VER);
+            }
+          } catch (e) {}
+          navigator.serviceWorker.register('./sw.js?v=' + RP_BUILD_VER, { updateViaCache: 'none' }).then(reg => {
+            try { reg.update(); } catch (e) {}
+            if (reg.waiting) {
+              reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+            }
+            reg.addEventListener('updatefound', () => {
+              const nw = reg.installing;
+              if (!nw) return;
+              nw.addEventListener('statechange', () => {
+                if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                  nw.postMessage({ type: 'SKIP_WAITING' });
+                }
+              });
+            });
+          }).catch(() => {});
+          let _swReloaded = false;
+          navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (_swReloaded) return;
+            try {
+              if (sessionStorage.getItem('rp_sw_reloaded') === RP_BUILD_VER) return;
+              sessionStorage.setItem('rp_sw_reloaded', RP_BUILD_VER);
+            } catch (e) {}
+            _swReloaded = true;
+            window.location.reload();
+          });
         });
       }
 
