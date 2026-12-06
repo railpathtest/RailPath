@@ -2684,7 +2684,7 @@
         state.pausedTest = remKeys.length > 0 ? state.pausedTests[remKeys[remKeys.length - 1]] : null;
         pausedCleared = true;
       }
-      if (pausedCleared) saveProgress();
+      if (pausedCleared) saveProgress(Boolean(t.isNtpc && !state.practiceMode));
       if (t.isNtpc && !state.practiceMode && typeof window.recordNtpcResult === 'function') {
         window.recordNtpcResult(t, correct, wrong, skipped, accuracy, rawScore, state.answers, timeTaken, state.qTimes);
       }
@@ -4407,10 +4407,13 @@
         if (window.getSyllabusTrackerState) {
           payload.syllabusTracker = window.getSyllabusTrackerState();
         }
-        await Promise.all([
+        const [mainRes, ntpcRes] = await Promise.allSettled([
           setDoc(ref, JSON.parse(JSON.stringify(payload)), { merge: true }),
           window.saveNtpcToCloud ? window.saveNtpcToCloud() : Promise.resolve()
         ]);
+        if (mainRes.status === 'rejected' && ntpcRes.status === 'rejected') {
+          throw mainRes.reason;
+        }
         try { localStorage.removeItem('rp_offline_dirty'); } catch (e) {}
         setSyncStatus("☁️ सिंक्ड");
       } catch (err) {
@@ -4513,7 +4516,11 @@
             state.pausedTests = Object.assign({}, sData.pausedTests, state.pausedTests || {});
           }
           saveProgress(true);
-          const ntpcUp = (typeof window.applyCloudNtpcProg === 'function') ? window.applyCloudNtpcProg(sData.ntpcProgress || null) : false;
+          let ntpcUp = false;
+          if (typeof window.applyCloudNtpcProg === 'function') {
+            if (sData._extraNtpcProgress) ntpcUp = window.applyCloudNtpcProg(sData._extraNtpcProgress) || ntpcUp;
+            ntpcUp = window.applyCloudNtpcProg(sData.ntpcProgress || null) || ntpcUp;
+          }
           const stUp = window.applyCloudSyllabusTracker ? window.applyCloudSyllabusTracker(sData.syllabusTracker) : false;
           if (sData.appSettings) applyAppSettingsFromCloud(sData.appSettings);
           if (typeof renderHome === 'function') renderHome();
@@ -4531,10 +4538,8 @@
             const [sSnap, nSnap] = await Promise.all([getDoc(sRef), getDoc(nRef).catch(() => null)]);
             const sData = (sSnap && sSnap.exists()) ? (sSnap.data() || {}) : {};
             const nData = (nSnap && nSnap.exists()) ? (nSnap.data() || {}) : {};
-            if (sData.ntpcProgress && typeof window.applyCloudNtpcProg === 'function') {
-              window.applyCloudNtpcProg(sData.ntpcProgress);
-            }
             if (nData.ntpcProgress) {
+              if (sData.ntpcProgress) sData._extraNtpcProgress = sData.ntpcProgress;
               sData.ntpcProgress = nData.ntpcProgress;
             }
             if ((!sSnap || !sSnap.exists()) && (!nSnap || !nSnap.exists())) {
@@ -4580,14 +4585,24 @@
         }
         if (!window._rpVisSyncBound) {
           window._rpVisSyncBound = true;
-          document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible' && currentUser && navigator.onLine !== false) {
-              window.syncFromCloud && window.syncFromCloud(true);
+          const triggerAutoSync = () => {
+            if (currentUser && navigator.onLine !== false && typeof window.syncFromCloud === 'function') {
+              const now = Date.now();
+              if (!window._rpLastAutoSyncAt || (now - window._rpLastAutoSyncAt) > 4000) {
+                window._rpLastAutoSyncAt = now;
+                window.syncFromCloud(true);
+              }
             }
+          };
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') triggerAutoSync();
           });
-          window.addEventListener('online', () => {
-            if (currentUser) window.syncFromCloud && window.syncFromCloud(true);
-          });
+          window.addEventListener('focus', triggerAutoSync);
+          window.addEventListener('pageshow', triggerAutoSync);
+          window.addEventListener('online', triggerAutoSync);
+          setInterval(() => {
+            if (document.visibilityState === 'visible') triggerAutoSync();
+          }, 15000);
           document.getElementById('btn-cloud-sync-now')?.addEventListener('click', () => {
             if (userProfileMenu) userProfileMenu.classList.add('hidden');
             window.syncFromCloud && window.syncFromCloud(false);
@@ -4600,28 +4615,28 @@
           const ntpcDocRef = doc(db, "users", user.uid, "data", "railpath_ntpc_progress");
           const [snap, ntpcSnap] = await Promise.all([getDoc(ref), getDoc(ntpcDocRef).catch(() => null)]);
           const data = snap.exists() ? snap.data() : {};
-          if (data.ntpcProgress && typeof window.applyCloudNtpcProg === 'function') {
-            window.applyCloudNtpcProg(data.ntpcProgress);
-          }
-          if (ntpcSnap && ntpcSnap.exists() && ntpcSnap.data() && ntpcSnap.data().ntpcProgress) {
-            data.ntpcProgress = ntpcSnap.data().ntpcProgress;
-          }
+          const dedicatedNtpc = (ntpcSnap && ntpcSnap.exists() && ntpcSnap.data() && ntpcSnap.data().ntpcProgress) ? ntpcSnap.data().ntpcProgress : null;
           const cloudProgress = data.progress || {};
 
           let hasOfflineDirty = false;
           try { hasOfflineDirty = !!localStorage.getItem('rp_offline_dirty'); } catch (e) {}
+          let progressNeedsUpload = false;
           const merged = Object.assign({}, cloudProgress);
           Object.keys(state.progress || {}).forEach((k) => {
             const loc = state.progress[k];
             const cld = cloudProgress[k];
             if (!cld) {
               merged[k] = loc;
+              progressNeedsUpload = true;
             } else {
               const locTs = (loc && (loc.completedAt || loc.timestamp || loc.updatedAt)) || 0;
               const cldTs = (cld && (cld.completedAt || cld.timestamp || cld.updatedAt)) || 0;
               const mAtts = window.rpMergeAttempts(loc, cld);
               const latest = mAtts[0] || ((locTs >= cldTs) ? loc : cld);
               merged[k] = Object.assign({}, latest, { attempts: mAtts });
+              if (locTs > cldTs || mAtts.length > window.rpGetAttempts(cld).length) {
+                progressNeedsUpload = true;
+              }
             }
           });
           state.progress = merged;
@@ -4637,9 +4652,23 @@
             ? window.applyCloudSyllabusTracker(data.syllabusTracker)
             : false;
 
-          const ntpcNeedsUpload = (typeof window.applyCloudNtpcProg === 'function')
-            ? window.applyCloudNtpcProg(data.ntpcProgress || null)
-            : false;
+          let ntpcNeedsUpload = false;
+          if (typeof window.applyCloudNtpcProg === 'function') {
+            if (data.ntpcProgress) {
+              ntpcNeedsUpload = window.applyCloudNtpcProg(data.ntpcProgress) || ntpcNeedsUpload;
+            }
+            if (dedicatedNtpc) {
+              ntpcNeedsUpload = window.applyCloudNtpcProg(dedicatedNtpc) || ntpcNeedsUpload;
+            } else if (!data.ntpcProgress) {
+              ntpcNeedsUpload = window.applyCloudNtpcProg(null) || ntpcNeedsUpload;
+            }
+            if (!ntpcSnap || !ntpcSnap.exists()) {
+              const npNow = (typeof window.getNtpcProg === 'function') ? window.getNtpcProg() : {};
+              if (Object.keys(npNow.completedShifts || {}).length > 0 || Object.keys(npNow.completedMiniSets || {}).length > 0) {
+                ntpcNeedsUpload = true;
+              }
+            }
+          }
 
           const appNeedsUpload = !data.appSettings;
           if (data.appSettings) {
@@ -4701,7 +4730,7 @@
             console.warn("Login counter sync warning:", cntErr);
           }
 
-          if (hasOfflineDirty || Object.keys(state.progress).length > Object.keys(cloudProgress).length || stNeedsUpload || ntpcNeedsUpload || appNeedsUpload) {
+          if (hasOfflineDirty || progressNeedsUpload || Object.keys(state.progress).length > Object.keys(cloudProgress).length || stNeedsUpload || ntpcNeedsUpload || appNeedsUpload) {
             const uploadPayload = {
               progress: state.progress,
               negativeMarking: state.negativeMarking,
@@ -9069,6 +9098,13 @@
     window.renderNtpcSection = function() {
       const root = document.getElementById('ntpcContainer');
       if (!root) return;
+      if (typeof window.syncFromCloud === 'function' && navigator.onLine !== false) {
+        const now = Date.now();
+        if (!window._rpLastNtpcAutoSync || (now - window._rpLastNtpcAutoSync) > 5000) {
+          window._rpLastNtpcAutoSync = now;
+          setTimeout(() => { window.syncFromCloud && window.syncFromCloud(true); }, 50);
+        }
+      }
 
       const doneShifts = Object.keys(ntpcProg.completedShifts || {}).length;
       const acc = ntpcProg.attempted > 0 ? Math.round((ntpcProg.correct / ntpcProg.attempted) * 100) + '%' : '—';
@@ -9597,7 +9633,7 @@
           const mAtts = (typeof window.rpMergeAttempts === 'function') ? window.rpMergeAttempts(lShifts[k], cShifts[k]) : [];
           const latest = mAtts[0] || (lTs >= cTs ? lShifts[k] : cShifts[k]);
           mergedShifts[k] = Object.assign({}, latest, { attempts: mAtts });
-          if (lTs > cTs) needsUpload = true;
+          if (lTs > cTs || (typeof window.rpGetAttempts === "function" && mAtts.length > window.rpGetAttempts(cShifts[k]).length)) needsUpload = true;
         }
       });
       const cMini = cloudNtpc.completedMiniSets || {};
@@ -9613,7 +9649,7 @@
           const mAtts = (typeof window.rpMergeAttempts === 'function') ? window.rpMergeAttempts(lMini[k], cMini[k]) : [];
           const latest = mAtts[0] || (lTs >= cTs ? lMini[k] : cMini[k]);
           mergedMini[k] = Object.assign({}, latest, { attempts: mAtts });
-          if (lTs > cTs) needsUpload = true;
+          if (lTs > cTs || (typeof window.rpGetAttempts === "function" && mAtts.length > window.rpGetAttempts(cMini[k]).length)) needsUpload = true;
         }
       });
       ntpcProg = {
