@@ -1701,6 +1701,7 @@
     window.toggleTestLanguage = function() {
       state.testLang = (state.testLang === 'en') ? 'hi' : 'en';
       try { localStorage.setItem('rp_test_lang_v1', state.testLang); } catch (e) {}
+      if (window.saveProgressToCloud) window.saveProgressToCloud();
       updateTestLangUI();
       const tv = document.getElementById('testView');
       if (tv && !tv.classList.contains('hidden') && state.activeTest) {
@@ -3077,6 +3078,8 @@
       document.getElementById('revReattemptBtn')?.addEventListener('click', () => {
         state.revReattemptMode = !state.revReattemptMode;
         if (!state.revReattemptMode) state.revTempAnswers = {};
+        try { localStorage.setItem('rp_rev_reattempt_v1', state.revReattemptMode ? '1' : '0'); } catch (e) {}
+        if (window.saveProgressToCloud) window.saveProgressToCloud();
         renderReviewList();
       });
       document.getElementById('revMobilePaletteBtn')?.addEventListener('click', () => {
@@ -3549,6 +3552,8 @@
       return {
         darkMode: Boolean(state.darkMode),
         fontSizePx: state.fontSizePx || 17,
+        revReattemptMode: Boolean(state.revReattemptMode),
+        testLang: state.testLang || 'hi',
         notice,
         reports,
         adminPin,
@@ -3572,6 +3577,15 @@
         changed = true;
       }
       if (changed) applyThemeAndFont();
+      if (typeof cloudApp.revReattemptMode === 'boolean' && cloudApp.revReattemptMode !== state.revReattemptMode) {
+        state.revReattemptMode = cloudApp.revReattemptMode;
+        try { localStorage.setItem('rp_rev_reattempt_v1', state.revReattemptMode ? '1' : '0'); } catch (e) {}
+      }
+      if ((cloudApp.testLang === 'hi' || cloudApp.testLang === 'en') && cloudApp.testLang !== state.testLang) {
+        state.testLang = cloudApp.testLang;
+        try { localStorage.setItem('rp_test_lang_v1', state.testLang); } catch (e) {}
+        if (typeof updateTestLangUI === 'function') updateTestLangUI();
+      }
 
       if (cloudApp.notice && typeof cloudApp.notice === 'object') {
         try { localStorage.setItem(APP_META_KEYS.notice, JSON.stringify(cloudApp.notice)); } catch (e) {}
@@ -4671,6 +4685,7 @@
     (function initExtras() {
       try {
         state.darkMode = localStorage.getItem('rrb_sci_theme') === 'dark';
+        state.revReattemptMode = localStorage.getItem('rp_rev_reattempt_v1') === '1';
         const savedFs = parseInt(localStorage.getItem('rrb_sci_fontsize') || '17', 10);
         if (!isNaN(savedFs) && savedFs >= 12 && savedFs <= 34) state.fontSizePx = savedFs;
       } catch (e) {}
