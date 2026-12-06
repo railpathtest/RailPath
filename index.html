@@ -1397,21 +1397,22 @@
 
     window.rpGetAttempts = function(entry) {
       if (!entry || typeof entry !== 'object') return [];
-      if (Array.isArray(entry.attempts) && entry.attempts.length > 0) return entry.attempts;
+      if (Array.isArray(entry.attempts) && entry.attempts.length > 0) return entry.attempts.slice(0, 10);
       if (Array.isArray(entry.answers)) {
-        return [{
-          score: entry.score || entry.bestStr || (entry.best != null ? String(entry.best) : '0'),
-          best: entry.best,
-          bestStr: entry.bestStr || entry.score,
+        const obj = {
+          score: String(entry.score || entry.bestStr || (entry.best != null ? entry.best : '0')),
           correct: entry.correct ?? 0,
           wrong: entry.wrong ?? 0,
           skipped: entry.skipped ?? 0,
           accuracy: entry.accuracy ?? 0,
           timeTaken: entry.timeTaken || 0,
-          answers: entry.answers,
-          qTimes: Array.isArray(entry.qTimes) ? entry.qTimes : [],
+          answers: entry.answers.map(x => (x === undefined ? null : x)),
+          qTimes: Array.isArray(entry.qTimes) ? entry.qTimes.map(x => Number(x || 0)) : [],
           completedAt: entry.completedAt || 0
-        }];
+        };
+        if (entry.best != null) obj.best = entry.best;
+        if (entry.bestStr != null) obj.bestStr = String(entry.bestStr);
+        return [obj];
       }
       return [];
     };
@@ -1427,7 +1428,7 @@
       });
       return Array.from(seen.values())
         .sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0))
-        .slice(0, 20);
+        .slice(0, 10);
     };
 
     window.renderAttemptHistoryBar = function(attempts, activeIdx, totalQs, onSelect) {
@@ -3526,7 +3527,7 @@
       });
       window.addEventListener("offline", updateOfflineBadge);
 
-      let app, auth, db, provider, doc, getDoc, setDoc, deleteDoc, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged;
+      let app, auth, db, provider, doc, getDoc, setDoc, deleteDoc, onSnapshot, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged;
       async function loadFirebaseSdk() {
         if (window.__rpFirebaseReady) return true;
         if (navigator.onLine === false) return false;
@@ -3557,6 +3558,7 @@
           getDoc = fsMod.getDoc;
           setDoc = fsMod.setDoc;
           deleteDoc = fsMod.deleteDoc;
+          onSnapshot = fsMod.onSnapshot;
           window.__rpFirebaseReady = true;
           attachAuthListener();
           if (window.syncAllMediaWithCloud) window.syncAllMediaWithCloud();
@@ -4385,7 +4387,7 @@
         if (window.getSyllabusTrackerState) {
           payload.syllabusTracker = window.getSyllabusTrackerState();
         }
-        await setDoc(ref, payload, { merge: true });
+        await setDoc(ref, JSON.parse(JSON.stringify(payload)), { merge: true });
         try { localStorage.removeItem('rp_offline_dirty'); } catch (e) {}
         setSyncStatus("☁️ सिंक्ड");
       } catch (err) {
@@ -4463,43 +4465,73 @@
           if (userAvatarFallback) userAvatarFallback.classList.remove("hidden");
         }
 
+        window.applyCloudSnapshotData = function(sData) {
+          if (!sData || typeof sData !== 'object') return false;
+          let needsUp = false;
+          const cProg = sData.progress || {};
+          const mProg = Object.assign({}, cProg);
+          Object.keys(state.progress || {}).forEach((k) => {
+            const loc = state.progress[k];
+            const cld = cProg[k];
+            if (!cld) {
+              mProg[k] = loc;
+              needsUp = true;
+            } else {
+              const locTs = (loc && (loc.completedAt || loc.timestamp || loc.updatedAt)) || 0;
+              const cldTs = (cld && (cld.completedAt || cld.timestamp || cld.updatedAt)) || 0;
+              const mAtts = window.rpMergeAttempts(loc, cld);
+              const latest = mAtts[0] || ((locTs >= cldTs) ? loc : cld);
+              mProg[k] = Object.assign({}, latest, { attempts: mAtts });
+              if (locTs > cldTs || mAtts.length > window.rpGetAttempts(cld).length) needsUp = true;
+            }
+          });
+          state.progress = mProg;
+          if (sData.pausedTests && typeof sData.pausedTests === 'object') {
+            state.pausedTests = Object.assign({}, sData.pausedTests, state.pausedTests || {});
+          }
+          saveProgress(true);
+          const ntpcUp = (typeof window.applyCloudNtpcProg === 'function') ? window.applyCloudNtpcProg(sData.ntpcProgress || null) : false;
+          const stUp = window.applyCloudSyllabusTracker ? window.applyCloudSyllabusTracker(sData.syllabusTracker) : false;
+          if (sData.appSettings) applyAppSettingsFromCloud(sData.appSettings);
+          if (typeof renderHome === 'function') renderHome();
+          if (state.categoryFilter === 'ntpc' && typeof window.renderNtpcSection === 'function') window.renderNtpcSection();
+          if (state.showAnalytics && typeof renderAnalytics === 'function') renderAnalytics();
+          return needsUp || ntpcUp || stUp;
+        };
+
         window.syncFromCloud = async function(silent) {
           if (!currentUser || !db || !doc || !getDoc) return;
           try {
             if (!silent) setSyncStatus("⏳ सिंक हो रहा है...");
             const sRef = doc(db, "users", currentUser.uid, "data", "rrb_sci_mock_1_35_progress");
             const sSnap = await getDoc(sRef);
-            if (!sSnap.exists()) return;
-            const sData = sSnap.data() || {};
-            const cProg = sData.progress || {};
-            const mProg = Object.assign({}, cProg);
-            Object.keys(state.progress || {}).forEach((k) => {
-              const loc = state.progress[k];
-              const cld = cProg[k];
-              if (!cld) { mProg[k] = loc; }
-              else {
-                const locTs = (loc && (loc.completedAt || loc.timestamp || loc.updatedAt)) || 0;
-                const cldTs = (cld && (cld.completedAt || cld.timestamp || cld.updatedAt)) || 0;
-                const mAtts = window.rpMergeAttempts(loc, cld);
-                const latest = mAtts[0] || ((locTs >= cldTs) ? loc : cld);
-                mProg[k] = Object.assign({}, latest, { attempts: mAtts });
+            if (!sSnap.exists()) {
+              if (Object.keys(state.progress || {}).length > 0 || (typeof window.getNtpcProg === 'function' && Object.keys((window.getNtpcProg() || {}).completedShifts || {}).length > 0)) {
+                await window.saveProgressToCloud();
               }
-            });
-            state.progress = mProg;
-            if (sData.pausedTests && typeof sData.pausedTests === 'object') {
-              state.pausedTests = Object.assign({}, sData.pausedTests, state.pausedTests || {});
+              return;
             }
-            saveProgress(true);
-            if (typeof window.applyCloudNtpcProg === 'function') window.applyCloudNtpcProg(sData.ntpcProgress || null);
-            if (window.applyCloudSyllabusTracker) window.applyCloudSyllabusTracker(sData.syllabusTracker);
-            if (sData.appSettings) applyAppSettingsFromCloud(sData.appSettings);
-            setSyncStatus("☁️ सिंक्ड");
-            if (typeof renderHome === 'function') renderHome();
-            if (state.categoryFilter === 'ntpc' && typeof window.renderNtpcSection === 'function') window.renderNtpcSection();
+            const needsUp = window.applyCloudSnapshotData(sSnap.data() || {});
+            if (needsUp) {
+              await window.saveProgressToCloud();
+            } else {
+              setSyncStatus("☁️ सिंक्ड");
+            }
           } catch (e) {
             if (!silent) setSyncStatus("⚠️ सिंक त्रुटि");
           }
         };
+
+        if (typeof onSnapshot === 'function') {
+          if (window._rpUnsubSnap) { try { window._rpUnsubSnap(); } catch (e) {} }
+          const rtRef = doc(db, "users", user.uid, "data", "rrb_sci_mock_1_35_progress");
+          window._rpUnsubSnap = onSnapshot(rtRef, (snap) => {
+            if (!snap.exists()) return;
+            if (snap.metadata && snap.metadata.hasPendingWrites) return;
+            window.applyCloudSnapshotData(snap.data() || {});
+            setSyncStatus("☁️ सिंक्ड");
+          }, () => {});
+        }
         if (!window._rpVisSyncBound) {
           window._rpVisSyncBound = true;
           document.addEventListener('visibilitychange', () => {
@@ -4629,7 +4661,7 @@
             if (window.getSyllabusTrackerState) {
               uploadPayload.syllabusTracker = window.getSyllabusTrackerState();
             }
-            await setDoc(ref, uploadPayload, { merge: true });
+            await setDoc(ref, JSON.parse(JSON.stringify(uploadPayload)), { merge: true });
           }
 
           try { localStorage.removeItem('rp_offline_dirty'); } catch (e) {}
