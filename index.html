@@ -789,6 +789,9 @@
                   <div id="cloud-sync-badge" class="text-[11px] font-semibold text-emerald-600 mt-0.5">☁️</div>
                   <div id="user-login-count" class="text-[11px] font-semibold text-indigo-600 mt-0.5">🔐 लॉग-इन: 0 बार</div>
                 </div>
+                <button id="btn-cloud-sync-now" type="button" class="w-full flex items-center justify-center gap-1.5 px-3 py-2 mb-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition cursor-pointer">
+                  <span>🔄</span><span>अभी सिंक करें</span>
+                </button>
                 <button id="btn-google-logout" type="button" class="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-500 text-rose-700 hover:text-white text-xs font-bold transition cursor-pointer">
                   <span>लॉग-आउट</span>
                 </button>
@@ -1254,6 +1257,7 @@
           <button id="backHomeBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold cursor-pointer">🏠 होम पर जाएं</button>
         </div>
       </div>
+      <div id="resAttemptHistoryBar" class="hidden mt-4 pt-3 border-t border-slate-100"></div>
 
       <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-5">
         <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3.5 text-center">
@@ -1390,6 +1394,75 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
     }
+
+    window.rpGetAttempts = function(entry) {
+      if (!entry || typeof entry !== 'object') return [];
+      if (Array.isArray(entry.attempts) && entry.attempts.length > 0) return entry.attempts;
+      if (Array.isArray(entry.answers)) {
+        return [{
+          score: entry.score || entry.bestStr || (entry.best != null ? String(entry.best) : '0'),
+          best: entry.best,
+          bestStr: entry.bestStr || entry.score,
+          correct: entry.correct ?? 0,
+          wrong: entry.wrong ?? 0,
+          skipped: entry.skipped ?? 0,
+          accuracy: entry.accuracy ?? 0,
+          timeTaken: entry.timeTaken || 0,
+          answers: entry.answers,
+          qTimes: Array.isArray(entry.qTimes) ? entry.qTimes : [],
+          completedAt: entry.completedAt || 0
+        }];
+      }
+      return [];
+    };
+
+    window.rpMergeAttempts = function(locEntry, cldEntry) {
+      const all = [...window.rpGetAttempts(locEntry), ...window.rpGetAttempts(cldEntry)];
+      const seen = new Map();
+      all.forEach(a => {
+        if (!a || !Array.isArray(a.answers)) return;
+        const ts = Number(a.completedAt || 0);
+        const key = ts > 0 ? String(ts) : `noTs_${a.correct}_${a.wrong}_${a.skipped}`;
+        if (!seen.has(key)) seen.set(key, a);
+      });
+      return Array.from(seen.values())
+        .sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0))
+        .slice(0, 20);
+    };
+
+    window.renderAttemptHistoryBar = function(attempts, activeIdx, totalQs, onSelect) {
+      const bar = document.getElementById('resAttemptHistoryBar');
+      if (!bar) return;
+      if (!Array.isArray(attempts) || attempts.length === 0) {
+        bar.classList.add('hidden');
+        bar.innerHTML = '';
+        return;
+      }
+      const total = attempts.length;
+      const pills = attempts.map((att, idx) => {
+        const num = total - idx;
+        const isAct = idx === activeIdx;
+        const dt = att.completedAt ? new Date(att.completedAt).toLocaleString('hi-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+        const sc = att.score || att.bestStr || (att.best != null ? String(att.best) : '0');
+        return `
+          <button type="button" data-att-idx="${idx}" class="res-att-pill px-3 py-1.5 rounded-xl border text-left text-xs transition cursor-pointer shrink-0 ${isAct ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-slate-50 hover:bg-indigo-50 text-slate-700 border-slate-200'}">
+            <div class="font-bold">प्रयास #${num}${idx === 0 ? ' (नवीनतम)' : ''} • ${sc}/${totalQs} (${att.accuracy ?? 0}%)</div>
+            ${dt ? `<div class="text-[10px] ${isAct ? 'text-indigo-100' : 'text-slate-500'}">🕒 ${dt}</div>` : ''}
+          </button>
+        `;
+      }).join('');
+      bar.innerHTML = `
+        <div class="text-xs font-bold text-slate-700 mb-2">📜 सभी प्रयास (Attempt History — ${total}): <span class="font-normal text-slate-500">किसी भी प्रयास का पूरा विवरण देखने के लिए क्लिक करें</span></div>
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">${pills}</div>
+      `;
+      bar.classList.remove('hidden');
+      bar.querySelectorAll('.res-att-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-att-idx')) || 0;
+          if (typeof onSelect === 'function') onSelect(idx);
+        });
+      });
+    };
 
     let state = {
       categoryFilter: 'sm',
@@ -2526,13 +2599,16 @@
       });
     };
 
-    function viewSavedResult(testObj) {
+    function viewSavedResult(testObj, attemptIdx) {
       const prog = state.progress[testObj.id];
       if (!prog) return;
+      const attempts = window.rpGetAttempts(prog);
+      const aIdx = (typeof attemptIdx === 'number' && attemptIdx >= 0 && attemptIdx < attempts.length) ? attemptIdx : 0;
+      const activeAtt = attempts[aIdx] || prog;
       state.activeTest = testObj;
       state.practiceMode = false;
-      state.answers = Array.isArray(prog.answers) && prog.answers.length === testObj.questions.length
-        ? [...prog.answers]
+      state.answers = Array.isArray(activeAtt.answers)
+        ? testObj.questions.map((_, i) => (i < activeAtt.answers.length && activeAtt.answers[i] !== undefined) ? activeAtt.answers[i] : null)
         : new Array(testObj.questions.length).fill(null);
 
       document.getElementById('homeView').classList.add('hidden');
@@ -2542,8 +2618,9 @@
 
       const badgeText = testObj.category === 'pyq' ? `PYQ-${testObj.num}` : (testObj.category === 'notes' ? `Notes-${testObj.num}` : `Test-${testObj.num}`);
       document.getElementById('resBadge').textContent = badgeText;
-      document.getElementById('resTitle').textContent = `${testObj.titleHi} — सहेजा गया परिणाम`;
-      const tt = typeof prog.timeTaken === 'number' ? formatTime(prog.timeTaken) : '—';
+      const attNumLabel = attempts.length > 1 ? ` (प्रयास #${attempts.length - aIdx})` : '';
+      document.getElementById('resTitle').textContent = `${testObj.titleHi} — सहेजा गया परिणाम${attNumLabel}`;
+      const tt = typeof activeAtt.timeTaken === 'number' ? formatTime(activeAtt.timeTaken) : '—';
       document.getElementById('resTimeInfo').textContent = `लिया गया समय: ${tt} / ${formatTime(testObj.timeSec)}`;
 
       let vsrC = 0, vsrW = 0, vsrS = 0;
@@ -2561,8 +2638,11 @@
       document.getElementById('resWrong').textContent = vsrW;
       document.getElementById('resSkipped').textContent = vsrS;
       document.getElementById('resAccuracy').textContent = `${vsrAcc}%`;
+      if (typeof window.renderAttemptHistoryBar === 'function') {
+        window.renderAttemptHistoryBar(attempts, aIdx, testObj.questions.length, (nextIdx) => viewSavedResult(testObj, nextIdx));
+      }
       if (typeof window.renderSectionAnalysis === 'function') {
-        window.renderSectionAnalysis(testObj, state.answers, prog.qTimes || null, prog.timeTaken);
+        window.renderSectionAnalysis(testObj, state.answers, activeAtt.qTimes || null, activeAtt.timeTaken);
       }
 
       state.reviewFilter = 'all';
@@ -2608,7 +2688,8 @@
         window.recordNtpcResult(t, correct, wrong, skipped, accuracy, rawScore, state.answers, timeTaken, state.qTimes);
       }
       if (!t.isRandom && !t.isNtpc && !state.practiceMode) {
-        state.progress[t.id] = {
+        const prevAttempts = window.rpGetAttempts(state.progress[t.id]);
+        const newAttempt = {
           score: scoreStr,
           correct,
           wrong,
@@ -2619,6 +2700,8 @@
           qTimes: [...(state.qTimes || [])],
           completedAt: Date.now()
         };
+        const allAttempts = [newAttempt, ...prevAttempts].slice(0, 20);
+        state.progress[t.id] = Object.assign({}, newAttempt, { attempts: allAttempts });
         saveProgress();
         if (window.syncRailPathToSyllabus) {
           window.syncRailPathToSyllabus(state.progress, t);
@@ -2638,6 +2721,24 @@
       document.getElementById('resWrong').textContent = wrong;
       document.getElementById('resSkipped').textContent = skipped;
       document.getElementById('resAccuracy').textContent = `${accuracy}%`;
+      if (typeof window.renderAttemptHistoryBar === 'function') {
+        if (!state.practiceMode && !t.isRandom) {
+          if (t.isNtpc && typeof window.getNtpcProg === 'function') {
+            const np = window.getNtpcProg() || {};
+            const entry = t.ntpcShiftId ? (np.completedShifts || {})[t.ntpcShiftId] : (t.ntpcSetId ? (np.completedMiniSets || {})[t.ntpcSetId] : null);
+            const atts = window.rpGetAttempts(entry);
+            window.renderAttemptHistoryBar(atts, 0, t.questions.length, (idx) => {
+              if (t.ntpcShiftId && typeof window.openNtpcShiftReview === 'function') window.openNtpcShiftReview(t.ntpcShiftId, idx);
+              else if (t.ntpcSetId && typeof window.openNtpcMiniReview === 'function') window.openNtpcMiniReview(t.ntpcSetId, idx);
+            });
+          } else {
+            const atts = window.rpGetAttempts(state.progress[t.id]);
+            window.renderAttemptHistoryBar(atts, 0, t.questions.length, (idx) => viewSavedResult(t, idx));
+          }
+        } else {
+          window.renderAttemptHistoryBar([], 0, t.questions.length);
+        }
+      }
       if (typeof window.renderSectionAnalysis === 'function') {
         window.renderSectionAnalysis(t, state.answers, state.qTimes, timeTaken);
       }
@@ -3263,7 +3364,7 @@
                 <div class="flex items-center gap-1.5 flex-wrap mb-1">
                   <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">${catLabel}</span>
                   <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">${t.subjectHi}</span>
-                  ${dt ? `<span class="text-[10px] text-slate-500">🕒 ${dt}</span>` : ''}
+                  ${dt ? `<span class="text-[10px] text-slate-500">🕒 ${dt}</span>` : ''}${(Array.isArray(p.attempts) && p.attempts.length > 1) ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200">🔄 ${p.attempts.length} प्रयास</span>` : ''}
                 </div>
                 <div class="text-sm font-bold text-slate-900 leading-snug">${t.titleHi}</div>
                 <div class="text-xs text-slate-600 mt-1 flex items-center gap-3 flex-wrap">
@@ -4285,6 +4386,7 @@
           payload.syllabusTracker = window.getSyllabusTrackerState();
         }
         await setDoc(ref, payload, { merge: true });
+        try { localStorage.removeItem('rp_offline_dirty'); } catch (e) {}
         setSyncStatus("☁️ सिंक्ड");
       } catch (err) {
         console.error("Cloud save error:", err);
@@ -4361,6 +4463,59 @@
           if (userAvatarFallback) userAvatarFallback.classList.remove("hidden");
         }
 
+        window.syncFromCloud = async function(silent) {
+          if (!currentUser || !db || !doc || !getDoc) return;
+          try {
+            if (!silent) setSyncStatus("⏳ सिंक हो रहा है...");
+            const sRef = doc(db, "users", currentUser.uid, "data", "rrb_sci_mock_1_35_progress");
+            const sSnap = await getDoc(sRef);
+            if (!sSnap.exists()) return;
+            const sData = sSnap.data() || {};
+            const cProg = sData.progress || {};
+            const mProg = Object.assign({}, cProg);
+            Object.keys(state.progress || {}).forEach((k) => {
+              const loc = state.progress[k];
+              const cld = cProg[k];
+              if (!cld) { mProg[k] = loc; }
+              else {
+                const locTs = (loc && (loc.completedAt || loc.timestamp || loc.updatedAt)) || 0;
+                const cldTs = (cld && (cld.completedAt || cld.timestamp || cld.updatedAt)) || 0;
+                const mAtts = window.rpMergeAttempts(loc, cld);
+                const latest = mAtts[0] || ((locTs >= cldTs) ? loc : cld);
+                mProg[k] = Object.assign({}, latest, { attempts: mAtts });
+              }
+            });
+            state.progress = mProg;
+            if (sData.pausedTests && typeof sData.pausedTests === 'object') {
+              state.pausedTests = Object.assign({}, sData.pausedTests, state.pausedTests || {});
+            }
+            saveProgress(true);
+            if (typeof window.applyCloudNtpcProg === 'function') window.applyCloudNtpcProg(sData.ntpcProgress || null);
+            if (window.applyCloudSyllabusTracker) window.applyCloudSyllabusTracker(sData.syllabusTracker);
+            if (sData.appSettings) applyAppSettingsFromCloud(sData.appSettings);
+            setSyncStatus("☁️ सिंक्ड");
+            if (typeof renderHome === 'function') renderHome();
+            if (state.categoryFilter === 'ntpc' && typeof window.renderNtpcSection === 'function') window.renderNtpcSection();
+          } catch (e) {
+            if (!silent) setSyncStatus("⚠️ सिंक त्रुटि");
+          }
+        };
+        if (!window._rpVisSyncBound) {
+          window._rpVisSyncBound = true;
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && currentUser && navigator.onLine !== false) {
+              window.syncFromCloud && window.syncFromCloud(true);
+            }
+          });
+          window.addEventListener('online', () => {
+            if (currentUser) window.syncFromCloud && window.syncFromCloud(true);
+          });
+          document.getElementById('btn-cloud-sync-now')?.addEventListener('click', () => {
+            if (userProfileMenu) userProfileMenu.classList.add('hidden');
+            window.syncFromCloud && window.syncFromCloud(false);
+          });
+        }
+
         try {
           setSyncStatus("⏳ लोड हो रहा है...");
           const ref = doc(db, "users", user.uid, "data", "rrb_sci_mock_1_35_progress");
@@ -4379,7 +4534,9 @@
             } else {
               const locTs = (loc && (loc.completedAt || loc.timestamp || loc.updatedAt)) || 0;
               const cldTs = (cld && (cld.completedAt || cld.timestamp || cld.updatedAt)) || 0;
-              merged[k] = (hasOfflineDirty || locTs >= cldTs) ? loc : cld;
+              const mAtts = window.rpMergeAttempts(loc, cld);
+              const latest = mAtts[0] || ((locTs >= cldTs) ? loc : cld);
+              merged[k] = Object.assign({}, latest, { attempts: mAtts });
             }
           });
           state.progress = merged;
@@ -8648,9 +8805,13 @@
       }
     }
 
-    function viewNtpcSavedShift(shift) {
+    function viewNtpcSavedShift(shift, attemptIdx) {
       const info = ntpcProg.completedShifts[shift.shift_id];
-      if (!info || !Array.isArray(info.answers)) return;
+      if (!info) return;
+      const attempts = window.rpGetAttempts(info);
+      if (attempts.length === 0) return;
+      const aIdx = (typeof attemptIdx === 'number' && attemptIdx >= 0 && attemptIdx < attempts.length) ? attemptIdx : 0;
+      const activeAtt = attempts[aIdx];
       const converted = shift.questions.map(q => convertNtpcQuestion(Object.assign({}, q, { shiftDate: shift.date, shiftTime: shift.time })));
       state.activeTest = {
         id: 'ntpc-shift-' + shift.shift_id,
@@ -8661,9 +8822,9 @@
         ntpcShiftId: shift.shift_id,
         ntpcBadge: `NTPC Shift-${shift.shift_id}`
       };
-      state.answers = converted.map((_, i) => (i < info.answers.length && info.answers[i] !== undefined) ? info.answers[i] : null);
+      state.answers = converted.map((_, i) => (i < activeAtt.answers.length && activeAtt.answers[i] !== undefined) ? activeAtt.answers[i] : null);
       state.totalTime = 90 * 60;
-      state.timeLeft = Math.max(0, (90 * 60) - (info.timeTaken || 0));
+      state.timeLeft = Math.max(0, (90 * 60) - (activeAtt.timeTaken || 0));
 
       document.getElementById('homeView').classList.add('hidden');
       document.getElementById('testView').classList.add('hidden');
@@ -8682,15 +8843,20 @@
       const vnsAcc = vnsAtt > 0 ? Math.round((vnsC / vnsAtt) * 100) : 0;
 
       document.getElementById('resBadge').textContent = `NTPC Shift-${shift.shift_id}`;
-      document.getElementById('resTitle').textContent = `RRB NTPC Full Test — ${shift.date} (${formatNtpcShiftLabel(shift.time)})`;
-      document.getElementById('resTimeInfo').textContent = `सहेजा गया परिणाम • ${converted.length} प्रश्न`;
+      const attLbl = attempts.length > 1 ? ` (प्रयास #${attempts.length - aIdx})` : '';
+      document.getElementById('resTitle').textContent = `RRB NTPC Full Test — ${shift.date} (${formatNtpcShiftLabel(shift.time)})${attLbl}`;
+      const ttStr = typeof activeAtt.timeTaken === 'number' && activeAtt.timeTaken > 0 ? ` • समय: ${formatTime(activeAtt.timeTaken)}` : '';
+      document.getElementById('resTimeInfo').textContent = `सहेजा गया परिणाम • ${converted.length} प्रश्न${ttStr}`;
       document.getElementById('resScore').textContent = `${vnsScoreStr} / ${converted.length}`;
       document.getElementById('resCorrect').textContent = vnsC;
       document.getElementById('resWrong').textContent = vnsW;
       document.getElementById('resSkipped').textContent = vnsS;
       document.getElementById('resAccuracy').textContent = `${vnsAcc}%`;
+      if (typeof window.renderAttemptHistoryBar === 'function') {
+        window.renderAttemptHistoryBar(attempts, aIdx, converted.length, (nextIdx) => viewNtpcSavedShift(shift, nextIdx));
+      }
       if (typeof window.renderSectionAnalysis === 'function') {
-        window.renderSectionAnalysis(state.activeTest, state.answers, info.qTimes || null, info.timeTaken);
+        window.renderSectionAnalysis(state.activeTest, state.answers, activeAtt.qTimes || null, activeAtt.timeTaken);
       }
 
       state.reviewFilter = 'all';
@@ -8698,9 +8864,13 @@
       if (typeof renderReviewList === 'function') renderReviewList();
     }
 
-    function viewNtpcSavedMiniSet(setId, title, questions, durationSec, badge) {
+    function viewNtpcSavedMiniSet(setId, title, questions, durationSec, badge, attemptIdx) {
       const info = (ntpcProg.completedMiniSets || {})[setId];
-      if (!info || !Array.isArray(info.answers)) return;
+      if (!info) return;
+      const attempts = window.rpGetAttempts(info);
+      if (attempts.length === 0) return;
+      const aIdx = (typeof attemptIdx === 'number' && attemptIdx >= 0 && attemptIdx < attempts.length) ? attemptIdx : 0;
+      const activeAtt = attempts[aIdx];
       const converted = questions.map(convertNtpcQuestion);
       state.activeTest = {
         id: setId,
@@ -8711,9 +8881,9 @@
         ntpcSetId: setId,
         ntpcBadge: badge
       };
-      state.answers = converted.map((_, i) => (i < info.answers.length && info.answers[i] !== undefined) ? info.answers[i] : null);
+      state.answers = converted.map((_, i) => (i < activeAtt.answers.length && activeAtt.answers[i] !== undefined) ? activeAtt.answers[i] : null);
       state.totalTime = durationSec;
-      state.timeLeft = Math.max(0, durationSec - (info.timeTaken || 0));
+      state.timeLeft = Math.max(0, durationSec - (activeAtt.timeTaken || 0));
 
       document.getElementById('homeView').classList.add('hidden');
       document.getElementById('testView').classList.add('hidden');
@@ -8732,15 +8902,20 @@
       const vnmAcc = vnmAtt > 0 ? Math.round((vnmC / vnmAtt) * 100) : 0;
 
       document.getElementById('resBadge').textContent = badge;
-      document.getElementById('resTitle').textContent = `${title} — परिणाम`;
-      document.getElementById('resTimeInfo').textContent = `सहेजा गया परिणाम • ${converted.length} प्रश्न`;
+      const attLbl = attempts.length > 1 ? ` (प्रयास #${attempts.length - aIdx})` : '';
+      document.getElementById('resTitle').textContent = `${title} — परिणाम${attLbl}`;
+      const ttStr = typeof activeAtt.timeTaken === 'number' && activeAtt.timeTaken > 0 ? ` • समय: ${formatTime(activeAtt.timeTaken)}` : '';
+      document.getElementById('resTimeInfo').textContent = `सहेजा गया परिणाम • ${converted.length} प्रश्न${ttStr}`;
       document.getElementById('resScore').textContent = `${vnmScoreStr} / ${converted.length}`;
       document.getElementById('resCorrect').textContent = vnmC;
       document.getElementById('resWrong').textContent = vnmW;
       document.getElementById('resSkipped').textContent = vnmS;
       document.getElementById('resAccuracy').textContent = `${vnmAcc}%`;
+      if (typeof window.renderAttemptHistoryBar === 'function') {
+        window.renderAttemptHistoryBar(attempts, aIdx, converted.length, (nextIdx) => viewNtpcSavedMiniSet(setId, title, questions, durationSec, badge, nextIdx));
+      }
       if (typeof window.renderSectionAnalysis === 'function') {
-        window.renderSectionAnalysis(state.activeTest, state.answers, info.qTimes || null, info.timeTaken);
+        window.renderSectionAnalysis(state.activeTest, state.answers, activeAtt.qTimes || null, activeAtt.timeTaken);
       }
 
       state.reviewFilter = 'all';
@@ -8755,9 +8930,11 @@
       ntpcProg.correct += correct;
       if (t.ntpcShiftId) {
         const scoreStr = Number.isInteger(rawScore) ? String(rawScore) : rawScore.toFixed(2);
-        ntpcProg.completedShifts[t.ntpcShiftId] = {
+        const prevAtts = (typeof window.rpGetAttempts === 'function') ? window.rpGetAttempts(ntpcProg.completedShifts[t.ntpcShiftId]) : [];
+        const newAtt = {
           best: rawScore,
           bestStr: scoreStr,
+          score: scoreStr,
           correct,
           wrong,
           skipped,
@@ -8767,12 +8944,15 @@
           qTimes: Array.isArray(qTimes) ? [...qTimes] : [],
           completedAt: Date.now()
         };
+        ntpcProg.completedShifts[t.ntpcShiftId] = Object.assign({}, newAtt, { attempts: [newAtt, ...prevAtts].slice(0, 20) });
         if (rawScore > ntpcProg.bestFull) ntpcProg.bestFull = rawScore;
       } else if (t.ntpcSetId) {
         const scoreStr = Number.isInteger(rawScore) ? String(rawScore) : rawScore.toFixed(2);
-        ntpcProg.completedMiniSets[t.ntpcSetId] = {
+        const prevAtts = (typeof window.rpGetAttempts === 'function') ? window.rpGetAttempts(ntpcProg.completedMiniSets[t.ntpcSetId]) : [];
+        const newAtt = {
           best: rawScore,
           bestStr: scoreStr,
+          score: scoreStr,
           correct,
           wrong,
           skipped,
@@ -8782,6 +8962,7 @@
           qTimes: Array.isArray(qTimes) ? [...qTimes] : [],
           completedAt: Date.now()
         };
+        ntpcProg.completedMiniSets[t.ntpcSetId] = Object.assign({}, newAtt, { attempts: [newAtt, ...prevAtts].slice(0, 20) });
       }
       saveNtpcProg();
     };
@@ -9221,7 +9402,7 @@
 
       window.getNtpcProg = () => ntpcProg;
     window.convertNtpcQuestion = convertNtpcQuestion;
-    window.openNtpcMiniReview = function(setId) {
+    window.openNtpcMiniReview = function(setId, attemptIdx) {
       const parts = String(setId || '').split('_');
       const idx = Number(parts[parts.length - 1] || 0);
       const subj = parts[2] || '';
@@ -9234,7 +9415,7 @@
       const slice = chapQs.slice(idx * 20, (idx + 1) * 20);
       if (!slice.length) return;
       const mins = subj === 'Maths' ? Math.max(5, Math.round((slice.length / 20) * 30)) : Math.max(5, Math.round((slice.length / 20) * 15));
-      viewNtpcSavedMiniSet(setId, `${chap} — Set ${idx + 1}`, slice, mins * 60, `NTPC Set-${idx + 1}`);
+      viewNtpcSavedMiniSet(setId, `${chap} — Set ${idx + 1}`, slice, mins * 60, `NTPC Set-${idx + 1}`, attemptIdx);
     };
     window.launchNtpcMiniById = function(setId) {
       const parts = String(setId || '').split('_');
@@ -9314,10 +9495,10 @@
         } else {
           const lTs = lShifts[k].completedAt || 0;
           const cTs = cShifts[k].completedAt || 0;
-          if (hasOfflineDirty || lTs >= cTs) {
-            mergedShifts[k] = lShifts[k];
-            if (lTs > cTs) needsUpload = true;
-          }
+          const mAtts = (typeof window.rpMergeAttempts === 'function') ? window.rpMergeAttempts(lShifts[k], cShifts[k]) : [];
+          const latest = mAtts[0] || (lTs >= cTs ? lShifts[k] : cShifts[k]);
+          mergedShifts[k] = Object.assign({}, latest, { attempts: mAtts });
+          if (lTs > cTs) needsUpload = true;
         }
       });
       const cMini = cloudNtpc.completedMiniSets || {};
@@ -9330,10 +9511,10 @@
         } else {
           const lTs = lMini[k].completedAt || 0;
           const cTs = cMini[k].completedAt || 0;
-          if (hasOfflineDirty || lTs >= cTs) {
-            mergedMini[k] = lMini[k];
-            if (lTs > cTs) needsUpload = true;
-          }
+          const mAtts = (typeof window.rpMergeAttempts === 'function') ? window.rpMergeAttempts(lMini[k], cMini[k]) : [];
+          const latest = mAtts[0] || (lTs >= cTs ? lMini[k] : cMini[k]);
+          mergedMini[k] = Object.assign({}, latest, { attempts: mAtts });
+          if (lTs > cTs) needsUpload = true;
         }
       });
       ntpcProg = {
@@ -9358,9 +9539,9 @@
         if (subj) ntpcActiveSubj = subj;
         renderNtpcSection();
       };
-      window.openNtpcShiftReview = (shiftId) => {
+      window.openNtpcShiftReview = (shiftId, attemptIdx) => {
         const sh = NTPC_SHIFTS_DATA.find(x => Number(x.shift_id) === Number(shiftId));
-        if (sh) viewNtpcSavedShift(sh);
+        if (sh) viewNtpcSavedShift(sh, attemptIdx);
       };
       window.launchNtpcCustomMix = (count, subj, isPractice) => {
         const pool = subj === 'All' ? NTPC_ALL_FLAT.slice() : NTPC_ALL_FLAT.filter(q => q.sub === subj);
