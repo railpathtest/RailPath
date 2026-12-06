@@ -1612,10 +1612,16 @@
             if (parsed.pausedTests && typeof parsed.pausedTests === 'object') {
               state.pausedTests = parsed.pausedTests;
             }
-            if (parsed.pausedTest && typeof parsed.pausedTest === 'object') {
+            Object.keys(state.pausedTests || {}).forEach(k => {
+              if (state.pausedTests[k] && state.pausedTests[k].practiceMode) delete state.pausedTests[k];
+            });
+            if (parsed.pausedTest && typeof parsed.pausedTest === 'object' && !parsed.pausedTest.practiceMode) {
               state.pausedTest = parsed.pausedTest;
-              const pk = `${parsed.pausedTest.id}::${parsed.pausedTest.practiceMode ? 'practice' : 'exam'}`;
+              const pk = `${parsed.pausedTest.id}::exam`;
               if (!state.pausedTests[pk]) state.pausedTests[pk] = parsed.pausedTest;
+            } else {
+              const rem = Object.values(state.pausedTests || {});
+              state.pausedTest = rem.length ? rem[rem.length - 1] : null;
             }
           }
         }
@@ -1627,7 +1633,7 @@
     }
 
     window.getPausedTestInfo = function(id, isPractice) {
-      if (!id) return null;
+      if (!id || isPractice) return null;
       const pk = getPausedKey(id, isPractice);
       if (state.pausedTests && state.pausedTests[pk]) return state.pausedTests[pk];
       if (state.pausedTest && state.pausedTest.id === id && Boolean(state.pausedTest.practiceMode) === Boolean(isPractice)) {
@@ -1844,7 +1850,11 @@
       document.getElementById('pauseModal').classList.add('hidden');
 
       const pausedBanner = document.getElementById('pausedBanner');
-      if (state.pausedTest) {
+      if (state.pausedTest && state.pausedTest.practiceMode) {
+        const remExam = Object.values(state.pausedTests || {}).filter(p => p && !p.practiceMode);
+        state.pausedTest = remExam.length ? remExam[remExam.length - 1] : null;
+      }
+      if (state.pausedTest && !state.pausedTest.practiceMode) {
         const pt = state.pausedTest;
         const answeredCount = (pt.answers || []).filter(a => a !== null).length;
         const totalQ = (pt.answers || []).length;
@@ -2198,7 +2208,7 @@
     }
 
     function autoSaveActiveTest(skipCloud = true) {
-      if (!state.activeTest) return;
+      if (!state.activeTest || state.practiceMode) return;
       const tv = document.getElementById('testView');
       if (!tv || tv.classList.contains('hidden')) return;
       const snap = buildPausedSnapshot();
@@ -4549,7 +4559,7 @@
             const cleanedCloudPaused = {};
             Object.keys(sData.pausedTests).forEach(pk => {
               const p = sData.pausedTests[pk];
-              if (!p) return;
+              if (!p || p.practiceMode) return;
               cleanedCloudPaused[pk] = (p.isNtpc && p.ntpcShiftId) ? Object.assign({}, p, { randomQuestions: null }) : p;
             });
             state.pausedTests = Object.assign({}, cleanedCloudPaused, state.pausedTests || {});
@@ -4683,7 +4693,7 @@
             const cleanedCloudPaused = {};
             Object.keys(data.pausedTests).forEach(pk => {
               const p = data.pausedTests[pk];
-              if (!p) return;
+              if (!p || p.practiceMode) return;
               cleanedCloudPaused[pk] = (p.isNtpc && p.ntpcShiftId) ? Object.assign({}, p, { randomQuestions: null }) : p;
             });
             state.pausedTests = Object.assign({}, cleanedCloudPaused, state.pausedTests || {});
@@ -9319,7 +9329,7 @@
               </div>
               <div class="space-y-2">
                 <div class="grid grid-cols-2 gap-2">
-                  <button type="button" data-ntpc-sid="${s.shift_id}" data-ntpc-mode="test" class="ntpc-shift-btn py-2 px-3 rounded-xl ${(typeof window.getPausedTestInfo === 'function' && window.getPausedTestInfo('ntpc-shift-' + s.shift_id, false)) ? 'bg-amber-500 hover:bg-amber-600' : 'bg-indigo-600 hover:bg-indigo-700'} text-white text-xs font-bold shadow-xs transition cursor-pointer">${(typeof window.getPausedTestInfo === 'function' && window.getPausedTestInfo('ntpc-shift-' + s.shift_id, false)) ? '⏸ जारी रखें' : '🎯 फुल टेस्ट'}</button>
+                  <button type="button" data-ntpc-sid="${s.shift_id}" data-ntpc-mode="test" class="ntpc-shift-btn py-2 px-3 rounded-xl ${(typeof window.getPausedTestInfo === 'function' && window.getPausedTestInfo('ntpc-shift-' + s.shift_id, false)) ? 'bg-amber-500 hover:bg-amber-600' : 'bg-indigo-600 hover:bg-indigo-700'} text-white text-xs font-bold shadow-xs transition cursor-pointer">${(typeof window.getPausedTestInfo === 'function' && window.getPausedTestInfo('ntpc-shift-' + s.shift_id, false)) ? '⏸ जारी रखें' : (info ? 'Re-Attempt' : '🎯 फुल टेस्ट')}</button>
                   <button type="button" data-ntpc-sid="${s.shift_id}" data-ntpc-mode="practice" class="ntpc-shift-btn py-2 px-3 rounded-xl border ${(typeof window.getPausedTestInfo === 'function' && window.getPausedTestInfo('ntpc-shift-' + s.shift_id, true)) ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'} text-xs font-semibold transition cursor-pointer">${(typeof window.getPausedTestInfo === 'function' && window.getPausedTestInfo('ntpc-shift-' + s.shift_id, true)) ? '⏸ जारी रखें' : '📖 अभ्यास'}</button>
                 </div>
                 ${info && Array.isArray(info.answers) ? `<button type="button" data-ntpc-view="${s.shift_id}" class="ntpc-view-res-btn w-full py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-bold transition cursor-pointer">📊 परिणाम देखें</button>` : ''}
@@ -9430,7 +9440,7 @@
                 </div>
                 <div class="space-y-2">
                   <div class="grid grid-cols-2 gap-2">
-                    <button type="button" data-ntpc-grp="${groupId}" data-ntpc-chap="${escHtml(chap)}" data-ntpc-set="${i}" data-ntpc-mode="test" class="ntpc-mini-btn py-2 px-3 rounded-xl ${(typeof window.getPausedTestInfo === 'function' && window.getPausedTestInfo(setId, false)) ? 'bg-amber-500 hover:bg-amber-600' : 'bg-indigo-600 hover:bg-indigo-700'} text-white text-xs font-bold shadow-xs transition cursor-pointer">${(typeof window.getPausedTestInfo === 'function' && window.getPausedTestInfo(setId, false)) ? '⏸ जारी रखें' : '🎯 टेस्ट'}</button>
+                    <button type="button" data-ntpc-grp="${groupId}" data-ntpc-chap="${escHtml(chap)}" data-ntpc-set="${i}" data-ntpc-mode="test" class="ntpc-mini-btn py-2 px-3 rounded-xl ${(typeof window.getPausedTestInfo === 'function' && window.getPausedTestInfo(setId, false)) ? 'bg-amber-500 hover:bg-amber-600' : 'bg-indigo-600 hover:bg-indigo-700'} text-white text-xs font-bold shadow-xs transition cursor-pointer">${(typeof window.getPausedTestInfo === 'function' && window.getPausedTestInfo(setId, false)) ? '⏸ जारी रखें' : (info ? 'Re-Attempt' : '🎯 टेस्ट')}</button>
                     <button type="button" data-ntpc-grp="${groupId}" data-ntpc-chap="${escHtml(chap)}" data-ntpc-set="${i}" data-ntpc-mode="practice" class="ntpc-mini-btn py-2 px-3 rounded-xl border ${(typeof window.getPausedTestInfo === 'function' && window.getPausedTestInfo(setId, true)) ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'} text-xs font-semibold transition cursor-pointer">${(typeof window.getPausedTestInfo === 'function' && window.getPausedTestInfo(setId, true)) ? '⏸ जारी रखें' : '📖 अभ्यास'}</button>
                   </div>
                   ${info && Array.isArray(info.answers) ? `<button type="button" data-ntpc-mview-grp="${groupId}" data-ntpc-mview-chap="${escHtml(chap)}" data-ntpc-mview-set="${i}" class="ntpc-mini-view-btn w-full py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-bold transition cursor-pointer">📊 परिणाम देखें</button>` : ''}
