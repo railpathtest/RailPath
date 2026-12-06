@@ -887,26 +887,25 @@
 
         </div>
 
-        <!-- Paused Test Resume Banner -->
-        <div id="pausedBanner" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="flex items-start sm:items-center gap-3">
-            <span class="text-2xl">⏸️</span>
-            <div>
-              <div class="font-bold text-amber-900 text-sm sm:text-base" id="pausedBannerTitle">अधूरा टेस्ट रोका गया है</div>
-              <div class="text-xs sm:text-sm text-amber-700 mt-0.5" id="pausedBannerInfo"></div>
-            </div>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <button id="resumeBannerBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">▶️ जारी रखें</button>
-            <button id="discardPausedBtn" type="button" class="px-3 py-2 rounded-xl border border-amber-300 bg-white hover:bg-rose-50 hover:text-rose-600 text-xs font-medium text-slate-700 transition cursor-pointer">हटाएँ</button>
-          </div>
-        </div>
-
         <!-- Tests List Section (Hidden on Home; shown when Category/Sidebar/Search is active) -->
         <section id="testsSection" class="hidden space-y-4 pb-8">
           <div class="flex items-center gap-2.5 pt-1">
             <button id="backToHomeDashboardBtn" type="button" aria-label="Home पर वापस" title="Home पर वापस" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-sm font-bold text-slate-700 transition cursor-pointer shrink-0">←</button>
             <h2 id="activeTestsHeading" class="text-base sm:text-lg font-bold text-slate-900 truncate">टेस्ट सीरीज़</h2>
+          </div>
+          <!-- Paused Test Resume Banner (Inside active Exam Category, Last one only) -->
+          <div id="pausedBanner" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start sm:items-center gap-3">
+              <span class="text-2xl">⏸️</span>
+              <div>
+                <div class="font-bold text-amber-900 text-sm sm:text-base" id="pausedBannerTitle">अधूरा टेस्ट रोका गया है</div>
+                <div class="text-xs sm:text-sm text-amber-700 mt-0.5" id="pausedBannerInfo"></div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="resumeBannerBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">▶️ जारी रखें</button>
+              <button id="discardPausedBtn" type="button" class="px-3 py-2 rounded-xl border border-amber-300 bg-white hover:bg-rose-50 hover:text-rose-600 text-xs font-medium text-slate-700 transition cursor-pointer">हटाएँ</button>
+            </div>
           </div>
           <div id="catStatsBar" class="grid grid-cols-3 gap-2.5 sm:gap-3">
             <button type="button" id="openCompletedTestsBtn" class="bg-white rounded-2xl border border-emerald-200 hover:border-emerald-400 hover:shadow-xs p-3 sm:p-3.5 shadow-xs text-left transition cursor-pointer">
@@ -1603,6 +1602,9 @@
               const rem = Object.values(state.pausedTests || {});
               state.pausedTest = rem.length ? rem[rem.length - 1] : null;
             }
+            if (typeof window.rpPruneStalePausedTests === 'function') {
+              window.rpPruneStalePausedTests();
+            }
           }
         }
       } catch (e) {}
@@ -1612,14 +1614,83 @@
       return `${id}::${isPractice ? 'practice' : 'exam'}`;
     }
 
+    window.rpGetCompletedTimestamp = function(testId) {
+      if (!testId) return 0;
+      const sid = String(testId);
+      let maxTs = 0;
+      const checkEntry = (entry) => {
+        if (!entry || typeof entry !== 'object') return;
+        const ts = Number(entry.completedAt || entry.timestamp || entry.updatedAt || 0);
+        if (ts > maxTs) maxTs = ts;
+        if (Array.isArray(entry.attempts)) {
+          entry.attempts.forEach(a => {
+            if (!a || typeof a !== 'object') return;
+            const ats = Number(a.completedAt || a.timestamp || a.updatedAt || 0);
+            if (ats > maxTs) maxTs = ats;
+          });
+        }
+      };
+      if (state.progress && state.progress[sid]) checkEntry(state.progress[sid]);
+      if (typeof window.getNtpcProg === 'function') {
+        const np = window.getNtpcProg();
+        if (np) {
+          if (sid.startsWith('ntpc-shift-')) {
+            const shiftKey = sid.slice('ntpc-shift-'.length);
+            if (np.completedShifts) {
+              checkEntry(np.completedShifts[shiftKey]);
+              checkEntry(np.completedShifts[Number(shiftKey)]);
+            }
+          }
+          if (np.completedMiniSets && np.completedMiniSets[sid]) {
+            checkEntry(np.completedMiniSets[sid]);
+          }
+        }
+      }
+      return maxTs;
+    };
+
+    function isPausedSnapshotStale(p) {
+      if (!p || typeof p !== 'object' || !p.id || p.practiceMode) return false;
+      const compTs = window.rpGetCompletedTimestamp(p.id);
+      if (compTs <= 0) return false;
+      const updTs = Number(p.updatedAt || 0);
+      return updTs <= compTs;
+    }
+
+    window.rpPruneStalePausedTests = function() {
+      let changed = false;
+      if (state.pausedTests && typeof state.pausedTests === 'object') {
+        Object.keys(state.pausedTests).forEach(pk => {
+          const p = state.pausedTests[pk];
+          if (!p || p.practiceMode || isPausedSnapshotStale(p)) {
+            delete state.pausedTests[pk];
+            changed = true;
+          }
+        });
+      }
+      if (state.pausedTest && (state.pausedTest.practiceMode || isPausedSnapshotStale(state.pausedTest))) {
+        const rem = Object.values(state.pausedTests || {}).filter(p => p && !p.practiceMode);
+        state.pausedTest = rem.length ? rem[rem.length - 1] : null;
+        changed = true;
+      }
+      return changed;
+    };
+
     window.getPausedTestInfo = function(id, isPractice) {
       if (!id || isPractice) return null;
       const pk = getPausedKey(id, isPractice);
-      if (state.pausedTests && state.pausedTests[pk]) return state.pausedTests[pk];
-      if (state.pausedTest && state.pausedTest.id === id && Boolean(state.pausedTest.practiceMode) === Boolean(isPractice)) {
-        return state.pausedTest;
+      let found = null;
+      if (state.pausedTests && state.pausedTests[pk]) {
+        found = state.pausedTests[pk];
+      } else if (state.pausedTest && state.pausedTest.id === id && Boolean(state.pausedTest.practiceMode) === Boolean(isPractice)) {
+        found = state.pausedTest;
       }
-      return null;
+      if (found && isPausedSnapshotStale(found)) {
+        window.rpPruneStalePausedTests();
+        saveProgress(true);
+        return null;
+      }
+      return found;
     };
 
     function saveProgress(skipCloud) {
@@ -1820,6 +1891,57 @@
       return getSubjTheme(subj).badge;
     }
 
+    function getPausedCategory(p) {
+      if (!p || typeof p !== 'object') return null;
+      if (p.isNtpc || String(p.id || '').startsWith('ntpc')) return 'ntpc';
+      const found = (typeof TESTS_DATA !== 'undefined') ? TESTS_DATA.find(t => t.id === p.id) : null;
+      return found ? found.category : null;
+    }
+
+    window.getLatestPausedForCategory = function(cat) {
+      if (!cat) return null;
+      const list = [];
+      const seen = new Set();
+      Object.values(state.pausedTests || {}).forEach(p => {
+        if (!p || p.practiceMode || isPausedSnapshotStale(p)) return;
+        if (getPausedCategory(p) === cat) {
+          list.push(p);
+          seen.add(p.id);
+        }
+      });
+      if (state.pausedTest && !state.pausedTest.practiceMode && !isPausedSnapshotStale(state.pausedTest)) {
+        if (getPausedCategory(state.pausedTest) === cat && !seen.has(state.pausedTest.id)) {
+          list.push(state.pausedTest);
+        }
+      }
+      if (list.length === 0) return null;
+      list.sort((a, b) => Number(a.updatedAt || 0) - Number(b.updatedAt || 0));
+      return list[list.length - 1];
+    };
+
+    window.updatePausedBannerUI = function() {
+      const pausedBanner = document.getElementById('pausedBanner');
+      if (!pausedBanner) return;
+      const testsSecEl = document.getElementById('testsSection');
+      if (!testsSecEl || testsSecEl.classList.contains('hidden')) {
+        pausedBanner.classList.add('hidden');
+        return;
+      }
+      const pt = window.getLatestPausedForCategory(state.categoryFilter);
+      if (pt) {
+        const answeredCount = (pt.answers || []).filter(a => a !== null).length;
+        const totalQ = (pt.answers || []).length;
+        const label = pt.ntpcBadge ? pt.ntpcBadge : (pt.isRandom ? 'Random 20Q' : `Test-${pt.num}`);
+        const kind = 'अधूरा टेस्ट';
+        document.getElementById('pausedBannerTitle').textContent = `${kind}: ${label} — ${pt.titleHi}`;
+        document.getElementById('pausedBannerInfo').textContent =
+          `शेष समय: ${formatTime(pt.timeLeft)} • उत्तरित: ${answeredCount} / ${totalQ}`;
+        pausedBanner.classList.remove('hidden');
+      } else {
+        pausedBanner.classList.add('hidden');
+      }
+    };
+
     function renderHome() {
       if (typeof renderAnalytics === 'function') renderAnalytics();
       document.getElementById('homeView').classList.remove('hidden');
@@ -1829,24 +1951,8 @@
         document.getElementById('resultView').classList.add('hidden');
       document.getElementById('pauseModal').classList.add('hidden');
 
-      const pausedBanner = document.getElementById('pausedBanner');
-      if (state.pausedTest && state.pausedTest.practiceMode) {
-        const remExam = Object.values(state.pausedTests || {}).filter(p => p && !p.practiceMode);
-        state.pausedTest = remExam.length ? remExam[remExam.length - 1] : null;
-      }
-      if (state.pausedTest && !state.pausedTest.practiceMode) {
-        const pt = state.pausedTest;
-        const answeredCount = (pt.answers || []).filter(a => a !== null).length;
-        const totalQ = (pt.answers || []).length;
-        const label = pt.isRandom ? 'Random 20Q' : `Test-${pt.num}`;
-        const kind = pt.practiceMode ? 'अधूरा अभ्यास' : 'अधूरा टेस्ट';
-        document.getElementById('pausedBannerTitle').textContent = `${kind}: ${label} — ${pt.titleHi}`;
-        document.getElementById('pausedBannerInfo').textContent = pt.practiceMode
-          ? `📖 अभ्यास मोड • उत्तरित: ${answeredCount} / ${totalQ}`
-          : `शेष समय: ${formatTime(pt.timeLeft)} • उत्तरित: ${answeredCount} / ${totalQ}`;
-        pausedBanner.classList.remove('hidden');
-      } else {
-        pausedBanner.classList.add('hidden');
+      if (typeof window.updatePausedBannerUI === 'function') {
+        window.updatePausedBannerUI();
       }
 
       const toggle = document.getElementById('negMarkToggle');
@@ -2230,8 +2336,8 @@
       renderHome();
     }
 
-    function resumeSavedPausedTest() {
-      const pt = state.pausedTest;
+    function resumeSavedPausedTest(ptOverride) {
+      const pt = ptOverride || state.pausedTest;
       if (!pt) return;
       let testObj = null;
       if (pt.isNtpc && pt.ntpcShiftId && !Array.isArray(pt.randomQuestions) && Array.isArray(window.NTPC_SHIFTS_DATA)) {
@@ -2676,6 +2782,15 @@
       if (state.pausedTests && state.pausedTests[pKey]) {
         delete state.pausedTests[pKey];
         pausedCleared = true;
+      }
+      if (state.pausedTests && typeof state.pausedTests === 'object') {
+        Object.keys(state.pausedTests).forEach(k => {
+          const p = state.pausedTests[k];
+          if (p && p.id === t.id && Boolean(p.practiceMode) === Boolean(state.practiceMode)) {
+            delete state.pausedTests[k];
+            pausedCleared = true;
+          }
+        });
       }
       if (state.pausedTest && state.pausedTest.id === t.id && Boolean(state.pausedTest.practiceMode) === Boolean(state.practiceMode)) {
         const remKeys = Object.keys(state.pausedTests || {});
@@ -3209,9 +3324,26 @@
       document.getElementById('backPauseBtn').addEventListener('click', pauseAndBackToHome);
       document.getElementById('resumeFromModalBtn').addEventListener('click', resumeTest);
       document.getElementById('saveAndBackBtn').addEventListener('click', pauseAndBackToHome);
-      document.getElementById('resumeBannerBtn').addEventListener('click', resumeSavedPausedTest);
+      document.getElementById('resumeBannerBtn').addEventListener('click', () => {
+        const pt = (typeof window.getLatestPausedForCategory === 'function')
+          ? window.getLatestPausedForCategory(state.categoryFilter)
+          : state.pausedTest;
+        if (pt) resumeSavedPausedTest(pt);
+      });
       document.getElementById('discardPausedBtn').addEventListener('click', () => {
-        state.pausedTest = null;
+        const pt = (typeof window.getLatestPausedForCategory === 'function')
+          ? window.getLatestPausedForCategory(state.categoryFilter)
+          : state.pausedTest;
+        if (pt) {
+          const pk = getPausedKey(pt.id, false);
+          if (state.pausedTests && state.pausedTests[pk]) delete state.pausedTests[pk];
+          if (state.pausedTest && state.pausedTest.id === pt.id && !state.pausedTest.practiceMode) {
+            const rem = Object.values(state.pausedTests || {}).filter(x => x && !x.practiceMode);
+            state.pausedTest = rem.length ? rem[rem.length - 1] : null;
+          }
+        } else {
+          state.pausedTest = null;
+        }
         saveProgress();
         renderHome();
       });
@@ -3525,7 +3657,7 @@
       });
       window.addEventListener("offline", updateOfflineBadge);
 
-      let app, auth, db, provider, doc, getDoc, setDoc, deleteDoc, onSnapshot, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged;
+      let app, auth, db, provider, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged;
       async function loadFirebaseSdk() {
         if (window.__rpFirebaseReady) return true;
         if (navigator.onLine === false) return false;
@@ -3555,6 +3687,7 @@
           doc = fsMod.doc;
           getDoc = fsMod.getDoc;
           setDoc = fsMod.setDoc;
+          updateDoc = fsMod.updateDoc;
           deleteDoc = fsMod.deleteDoc;
           onSnapshot = fsMod.onSnapshot;
           window.__rpFirebaseReady = true;
@@ -4423,7 +4556,14 @@
           payload.syllabusTracker = window.getSyllabusTrackerState();
         }
         const [mainRes, ntpcRes] = await Promise.allSettled([
-          setDoc(ref, JSON.parse(JSON.stringify(payload)), { merge: true }),
+          setDoc(ref, JSON.parse(JSON.stringify(payload)), { merge: true }).then(() => {
+            if (typeof updateDoc === 'function') {
+              return updateDoc(ref, {
+                pausedTests: JSON.parse(JSON.stringify(compactPaused)),
+                pausedTest: JSON.parse(JSON.stringify(compactSinglePaused))
+              }).catch(() => {});
+            }
+          }),
           window.saveNtpcToCloud ? window.saveNtpcToCloud() : Promise.resolve()
         ]);
         if (mainRes.status === 'rejected' && ntpcRes.status === 'rejected') {
@@ -4549,6 +4689,10 @@
           if (typeof window.applyCloudNtpcProg === 'function') {
             if (sData._extraNtpcProgress) ntpcUp = window.applyCloudNtpcProg(sData._extraNtpcProgress) || ntpcUp;
             ntpcUp = window.applyCloudNtpcProg(sData.ntpcProgress || null) || ntpcUp;
+          }
+          if (typeof window.rpPruneStalePausedTests === 'function' && window.rpPruneStalePausedTests()) {
+            saveProgress(true);
+            needsUp = true;
           }
           const stUp = window.applyCloudSyllabusTracker ? window.applyCloudSyllabusTracker(sData.syllabusTracker) : false;
           if (sData.appSettings) applyAppSettingsFromCloud(sData.appSettings);
@@ -4705,6 +4849,10 @@
             }
           }
 
+          if (typeof window.rpPruneStalePausedTests === 'function' && window.rpPruneStalePausedTests()) {
+            saveProgress(true);
+            progressNeedsUpload = true;
+          }
           const appNeedsUpload = !data.appSettings;
           if (data.appSettings) {
             applyAppSettingsFromCloud(data.appSettings);
@@ -4788,7 +4936,14 @@
               uploadPayload.syllabusTracker = window.getSyllabusTrackerState();
             }
             await Promise.all([
-              setDoc(ref, JSON.parse(JSON.stringify(uploadPayload)), { merge: true }),
+              setDoc(ref, JSON.parse(JSON.stringify(uploadPayload)), { merge: true }).then(() => {
+                if (typeof updateDoc === 'function') {
+                  return updateDoc(ref, {
+                    pausedTests: JSON.parse(JSON.stringify(_cmpPaused)),
+                    pausedTest: JSON.parse(JSON.stringify(_cmpSingle))
+                  }).catch(() => {});
+                }
+              }),
               window.saveNtpcToCloud ? window.saveNtpcToCloud() : Promise.resolve()
             ]);
           }
@@ -8828,6 +8983,9 @@
       } catch (e) {}
     }
     loadNtpcProg();
+    if (typeof window.rpPruneStalePausedTests === 'function' && window.rpPruneStalePausedTests()) {
+      if (typeof saveProgress === 'function') saveProgress(true);
+    }
 
     window.NTPC_SHIFTS_DATA = NTPC_SHIFTS_DATA;
     let NTPC_ALL_FLAT = [];
@@ -9173,6 +9331,7 @@
     };
 
     window.renderNtpcSection = function() {
+      if (typeof window.updatePausedBannerUI === 'function') window.updatePausedBannerUI();
       if (!NTPC_ALL_FLAT.length && typeof window.rebuildNtpcFlat === 'function') window.rebuildNtpcFlat();
       const root = document.getElementById('ntpcContainer');
       if (!root) return;
