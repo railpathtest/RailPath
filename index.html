@@ -4394,6 +4394,7 @@
         await setDoc(nRef, JSON.parse(JSON.stringify({ ntpcProgress: np, updatedAt: Date.now() })), { merge: true });
       } catch (err) {
         console.error("NTPC cloud save error:", err);
+        throw err;
       }
     };
 
@@ -4532,7 +4533,13 @@
           });
           state.progress = mProg;
           if (sData.pausedTests && typeof sData.pausedTests === 'object') {
-            state.pausedTests = Object.assign({}, sData.pausedTests, state.pausedTests || {});
+            const cleanedCloudPaused = {};
+            Object.keys(sData.pausedTests).forEach(pk => {
+              const p = sData.pausedTests[pk];
+              if (!p) return;
+              cleanedCloudPaused[pk] = (p.isNtpc && p.ntpcShiftId) ? Object.assign({}, p, { randomQuestions: null }) : p;
+            });
+            state.pausedTests = Object.assign({}, cleanedCloudPaused, state.pausedTests || {});
           }
           saveProgress(true);
           let ntpcUp = false;
@@ -4660,7 +4667,13 @@
           });
           state.progress = merged;
           if (data.pausedTests && typeof data.pausedTests === 'object') {
-            state.pausedTests = Object.assign({}, data.pausedTests, state.pausedTests || {});
+            const cleanedCloudPaused = {};
+            Object.keys(data.pausedTests).forEach(pk => {
+              const p = data.pausedTests[pk];
+              if (!p) return;
+              cleanedCloudPaused[pk] = (p.isNtpc && p.ntpcShiftId) ? Object.assign({}, p, { randomQuestions: null }) : p;
+            });
+            state.pausedTests = Object.assign({}, cleanedCloudPaused, state.pausedTests || {});
           }
           if (!state.pausedTest && data.pausedTest) {
             state.pausedTest = data.pausedTest;
