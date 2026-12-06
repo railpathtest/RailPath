@@ -4370,24 +4370,39 @@
       return localUsers;
     };
 
+    window.saveNtpcToCloud = async function () {
+      if (!currentUser || !db || !doc || !setDoc) return;
+      try {
+        const np = (typeof window.getNtpcProg === 'function') ? window.getNtpcProg() : null;
+        if (!np) return;
+        const nRef = doc(db, "users", currentUser.uid, "data", "railpath_ntpc_progress");
+        await setDoc(nRef, JSON.parse(JSON.stringify({ ntpcProgress: np, updatedAt: Date.now() })), { merge: true });
+      } catch (err) {
+        console.error("NTPC cloud save error:", err);
+      }
+    };
+
     window.saveProgressToCloud = async function () {
       if (!currentUser) return;
       try {
         setSyncStatus("⏳ सेव हो रहा है...");
         const ref = doc(db, "users", currentUser.uid, "data", "rrb_sci_mock_1_35_progress");
+        const np = (typeof window.getNtpcProg === 'function') ? window.getNtpcProg() : null;
         const payload = {
           progress: state.progress,
           negativeMarking: state.negativeMarking,
           pausedTest: state.pausedTest || null,
           pausedTests: state.pausedTests || {},
-          ntpcProgress: (typeof window.getNtpcProg === 'function') ? window.getNtpcProg() : null,
           appSettings: getAppSettingsForCloud(),
           updatedAt: Date.now()
         };
         if (window.getSyllabusTrackerState) {
           payload.syllabusTracker = window.getSyllabusTrackerState();
         }
-        await setDoc(ref, JSON.parse(JSON.stringify(payload)), { merge: true });
+        await Promise.all([
+          setDoc(ref, JSON.parse(JSON.stringify(payload)), { merge: true }),
+          window.saveNtpcToCloud ? window.saveNtpcToCloud() : Promise.resolve()
+        ]);
         try { localStorage.removeItem('rp_offline_dirty'); } catch (e) {}
         setSyncStatus("☁️ सिंक्ड");
       } catch (err) {
@@ -4504,14 +4519,21 @@
           try {
             if (!silent) setSyncStatus("⏳ सिंक हो रहा है...");
             const sRef = doc(db, "users", currentUser.uid, "data", "rrb_sci_mock_1_35_progress");
-            const sSnap = await getDoc(sRef);
-            if (!sSnap.exists()) {
-              if (Object.keys(state.progress || {}).length > 0 || (typeof window.getNtpcProg === 'function' && Object.keys((window.getNtpcProg() || {}).completedShifts || {}).length > 0)) {
+            const nRef = doc(db, "users", currentUser.uid, "data", "railpath_ntpc_progress");
+            const [sSnap, nSnap] = await Promise.all([getDoc(sRef), getDoc(nRef).catch(() => null)]);
+            const sData = (sSnap && sSnap.exists()) ? (sSnap.data() || {}) : {};
+            const nData = (nSnap && nSnap.exists()) ? (nSnap.data() || {}) : {};
+            if (nData.ntpcProgress) {
+              sData.ntpcProgress = nData.ntpcProgress;
+            }
+            if ((!sSnap || !sSnap.exists()) && (!nSnap || !nSnap.exists())) {
+              const np = (typeof window.getNtpcProg === 'function') ? window.getNtpcProg() : {};
+              if (Object.keys(state.progress || {}).length > 0 || Object.keys(np.completedShifts || {}).length > 0 || Object.keys(np.completedMiniSets || {}).length > 0) {
                 await window.saveProgressToCloud();
               }
               return;
             }
-            const needsUp = window.applyCloudSnapshotData(sSnap.data() || {});
+            const needsUp = window.applyCloudSnapshotData(sData);
             if (needsUp) {
               await window.saveProgressToCloud();
             } else {
@@ -4524,12 +4546,25 @@
 
         if (typeof onSnapshot === 'function') {
           if (window._rpUnsubSnap) { try { window._rpUnsubSnap(); } catch (e) {} }
+          if (window._rpUnsubNtpcSnap) { try { window._rpUnsubNtpcSnap(); } catch (e) {} }
           const rtRef = doc(db, "users", user.uid, "data", "rrb_sci_mock_1_35_progress");
+          const rtNtpcRef = doc(db, "users", user.uid, "data", "railpath_ntpc_progress");
           window._rpUnsubSnap = onSnapshot(rtRef, (snap) => {
             if (!snap.exists()) return;
             if (snap.metadata && snap.metadata.hasPendingWrites) return;
             window.applyCloudSnapshotData(snap.data() || {});
             setSyncStatus("☁️ सिंक्ड");
+          }, () => {});
+          window._rpUnsubNtpcSnap = onSnapshot(rtNtpcRef, (snap) => {
+            if (!snap.exists()) return;
+            if (snap.metadata && snap.metadata.hasPendingWrites) return;
+            const nd = snap.data() || {};
+            if (nd.ntpcProgress && typeof window.applyCloudNtpcProg === 'function') {
+              window.applyCloudNtpcProg(nd.ntpcProgress);
+              if (typeof renderHome === 'function') renderHome();
+              if (state.categoryFilter === 'ntpc' && typeof window.renderNtpcSection === 'function') window.renderNtpcSection();
+              setSyncStatus("☁️ सिंक्ड");
+            }
           }, () => {});
         }
         if (!window._rpVisSyncBound) {
@@ -4551,8 +4586,12 @@
         try {
           setSyncStatus("⏳ लोड हो रहा है...");
           const ref = doc(db, "users", user.uid, "data", "rrb_sci_mock_1_35_progress");
-          const snap = await getDoc(ref);
+          const ntpcDocRef = doc(db, "users", user.uid, "data", "railpath_ntpc_progress");
+          const [snap, ntpcSnap] = await Promise.all([getDoc(ref), getDoc(ntpcDocRef).catch(() => null)]);
           const data = snap.exists() ? snap.data() : {};
+          if (ntpcSnap && ntpcSnap.exists() && ntpcSnap.data() && ntpcSnap.data().ntpcProgress) {
+            data.ntpcProgress = ntpcSnap.data().ntpcProgress;
+          }
           const cloudProgress = data.progress || {};
 
           let hasOfflineDirty = false;
@@ -4661,7 +4700,10 @@
             if (window.getSyllabusTrackerState) {
               uploadPayload.syllabusTracker = window.getSyllabusTrackerState();
             }
-            await setDoc(ref, JSON.parse(JSON.stringify(uploadPayload)), { merge: true });
+            await Promise.all([
+              setDoc(ref, JSON.parse(JSON.stringify(uploadPayload)), { merge: true }),
+              window.saveNtpcToCloud ? window.saveNtpcToCloud() : Promise.resolve()
+            ]);
           }
 
           try { localStorage.removeItem('rp_offline_dirty'); } catch (e) {}
@@ -5289,10 +5331,12 @@
         renderMixTags();
       });
       function syncMixWithActiveCat() {
-        if (typeof state !== 'undefined' && state.categoryFilter && MIX_CAT_DEFS.some(c => c.key === state.categoryFilter)) {
-          selectedMixCats.clear();
+        const testsSec = document.getElementById('testsSection');
+        const inCatView = testsSec && !testsSec.classList.contains('hidden');
+        selectedMixCats.clear();
+        selectedMixTags.clear();
+        if (inCatView && typeof state !== 'undefined' && state.categoryFilter && MIX_CAT_DEFS.some(c => c.key === state.categoryFilter)) {
           selectedMixCats.add(state.categoryFilter);
-          selectedMixTags.clear();
         }
         renderMixTags();
       }
@@ -6879,9 +6923,16 @@
           if (!groups.has(key)) groups.set(key, { key, label: base, count: 0 });
           groups.get(key).count += (t.questions || []).length;
         });
+        function matchesNtpcOlSubj(q, sVal) {
+          if (sVal === 'All') return true;
+          if (q.sub === sVal) return true;
+          const chStr = String(q.chap || '');
+          if ((sVal === 'Physics' || sVal === 'Chemistry' || sVal === 'Biology') && chStr.includes(sVal)) return true;
+          return false;
+        }
         if ((cat === 'All' || cat === 'ntpc') && typeof window.getNtpcFlat === 'function') {
           window.getNtpcFlat().forEach(q => {
-            if (subj !== 'All' && q.sub !== subj) return;
+            if (!matchesNtpcOlSubj(q, subj)) return;
             const ch = (q.chap || q.sub || 'NTPC PYQ').trim();
             const key = `ntpc::${q.sub}::${ch}`;
             if (!groups.has(key)) groups.set(key, { key, label: `NTPC: ${ch}`, count: 0 });
@@ -6919,7 +6970,7 @@
         });
         if ((cat === 'All' || cat === 'ntpc') && typeof window.getNtpcFlat === 'function' && typeof window.convertNtpcQuestion === 'function') {
           window.getNtpcFlat().forEach(q => {
-            if (subj !== 'All' && q.sub !== subj) return;
+            if (subj !== 'All' && q.sub !== subj && !((subj === 'Physics' || subj === 'Chemistry' || subj === 'Biology') && String(q.chap || '').includes(subj))) return;
             const ch = (q.chap || q.sub || 'NTPC PYQ').trim();
             const key = `ntpc::${q.sub}::${ch}`;
             if (chKey && chKey !== 'All' && key !== chKey) return;
@@ -6969,8 +7020,10 @@
 
       window.openChapterOneLiner = function() {
         prevScroll = window.scrollY || 0;
-        if (catSel && typeof state !== 'undefined' && state.categoryFilter) {
-          const cf = state.categoryFilter;
+        if (catSel) {
+          const testsSec = document.getElementById('testsSection');
+          const inCatView = testsSec && !testsSec.classList.contains('hidden');
+          const cf = (inCatView && typeof state !== 'undefined' && state.categoryFilter) ? state.categoryFilter : 'All';
           if (Array.from(catSel.options).some(o => o.value === cf)) {
             catSel.value = cf;
           }
@@ -8976,7 +9029,7 @@
           qTimes: Array.isArray(qTimes) ? [...qTimes] : [],
           completedAt: Date.now()
         };
-        ntpcProg.completedShifts[t.ntpcShiftId] = Object.assign({}, newAtt, { attempts: [newAtt, ...prevAtts].slice(0, 20) });
+        ntpcProg.completedShifts[t.ntpcShiftId] = Object.assign({}, newAtt, { attempts: [newAtt, ...prevAtts].slice(0, 10) });
         if (rawScore > ntpcProg.bestFull) ntpcProg.bestFull = rawScore;
       } else if (t.ntpcSetId) {
         const scoreStr = Number.isInteger(rawScore) ? String(rawScore) : rawScore.toFixed(2);
@@ -8994,7 +9047,7 @@
           qTimes: Array.isArray(qTimes) ? [...qTimes] : [],
           completedAt: Date.now()
         };
-        ntpcProg.completedMiniSets[t.ntpcSetId] = Object.assign({}, newAtt, { attempts: [newAtt, ...prevAtts].slice(0, 20) });
+        ntpcProg.completedMiniSets[t.ntpcSetId] = Object.assign({}, newAtt, { attempts: [newAtt, ...prevAtts].slice(0, 10) });
       }
       saveNtpcProg();
     };
