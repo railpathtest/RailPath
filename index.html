@@ -4750,11 +4750,20 @@
           }
 
           if (hasOfflineDirty || progressNeedsUpload || Object.keys(state.progress).length > Object.keys(cloudProgress).length || stNeedsUpload || ntpcNeedsUpload || appNeedsUpload) {
+            const _cmpPaused = {};
+            Object.keys(state.pausedTests || {}).forEach(k => {
+              const p = state.pausedTests[k];
+              if (!p) return;
+              _cmpPaused[k] = (p.isNtpc && p.ntpcShiftId) ? Object.assign({}, p, { randomQuestions: null }) : p;
+            });
+            const _cmpSingle = (state.pausedTest && state.pausedTest.isNtpc && state.pausedTest.ntpcShiftId)
+              ? Object.assign({}, state.pausedTest, { randomQuestions: null })
+              : (state.pausedTest || null);
             const uploadPayload = {
               progress: state.progress,
               negativeMarking: state.negativeMarking,
-              pausedTest: state.pausedTest || null,
-          pausedTests: state.pausedTests || {},
+              pausedTest: _cmpSingle,
+              pausedTests: _cmpPaused,
               ntpcProgress: (typeof window.getNtpcProg === 'function') ? window.getNtpcProg() : null,
               appSettings: getAppSettingsForCloud(),
               updatedAt: Date.now()
