@@ -2181,7 +2181,7 @@
         ntpcShiftId: t.ntpcShiftId || null,
         ntpcSetId: t.ntpcSetId || null,
         ntpcBadge: t.ntpcBadge || '',
-        randomQuestions: (t.isRandom || t.isNtpc) ? t.questions : null,
+        randomQuestions: (t.isRandom || (t.isNtpc && !t.ntpcShiftId)) ? t.questions : null,
         totalTime: state.totalTime,
         timeLeft: state.timeLeft,
         currentIdx: state.currentIdx,
@@ -2242,6 +2242,12 @@
       const pt = state.pausedTest;
       if (!pt) return;
       let testObj = null;
+      if (pt.isNtpc && pt.ntpcShiftId && !Array.isArray(pt.randomQuestions) && Array.isArray(window.NTPC_SHIFTS_DATA)) {
+        const sh = window.NTPC_SHIFTS_DATA.find(x => Number(x.shift_id) === Number(pt.ntpcShiftId));
+        if (sh && typeof window.convertNtpcQuestion === 'function') {
+          pt.randomQuestions = (sh.questions || []).map(q => window.convertNtpcQuestion(Object.assign({}, q, { shiftDate: sh.date, shiftTime: sh.time })));
+        }
+      }
       if ((pt.isRandom || pt.isNtpc) && Array.isArray(pt.randomQuestions)) {
         testObj = {
           id: pt.id,
@@ -4395,11 +4401,20 @@
         setSyncStatus("⏳ सेव हो रहा है...");
         const ref = doc(db, "users", currentUser.uid, "data", "rrb_sci_mock_1_35_progress");
         const np = (typeof window.getNtpcProg === 'function') ? window.getNtpcProg() : null;
+        const compactPaused = {};
+        Object.keys(state.pausedTests || {}).forEach(k => {
+          const p = state.pausedTests[k];
+          if (!p) return;
+          compactPaused[k] = (p.isNtpc && p.ntpcShiftId) ? Object.assign({}, p, { randomQuestions: null }) : p;
+        });
+        const compactSinglePaused = (state.pausedTest && state.pausedTest.isNtpc && state.pausedTest.ntpcShiftId)
+          ? Object.assign({}, state.pausedTest, { randomQuestions: null })
+          : (state.pausedTest || null);
         const payload = {
           progress: state.progress,
           negativeMarking: state.negativeMarking,
-          pausedTest: state.pausedTest || null,
-          pausedTests: state.pausedTests || {},
+          pausedTest: compactSinglePaused,
+          pausedTests: compactPaused,
           ntpcProgress: np,
           appSettings: getAppSettingsForCloud(),
           updatedAt: Date.now()
@@ -4414,7 +4429,9 @@
         if (mainRes.status === 'rejected' && ntpcRes.status === 'rejected') {
           throw mainRes.reason;
         }
-        try { localStorage.removeItem('rp_offline_dirty'); } catch (e) {}
+        if (mainRes.status === 'fulfilled' && ntpcRes.status === 'fulfilled') {
+          try { localStorage.removeItem('rp_offline_dirty'); } catch (e) {}
+        }
         setSyncStatus("☁️ सिंक्ड");
       } catch (err) {
         console.error("Cloud save error:", err);
@@ -5487,6 +5504,7 @@
       };
 
       function showTestsSection(cat) {
+        if (typeof state !== 'undefined' && cat) state.categoryFilter = cat;
         if (overview) overview.classList.add('hidden');
         if (testsSection) testsSection.classList.remove('hidden');
         if (activeHeading && catTitles[cat]) activeHeading.textContent = catTitles[cat];
@@ -8742,9 +8760,8 @@
       try {
         localStorage.setItem(NTPC_STORAGE_KEY, JSON.stringify(ntpcProg));
         if (!skipCloud) {
-          if (navigator.onLine === false) {
-            localStorage.setItem('rp_offline_dirty', '1');
-          } else if (typeof window.saveProgressToCloud === 'function') {
+          localStorage.setItem('rp_offline_dirty', String(Date.now()));
+          if (navigator.onLine !== false && typeof window.saveProgressToCloud === 'function') {
             window.saveProgressToCloud();
           }
         }
