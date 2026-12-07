@@ -1233,34 +1233,76 @@
         </div>
         <div>
           <div class="flex items-center justify-between mb-1.5">
-            <label class="text-xs font-bold text-slate-600">कैटेगरी चुनें (एक या अधिक)</label>
-            <button type="button" id="mixClearCatsBtn" class="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer">सभी कैटेगरी</button>
+            <label class="text-xs font-bold text-slate-600" for="mixCustomMinsInput">⏱️ समय सेट करें (मिनट में)</label>
+            <span class="text-[11px] text-slate-400 font-medium">कस्टम टाइम</span>
           </div>
-          <div id="mixCatChips" class="flex flex-wrap gap-1.5"></div>
-        </div>
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <label class="text-xs font-bold text-slate-600">विषय चुनें (एक या अधिक)</label>
-            <button type="button" id="mixClearSubjsBtn" class="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer">सभी विषय</button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <input id="mixCustomMinsInput" type="number" min="1" max="300" value="15" class="w-20 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800 text-center" />
+            <button type="button" data-mins="10" class="mix-time-preset px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 text-xs font-bold text-slate-700 cursor-pointer">10m</button>
+            <button type="button" data-mins="15" class="mix-time-preset px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 text-xs font-bold text-slate-700 cursor-pointer">15m</button>
+            <button type="button" data-mins="20" class="mix-time-preset px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 text-xs font-bold text-slate-700 cursor-pointer">20m</button>
+            <button type="button" data-mins="30" class="mix-time-preset px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 text-xs font-bold text-slate-700 cursor-pointer">30m</button>
+            <button type="button" data-mins="45" class="mix-time-preset px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 text-xs font-bold text-slate-700 cursor-pointer">45m</button>
+            <button type="button" data-mins="60" class="mix-time-preset px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 text-xs font-bold text-slate-700 cursor-pointer">60m</button>
           </div>
-          <div id="mixSubjChips" class="flex flex-wrap gap-1.5"></div>
         </div>
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <label class="text-xs font-bold text-slate-600">🎯 परीक्षा टैग चुनें (Exam Type)</label>
-            <button type="button" id="mixClearExamTagsBtn" class="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer">सभी परीक्षा</button>
+        <div class="rounded-xl border border-slate-200 bg-slate-50/60 overflow-hidden">
+          <button type="button" data-mix-acc="mixCatBody" class="mix-acc-toggle w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-slate-100/70 transition">
+            <span class="text-xs font-bold text-slate-700">📚 कैटेगरी चुनें (एक या अधिक)</span>
+            <span class="flex items-center gap-1.5 shrink-0">
+              <span id="mixCatSummary" class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold border border-indigo-200">सभी</span>
+              <span class="mix-acc-arrow text-slate-500 text-xs">▾</span>
+            </span>
+          </button>
+          <div id="mixCatBody" class="hidden px-3 pb-3 pt-1 border-t border-slate-200/70 space-y-2">
+            <div class="flex justify-end"><button type="button" id="mixClearCatsBtn" class="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer">सभी कैटेगरी</button></div>
+            <div id="mixCatChips" class="flex flex-wrap gap-1.5"></div>
           </div>
-          <div id="mixExamTagChips" class="flex flex-wrap gap-1.5 mb-1"></div>
         </div>
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <label class="text-xs font-bold text-slate-600">🏷️ अध्याय / टॉपिक चुनें (वैकल्पिक)</label>
-            <button type="button" id="mixClearTagsBtn" class="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer">सभी टैग</button>
+
+        <div class="rounded-xl border border-slate-200 bg-slate-50/60 overflow-hidden">
+          <button type="button" data-mix-acc="mixSubjBody" class="mix-acc-toggle w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-slate-100/70 transition">
+            <span class="text-xs font-bold text-slate-700">📘 विषय चुनें (एक या अधिक)</span>
+            <span class="flex items-center gap-1.5 shrink-0">
+              <span id="mixSubjSummary" class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold border border-indigo-200">सभी</span>
+              <span class="mix-acc-arrow text-slate-500 text-xs">▾</span>
+            </span>
+          </button>
+          <div id="mixSubjBody" class="hidden px-3 pb-3 pt-1 border-t border-slate-200/70 space-y-2">
+            <div class="flex justify-end"><button type="button" id="mixClearSubjsBtn" class="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer">सभी विषय</button></div>
+            <div id="mixSubjChips" class="flex flex-wrap gap-1.5"></div>
           </div>
-          <input id="mixTagSearch" type="text" placeholder="टैग या अध्याय खोजें..." class="w-full mb-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          <div id="mixTagChips" class="max-h-32 overflow-y-auto flex flex-wrap gap-1.5 p-2 rounded-xl border border-slate-200 bg-slate-50/70"></div>
-          <div id="mixPoolInfo" class="text-[11px] text-slate-500 mt-1 font-medium"></div>
         </div>
+
+        <div class="rounded-xl border border-slate-200 bg-slate-50/60 overflow-hidden">
+          <button type="button" data-mix-acc="mixExamBody" class="mix-acc-toggle w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-slate-100/70 transition">
+            <span class="text-xs font-bold text-slate-700">🎯 परीक्षा टैग चुनें (Exam Type)</span>
+            <span class="flex items-center gap-1.5 shrink-0">
+              <span id="mixExamSummary" class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold border border-indigo-200">सभी</span>
+              <span class="mix-acc-arrow text-slate-500 text-xs">▾</span>
+            </span>
+          </button>
+          <div id="mixExamBody" class="hidden px-3 pb-3 pt-1 border-t border-slate-200/70 space-y-2">
+            <div class="flex justify-end"><button type="button" id="mixClearExamTagsBtn" class="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer">सभी परीक्षा</button></div>
+            <div id="mixExamTagChips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-slate-200 bg-slate-50/60 overflow-hidden">
+          <button type="button" data-mix-acc="mixTopicBody" class="mix-acc-toggle w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-slate-100/70 transition">
+            <span class="text-xs font-bold text-slate-700">🏷️ अध्याय / टॉपिक चुनें (वैकल्पिक)</span>
+            <span class="flex items-center gap-1.5 shrink-0">
+              <span id="mixTopicSummary" class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold border border-indigo-200">सभी</span>
+              <span class="mix-acc-arrow text-slate-500 text-xs">▾</span>
+            </span>
+          </button>
+          <div id="mixTopicBody" class="hidden px-3 pb-3 pt-1.5 border-t border-slate-200/70 space-y-2">
+            <div class="flex justify-end"><button type="button" id="mixClearTagsBtn" class="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer">सभी टैग</button></div>
+            <input id="mixTagSearch" type="text" placeholder="टैग या अध्याय खोजें..." class="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <div id="mixTagChips" class="max-h-32 overflow-y-auto flex flex-wrap gap-1.5 p-2 rounded-xl border border-slate-200 bg-white"></div>
+          </div>
+        </div>
+        <div id="mixPoolInfo" class="text-[11px] text-slate-500 font-medium px-1"></div>
         <div class="grid grid-cols-2 gap-2.5 pt-2">
           <button id="startMixTimedBtn" type="button" class="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow cursor-pointer">⏱️ टाइमर टेस्ट</button>
           <button id="startMixPracticeBtn" type="button" class="py-2.5 rounded-xl border border-emerald-600 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-sm cursor-pointer">📖 अभ्यास मोड</button>
@@ -6006,9 +6048,21 @@
       }
 
       let mixCount = 20;
+      let mixTimeTouched = false;
+      const mixMinsInput = document.getElementById('mixCustomMinsInput');
+      mixMinsInput?.addEventListener('input', () => { mixTimeTouched = true; });
+      document.querySelectorAll('.mix-time-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          mixTimeTouched = true;
+          if (mixMinsInput) mixMinsInput.value = btn.dataset.mins || '15';
+        });
+      });
       document.querySelectorAll('.mix-cnt-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           mixCount = Number(btn.dataset.cnt) || 20;
+          if (!mixTimeTouched && mixMinsInput) {
+            mixMinsInput.value = String(Math.max(5, Math.round((mixCount * 45) / 60)));
+          }
           document.querySelectorAll('.mix-cnt-btn').forEach(b => {
             const active = Number(b.dataset.cnt) === mixCount;
             b.className = active
@@ -6087,7 +6141,27 @@
           .trim();
       }
 
+      document.querySelectorAll('.mix-acc-toggle').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.dataset.mixAcc;
+          const body = document.getElementById(targetId);
+          if (!body) return;
+          const isHidden = body.classList.contains('hidden');
+          body.classList.toggle('hidden', !isHidden);
+          const arrow = btn.querySelector('.mix-acc-arrow');
+          if (arrow) arrow.textContent = isHidden ? '▴' : '▾';
+        });
+      });
+
       function renderMixTags() {
+        const catSum = document.getElementById('mixCatSummary');
+        const subjSum = document.getElementById('mixSubjSummary');
+        const examSum = document.getElementById('mixExamSummary');
+        const topicSum = document.getElementById('mixTopicSummary');
+        if (catSum) catSum.textContent = selectedMixCats.size ? Array.from(selectedMixCats).map(c => c.toUpperCase()).join(', ') : 'सभी';
+        if (subjSum) subjSum.textContent = selectedMixSubjs.size ? (selectedMixSubjs.size === 1 ? Array.from(selectedMixSubjs)[0] : `${selectedMixSubjs.size} चयनित`) : 'सभी';
+        if (examSum) examSum.textContent = selectedMixExams.size ? Array.from(selectedMixExams).join(', ') : 'सभी';
+        if (topicSum) topicSum.textContent = selectedMixTags.size ? `${selectedMixTags.size} चयनित` : 'सभी';
         const catChipsEl = document.getElementById('mixCatChips');
         const subjChipsEl = document.getElementById('mixSubjChips');
         const chipsEl = document.getElementById('mixTagChips');
@@ -6299,7 +6373,8 @@
         }
         const picked = pool.slice(0, Math.min(mixCount, pool.length));
         if (picked.length === 0) return;
-        const timeSec = Math.max(300, Math.round(picked.length * 45));
+        const customMinsVal = parseInt(document.getElementById('mixCustomMinsInput')?.value || '0', 10);
+        const timeSec = customMinsVal > 0 ? (customMinsVal * 60) : Math.max(300, Math.round(picked.length * 45));
         const catLabel = allowAllCats ? 'All' : Array.from(selectedMixCats).map(c => c.toUpperCase()).join('+');
         const subjLabel = selectedMixSubjs.size === 0 ? 'मिश्रित' : Array.from(selectedMixSubjs).join(', ');
         const customTest = {
@@ -12142,7 +12217,7 @@
             <div class="text-xs font-bold text-slate-600 mb-2">विषय चुनें:</div>
             <div class="flex flex-wrap gap-2">${checksHtml}</div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div>
               <label class="block text-xs font-bold text-slate-600 mb-1" for="ntpcCustomCount">प्रश्नों की संख्या</label>
               <select id="ntpcCustomCount" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-800">
@@ -12152,6 +12227,10 @@
                 <option value="50">50 प्रश्न</option>
                 <option value="100">100 प्रश्न</option>
               </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1" for="ntpcCustomMins">⏱️ समय (मिनट)</label>
+              <input id="ntpcCustomMins" type="number" min="1" max="300" value="15" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-800" />
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-600 mb-1" for="ntpcCustomMode">मोड</label>
@@ -12174,6 +12253,25 @@
       `;
 
 
+
+      const cntSel = container.querySelector('#ntpcCustomCount');
+      const minsInp = container.querySelector('#ntpcCustomMins');
+      let ntpcMinsTouched = false;
+      const syncDefaultNtpcMins = () => {
+        if (ntpcMinsTouched || !minsInp || !cntSel) return;
+        const c = Number(cntSel.value) || 20;
+        const ch = Array.from(container.querySelectorAll('.ntpc-custom-subj:checked')).map(i => i.value);
+        const oM = (ch.length === 1 && ch[0] === 'Maths');
+        const oR = (ch.length === 1 && ch[0] === 'Reasoning');
+        const dm = oM ? { 10: 15, 20: 30, 30: 45, 50: 75, 100: 90 }
+          : (oR ? { 10: 10, 20: 20, 30: 30, 50: 50, 100: 90 }
+          : { 10: 8, 20: 15, 30: 25, 50: 45, 100: 90 });
+        minsInp.value = String(dm[c] || Math.round(c * 0.9));
+      };
+      minsInp?.addEventListener('input', () => { ntpcMinsTouched = true; });
+      cntSel?.addEventListener('change', syncDefaultNtpcMins);
+      container.querySelectorAll('.ntpc-custom-subj').forEach(cb => cb.addEventListener('change', syncDefaultNtpcMins));
+      syncDefaultNtpcMins();
 
       const startBtn = container.querySelector('#ntpcStartCustomBtn');
       if (startBtn) {
@@ -12211,7 +12309,7 @@
             subtitle: `${mode === 'test' ? 'परीक्षा मोड' : 'अभ्यास मोड'} • ${neg ? '+1 / -1/3' : '+1 / 0'}`,
             questions: chosen,
             mode: mode,
-            durationSec: mode === 'test' ? (durMap[count] || count * 54) : 0,
+            durationSec: mode === 'test' ? ((parseInt(container.querySelector('#ntpcCustomMins')?.value || '0', 10) * 60) || durMap[count] || count * 54) : 0,
             shiftId: null,
             badge: `NTPC Mix (${chosen.length}Q)`
           });
