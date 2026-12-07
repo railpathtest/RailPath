@@ -614,6 +614,65 @@
         border-radius: 0.7rem !important;
       }
     }
+    /* Sepia / Eye-Care Reading Mode */
+    body.sepia-mode, body.sepia-mode #testView, body.sepia-mode #chapterOneLinerView, body.sepia-mode #pdfLibraryView, body.sepia-mode #adminPanelView {
+      background-color: #f4ebd9 !important;
+      color: #3b2f20 !important;
+    }
+    body.sepia-mode .bg-white, body.sepia-mode .bg-slate-50, body.sepia-mode .bg-slate-100,
+    body.sepia-mode #appSidebar, body.sepia-mode .topbar-nav, body.sepia-mode header {
+      background-color: #fbf4e4 !important;
+      color: #3b2f20 !important;
+      border-color: #e2d3b5 !important;
+    }
+    body.sepia-mode .text-slate-900, body.sepia-mode .text-slate-800, body.sepia-mode .text-slate-700 {
+      color: #3b2f20 !important;
+    }
+    body.sepia-mode .text-slate-600, body.sepia-mode .text-slate-500 {
+      color: #6b5840 !important;
+    }
+    body.sepia-mode .border-slate-200, body.sepia-mode .border-slate-100 {
+      border-color: #dfd0b2 !important;
+    }
+    body.sepia-mode .opt-btn:not(.border-indigo-600):not(.bg-emerald-50):not(.bg-rose-50) {
+      background-color: #f9f0dc !important;
+      border-color: #dccaa6 !important;
+      color: #3b2f20 !important;
+    }
+    body.sepia-mode .q-prose, body.sepia-mode .sol-prose {
+      color: #332617 !important;
+    }
+    /* Real CBT (TCS iON / RRB CBT-1) Exam Hall Mode */
+    body.real-cbt-mode #testView {
+      background-color: #eef2f6 !important;
+    }
+    body.real-cbt-mode #testView > header {
+      background: linear-gradient(90deg, #1e3a8a, #1d4ed8) !important;
+      border-bottom-color: #1e40af !important;
+      color: #ffffff !important;
+    }
+    body.real-cbt-mode #testView > header #testHeaderTitle,
+    body.real-cbt-mode #testView > header #testSubInfo {
+      color: #ffffff !important;
+    }
+    body.real-cbt-mode #testView > header #backPauseBtn {
+      background: rgba(255,255,255,0.16) !important;
+      border-color: rgba(255,255,255,0.3) !important;
+      color: #ffffff !important;
+    }
+    body.real-cbt-mode #questionPanel,
+    body.real-cbt-mode #paletteSidebar {
+      border-radius: 0.5rem !important;
+      border-color: #cbd5e1 !important;
+    }
+    body.real-cbt-mode #paletteSidebar {
+      background-color: #e2ecf7 !important;
+    }
+    body.real-cbt-mode .cbt-sec-pill-active {
+      background-color: #1d4ed8 !important;
+      color: #ffffff !important;
+      border-color: #1e40af !important;
+    }
   </style>
   <link rel="icon" id="rpFavicon" type="image/png" />
   <meta name="theme-color" id="rpThemeColorMeta" content="#f1f5f9" />
@@ -690,6 +749,10 @@
           <button type="button" id="sidebarAnalyticsBtn" class="sidebar-link w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 font-medium text-sm cursor-pointer transition">
             <span>📊</span><span>Performance</span>
           </button>
+          <button type="button" id="sidebarHelpDeskBtn" class="sidebar-link w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-emerald-700 hover:bg-emerald-50 font-medium text-sm cursor-pointer transition">
+            <span class="flex items-center gap-2.5"><span>💬</span><span>हेल्प डेस्क / सुझाव</span></span>
+            <span id="sidebarHelpReplyBadge" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-600 text-white">जवाब</span>
+          </button>
           <button type="button" id="sidebarShareBtn" class="sidebar-link w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-indigo-700 hover:bg-indigo-50 font-medium text-sm cursor-pointer transition">
             <span>📤</span><span>ऐप शेयर करें</span>
           </button>
@@ -702,9 +765,9 @@
         <div class="mt-5 rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-700 text-white p-4 shadow-md">
           <div class="flex items-center gap-2 mb-1.5">
             <img src="" data-rp-logo-copy="1" alt="RailPath Logo" class="w-7 h-7 rounded-full object-cover border border-white/60 shadow-xs shrink-0" />
-            <span class="font-bold text-sm">RailPath PRO</span>
+            <span id="rpSidebarBrandName" class="font-bold text-sm">RailPath PRO</span>
           </div>
-          <p class="text-[11px] text-indigo-100 leading-relaxed mb-3">225+ Mock Tests • 6,417+ Questions (Science + NTPC PYQ) with Detailed Solutions.</p>
+          <p id="rpSidebarBrandTagline" class="text-[11px] text-indigo-100 leading-relaxed mb-3">225+ Mock Tests • 6,417+ Questions (Science + NTPC PYQ) with Detailed Solutions.</p>
           <div class="bg-white/15 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
             <div>
               <div class="text-[10px] text-indigo-100">नेगेटिव मार्किंग</div>
@@ -791,6 +854,20 @@
 
       <!-- Main Content Container -->
       <div class="max-w-6xl w-full mx-auto px-3 sm:px-6 pt-2 pb-4 space-y-3 sm:space-y-4">
+        <div id="rpForceUpdateBanner" class="hidden px-4 py-3 rounded-2xl bg-indigo-600 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
+            <span class="text-lg">🚀</span>
+            <span id="rpForceUpdateMsg">ऐप का नया अपडेट उपलब्ध है! बेहतर अनुभव के लिए पेज रिफ़्रेश करें।</span>
+          </div>
+          <button type="button" id="rpForceUpdateBtn" class="px-3.5 py-1.5 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-xs font-extrabold cursor-pointer shrink-0">🔄 अभी रिफ़्रेश करें</button>
+        </div>
+        <div id="rpMaintenanceBanner" class="hidden px-4 py-4 rounded-2xl bg-amber-50 border-2 border-amber-300 text-amber-900 shadow-sm flex items-start gap-3">
+          <span class="text-2xl">🛠️</span>
+          <div>
+            <div class="font-bold text-sm sm:text-base">मेंटेनेंस अपडेट जारी है</div>
+            <div id="rpMaintenanceMsg" class="text-xs sm:text-sm mt-0.5 text-amber-800">कुछ समय बाद पुनः प्रयास करें।</div>
+          </div>
+        </div>
         <div id="authToast" class="hidden px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm font-medium flex items-center justify-between gap-2">
           <span id="authToastMsg"></span>
           <button type="button" id="closeAuthToast" class="text-rose-600 hover:text-rose-900 font-bold px-1.5 cursor-pointer">✕</button>
@@ -885,6 +962,60 @@
 
         <div id="homeRow3Grid" class="hidden pt-1 grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
 
+        <!-- Admin Reply Notification Banner for Student Help Desk -->
+        <div id="homeHelpDeskReplyBanner" class="hidden rounded-2xl border border-emerald-300 bg-emerald-50 p-3.5 shadow-xs flex items-start justify-between gap-3">
+          <div class="flex items-start gap-2.5 min-w-0">
+            <span class="text-xl shrink-0">💬</span>
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-bold text-emerald-900">एडमिन का जवाब आया है</div>
+              <div id="homeHelpDeskReplyPreview" class="text-xs text-emerald-800 mt-0.5 line-clamp-2"></div>
+            </div>
+          </div>
+          <button type="button" id="homeOpenHelpDeskBtn" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer shrink-0">देखें →</button>
+        </div>
+
+        <!-- Daily Study Routine & Today's Checklist -->
+        <section id="homeDailyRoutineCard" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-slate-900">📅 दैनिक स्टडी रूटीन व आज का लक्ष्य</h2>
+              <p id="dailyRoutineDateLabel" class="text-[11px] text-slate-500">आज की चेकलिस्ट</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <label class="text-slate-600 font-semibold">लक्ष्य समय:
+                <input id="dailyStudyTimeGoal" type="time" value="20:00" class="ml-1 px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800" />
+              </label>
+              <span id="dailyRoutineProgressBadge" class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-bold border border-indigo-200">0/0</span>
+            </div>
+          </div>
+          <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="dailyRoutineProgressBar" class="h-full bg-emerald-500 rounded-full transition-all" style="width: 0%"></div>
+          </div>
+          <div id="dailyRoutineChecklist" class="space-y-1.5"></div>
+          <div class="flex items-center gap-2 pt-1">
+            <input id="dailyRoutineNewInput" type="text" placeholder="नया दैनिक लक्ष्य जोड़ें (जैसे: 1 NTPC शिफ्ट + 20 वन-लाइनर)..." class="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
+            <button id="dailyRoutineAddBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shrink-0">➕ जोड़ें</button>
+          </div>
+        </section>
+
+        <!-- Study Material & Video Links (Admin Controlled) -->
+        <section id="homeStudyLinksSection" class="hidden bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">📚 स्टडी मटेरियल व वीडियो लेक्चर</h2>
+            <div id="homeStudyLinksFilters" class="flex flex-wrap gap-1.5"></div>
+          </div>
+          <div id="homeStudyLinksGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </section>
+
+        <!-- Branding & Support Footer -->
+        <footer id="rpAppFooter" class="pt-3 pb-2 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+          <span id="rpFooterText">RailPath PRO • Railway Exam Preparation</span>
+          <div id="rpSupportLinksRow" class="flex items-center gap-2">
+            <a id="rpTelegramLink" href="#" target="_blank" rel="noopener" class="hidden px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 font-bold border border-sky-200 transition">✈️ Telegram</a>
+            <a id="rpYoutubeLink" href="#" target="_blank" rel="noopener" class="hidden px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold border border-rose-200 transition">▶️ YouTube</a>
+          </div>
+        </footer>
+
         </div>
 
         <!-- Tests List Section (Hidden on Home; shown when Category/Sidebar/Search is active) -->
@@ -954,8 +1085,10 @@
             <button id="fontDecBtn" type="button" class="px-1 sm:px-2 py-1 rounded-md hover:bg-white text-slate-700 text-[10px] sm:text-xs font-bold cursor-pointer" title="फ़ॉन्ट छोटा करें">A-</button>
             <button id="fontIncBtn" type="button" class="px-1 sm:px-2 py-1 rounded-md hover:bg-white text-slate-700 text-[10px] sm:text-xs font-bold cursor-pointer" title="फ़ॉन्ट बड़ा करें">A+</button>
           </div>
+          <button id="cbtModeToggleBtn" type="button" class="px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800 text-[11px] sm:text-xs font-extrabold cursor-pointer whitespace-nowrap shrink-0" title="असली CBT (TCS iON) एग्जाम मोड ऑन/ऑफ करें">🖥️ CBT</button>
+          <button id="cbtFullscreenBtn" type="button" class="hidden px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-lg border border-white/40 bg-white/20 hover:bg-white/30 text-white text-[11px] sm:text-xs font-bold cursor-pointer shrink-0" title="फुलस्क्रीन मोड">⛶</button>
           <button id="testLangBtn" type="button" class="px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] sm:text-xs font-extrabold cursor-pointer whitespace-nowrap shrink-0" title="भाषा बदलें (Hindi ↔ English)">🌐 HI</button>
-          <button id="testThemeBtn" type="button" class="px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] sm:text-sm font-bold cursor-pointer shrink-0" title="डार्क / लाइट मोड">🌙</button>
+          <button id="testThemeBtn" type="button" class="px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] sm:text-sm font-bold cursor-pointer shrink-0" title="डार्क / लाइट / Sepia मोड">🌙</button>
           <div id="timerBox" class="px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-lg bg-slate-100 text-slate-800 font-mono font-bold text-[11px] sm:text-base flex items-center gap-0.5 sm:gap-1 whitespace-nowrap shrink-0">
             <span>⏱️</span>
             <span id="timerText">15:00</span>
@@ -966,6 +1099,9 @@
         </div>
       </div>
     </header>
+
+    <!-- Real CBT Section Tabs Bar (Shown in CBT Mode when test has multiple sections) -->
+    <div id="cbtSectionTabsBar" class="hidden bg-white border-b border-slate-200 px-3 sm:px-4 py-1.5 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0"></div>
 
     <!-- Main Test Body -->
     <main id="testMainLayout" class="flex-1 min-h-0 w-full px-2.5 sm:px-4 lg:pr-2 py-2 sm:py-3 flex flex-col lg:flex-row gap-3 sm:gap-4 items-stretch">
@@ -989,6 +1125,7 @@
           <div id="testBottomLeft" class="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <button id="prevBtn" type="button" class="px-2.5 sm:px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-medium text-slate-700 disabled:opacity-40 cursor-pointer">← पिछला</button>
             <button id="markReviewBtn" type="button" class="px-2.5 sm:px-3.5 py-2 rounded-xl border border-purple-200 bg-purple-50 hover:bg-purple-100 text-xs sm:text-sm font-medium text-purple-700 cursor-pointer">रिव्यू</button>
+            <button id="clearRespBtn" type="button" class="hidden px-2.5 sm:px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs sm:text-sm font-medium text-slate-700 cursor-pointer">साफ़ करें</button>
             <button id="mobilePaletteBtn" type="button" class="lg:hidden px-2.5 sm:px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-medium text-slate-700 cursor-pointer whitespace-nowrap">पैलेट</button>
           </div>
           <button id="nextBtn" type="button" class="ml-auto px-5 sm:px-7 py-2.5 sm:py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm sm:text-base font-bold shadow-md transition cursor-pointer">सहेजें और अगला →</button>
@@ -998,6 +1135,13 @@
 
       <!-- Desktop Question Palette -->
       <aside id="paletteSidebar" class="hidden lg:flex lg:flex-col w-60 shrink-0 lg:h-full bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 overflow-y-auto">
+        <div id="cbtCandidateCard" class="hidden mb-3 p-2.5 rounded-lg bg-white/90 border border-sky-200 flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-full bg-blue-700 text-white font-bold text-xs flex items-center justify-center shrink-0">👤</div>
+          <div class="min-w-0">
+            <div id="cbtCandidateName" class="text-xs font-bold text-slate-900 truncate">Railway Aspirant</div>
+            <div class="text-[10px] font-semibold text-blue-700">CBT-1 Live Simulation</div>
+          </div>
+        </div>
         <h3 class="font-bold text-slate-800 text-sm mb-3">प्रश्न पैलेट (Question Palette)</h3>
         <div class="grid grid-cols-2 gap-2 text-xs text-slate-600 mb-4 pb-3 border-b border-slate-100">
           <div class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-emerald-500 inline-block"></span> उत्तरित (<span id="cntAns">0</span>)</div>
@@ -1206,6 +1350,50 @@
     </div>
   </div>
 
+  <!-- RESULT SHARE IMAGE CARD MODAL -->
+  <div id="resultShareModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl border border-slate-200 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">🏆 डिजिटल स्कोरकार्ड शेयर करें</h3>
+        <button id="resShareCloseBtn" type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+      <canvas id="resShareCanvas" width="800" height="460" class="w-full rounded-xl border border-slate-200 shadow-sm"></canvas>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-bold">
+        <button id="resShareDownloadBtn" type="button" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">⬇️ डाउनलोड</button>
+        <a id="resShareWaBtn" target="_blank" rel="noopener noreferrer" href="#" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-center cursor-pointer">💬 WhatsApp</a>
+        <a id="resShareTgBtn" target="_blank" rel="noopener noreferrer" href="#" class="py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-center cursor-pointer">✈️ Telegram</a>
+        <button id="resShareCopyBtn" type="button" class="py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 cursor-pointer">📋 कॉपी</button>
+      </div>
+      <p id="resShareStatus" class="hidden text-xs font-semibold text-emerald-700 text-center"></p>
+    </div>
+  </div>
+
+  <!-- STUDENT HELP DESK / FEEDBACK MODAL -->
+  <div id="studentFeedbackModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl border border-slate-200 space-y-3.5 max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between shrink-0">
+        <h3 class="text-base font-bold text-slate-900">💬 छात्र हेल्प डेस्क व सुझाव</h3>
+        <button id="stuFbCloseBtn" type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+      <div class="space-y-2 shrink-0">
+        <select id="stuFbType" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-semibold">
+          <option value="सुझाव">💡 नया सुझाव</option>
+          <option value="डाउट">❓ पढ़ाई / प्रश्न डाउट</option>
+          <option value="तकनीकी समस्या">🛠️ ऐप / सिंक समस्या</option>
+        </select>
+        <textarea id="stuFbText" rows="3" placeholder="अपना संदेश, डाउट या सुझाव लिखें..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm"></textarea>
+        <div class="flex items-center justify-between gap-2">
+          <p id="stuFbStatus" class="text-xs font-semibold text-emerald-700"></p>
+          <button id="stuFbSubmitBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold cursor-pointer">📩 भेजें</button>
+        </div>
+      </div>
+      <div class="border-t border-slate-100 pt-2.5 flex-1 overflow-y-auto space-y-2">
+        <div class="text-xs font-bold text-slate-600">आपके संदेश व एडमिन के जवाब:</div>
+        <div id="stuFbList" class="space-y-2 text-xs"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- RESET CONFIRMATION MODAL -->
   <div id="resetModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl">
@@ -1232,6 +1420,7 @@
             <button id="resFontDecBtn" type="button" class="px-2 py-1 rounded-lg hover:bg-white text-slate-700 text-xs font-bold cursor-pointer" title="फ़ॉन्ट छोटा करें">A-</button>
             <button id="resFontIncBtn" type="button" class="px-2 py-1 rounded-lg hover:bg-white text-slate-700 text-xs font-bold cursor-pointer" title="फ़ॉन्ट बड़ा करें">A+</button>
           </div>
+          <button id="shareResultCardBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer">🖼️ स्कोरकार्ड शेयर</button>
           <button id="retryTestBtn" type="button" class="px-4 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-semibold cursor-pointer">↻ पुनः प्रयास करें</button>
           <button id="backHomeBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold cursor-pointer">🏠 होम पर जाएं</button>
         </div>
@@ -1261,6 +1450,7 @@
         </div>
       </div>
       <div id="resSectionAnalysis" class="mt-5 hidden"></div>
+      <div id="resSpeedTimeInsights" class="mt-5 hidden space-y-4"></div>
     </div>
 
     <!-- Open Separate Review Page Card -->
@@ -2039,6 +2229,11 @@
         const active = sKey === state.subjectFilter;
         const theme = getSubjTheme(sKey);
         btn.className = `subj-tab px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer shrink-0 whitespace-nowrap ${active ? theme.tabActive : theme.tabIdle}`;
+        if (active && btn.parentElement) {
+          requestAnimationFrame(() => {
+            try { btn.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'center' }); } catch (e) {}
+          });
+        }
       });
 
       const q = state.searchQuery.trim().toLowerCase();
@@ -2255,6 +2450,9 @@
           if (state.timeLeft > 0 && state.timeLeft % 5 === 0) {
             autoSaveActiveTest(true);
           }
+          if (state.realCbtMode && state.timeLeft === 60) {
+            if (window.showToast) window.showToast('⏰ अंतिम 1 मिनट शेष! कृपया अपने उत्तर जाँच लें।');
+          }
           if (state.timeLeft <= 0) {
             clearInterval(state.timerId);
             state.timerId = null;
@@ -2417,6 +2615,9 @@
           if (state.timeLeft > 0 && state.timeLeft % 5 === 0) {
             autoSaveActiveTest(true);
           }
+          if (state.realCbtMode && state.timeLeft === 60) {
+            if (window.showToast) window.showToast('⏰ अंतिम 1 मिनट शेष! कृपया अपने उत्तर जाँच लें।');
+          }
           if (state.timeLeft <= 0) {
             clearInterval(state.timerId);
             state.timerId = null;
@@ -2546,6 +2747,7 @@
       });
       autoSaveActiveTest(true);
 
+      if (typeof window.rpUpdateCbtSectionTabs === 'function') window.rpUpdateCbtSectionTabs();
       document.getElementById('prevBtn').disabled = idx === 0;
       document.getElementById('nextBtn').textContent = isEn
         ? (idx === t.questions.length - 1 ? 'Last Q (Save)' : 'Save & Next →')
@@ -2696,6 +2898,97 @@
         </div>
       `;
       box.classList.remove('hidden');
+
+      // Speed vs Accuracy Meter & Question-wise Time Analysis
+      const insBox = document.getElementById('resSpeedTimeInsights');
+      if (insBox) {
+        const totalQ = testObj.questions.length;
+        let totCorr = 0, totWrong = 0, totSkip = 0, totSec = 0;
+        secs.forEach(s => { totCorr += s.correct; totWrong += s.wrong; totSkip += s.skipped; totSec += s.timeSec; });
+        if (totSec <= 0 && typeof fallbackTotalSec === 'number' && fallbackTotalSec > 0) totSec = fallbackTotalSec;
+        const totAtt = totCorr + totWrong;
+        const accPct = totAtt > 0 ? Math.round((totCorr / totAtt) * 100) : 0;
+        const minsUsed = totSec > 0 ? (totSec / 60) : 0;
+        const qPerMin = minsUsed > 0 ? (totAtt / minsUsed) : 0;
+        const stdTotalMin = Math.max(1, (testObj.timeSec || totalQ * 54) / 60);
+        const stdQPerMin = totalQ / stdTotalMin;
+        const speedRatio = stdQPerMin > 0 ? Math.min(100, Math.round((qPerMin / (stdQPerMin * 1.4)) * 100)) : 50;
+        let speedTag = '⚖️ संतुलित गति';
+        if (qPerMin >= stdQPerMin * 1.15) speedTag = '🚀 तेज़ गति';
+        else if (qPerMin > 0 && qPerMin < stdQPerMin * 0.8) speedTag = '🐢 धीमी गति';
+        let adviceText = 'गति और सटीकता का संतुलन बनाए रखें।';
+        if (qPerMin >= stdQPerMin && accPct >= 75) adviceText = '🌟 शानदार संतुलन! आपकी गति और सटीकता दोनों परीक्षा मानक के अनुरूप मजबूत हैं।';
+        else if (qPerMin >= stdQPerMin && accPct < 75) adviceText = '⚡ गति अच्छी है, लेकिन जल्दबाज़ी में गलत उत्तर बढ़ रहे हैं — संदिग्ध प्रश्नों पर तुक्के कम करें।';
+        else if (qPerMin < stdQPerMin && accPct >= 75) adviceText = '🎯 सटीकता बहुत बढ़िया है! गति बढ़ाने के लिए कठिन प्रश्नों पर 60 सेकंड से अधिक न रुकें।';
+        else adviceText = '📘 बुनियादी कॉन्सेप्ट और टाइमर के साथ छोटे सेट हल करें ताकि गति व सटीकता दोनों बढ़ें।';
+
+        let qTimeHtml = '';
+        if (hasQTimes) {
+          const items = testObj.questions.map((q, i) => {
+            const ans = Array.isArray(answers) ? answers[i] : null;
+            const st = (ans === null || ans === undefined) ? 'skipped' : (ans === q.a ? 'correct' : 'wrong');
+            const sec = Number(qTimes[i] || 0);
+            const plain = String(q.q || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 65);
+            return { idx: i, sec, st, plain };
+          }).filter(x => x.sec > 0);
+          const slowest = items.slice().sort((a, b) => b.sec - a.sec).slice(0, 5);
+          const rushedWrong = items.filter(x => x.st === 'wrong' && x.sec <= 12).sort((a, b) => a.sec - b.sec).slice(0, 5);
+          const stBadge = (st) => st === 'correct' ? '<span class="text-emerald-700 font-bold">✓ सही</span>' : (st === 'wrong' ? '<span class="text-rose-600 font-bold">✕ गलत</span>' : '<span class="text-slate-500 font-bold">– छोड़ा</span>');
+          qTimeHtml = `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div class="rounded-xl border border-amber-200 bg-amber-50/50 p-3 space-y-2">
+                <div class="text-xs font-bold text-amber-900">🐢 सबसे अधिक समय लेने वाले शीर्ष 5 प्रश्न</div>
+                <div class="space-y-1.5 text-[11px]">
+                  ${slowest.map(x => `
+                    <div class="flex items-center justify-between gap-2 bg-white/80 px-2.5 py-1.5 rounded-lg border border-amber-100">
+                      <span class="truncate text-slate-700"><strong>Q${x.idx + 1}.</strong> ${escHtml(x.plain)}</span>
+                      <span class="shrink-0 font-bold text-amber-800">${x.sec}s • ${stBadge(x.st)}</span>
+                    </div>
+                  `).join('') || '<div class="text-slate-400">डेटा उपलब्ध नहीं</div>'}
+                </div>
+              </div>
+              <div class="rounded-xl border border-rose-200 bg-rose-50/50 p-3 space-y-2">
+                <div class="text-xs font-bold text-rose-900">⚡ जल्दबाज़ी में गलत हुए प्रश्न (&le;12 सेकंड)</div>
+                <div class="space-y-1.5 text-[11px]">
+                  ${rushedWrong.map(x => `
+                    <div class="flex items-center justify-between gap-2 bg-white/80 px-2.5 py-1.5 rounded-lg border border-rose-100">
+                      <span class="truncate text-slate-700"><strong>Q${x.idx + 1}.</strong> ${escHtml(x.plain)}</span>
+                      <span class="shrink-0 font-bold text-rose-700">${x.sec}s • ✕ गलत</span>
+                    </div>
+                  `).join('') || '<div class="text-emerald-700 font-semibold py-2">👍 कोई जल्दबाज़ी वाली गलती नहीं!</div>'}
+                </div>
+              </div>
+            </div>`;
+        }
+
+        insBox.innerHTML = `
+          <div class="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h4 class="text-xs sm:text-sm font-bold text-slate-900">⚡ स्पीड बनाम सटीकता मीटर</h4>
+              <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800">${speedTag}</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <div class="flex justify-between font-semibold text-slate-700 mb-1">
+                  <span>गति: ${totSec > 0 ? qPerMin.toFixed(2) + ' प्रश्न/मिनट' : '—'}</span>
+                  <span class="text-slate-500">मानक: ${stdQPerMin.toFixed(2)} प्रश्न/मिनट</span>
+                </div>
+                <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-indigo-600 rounded-full" style="width:${totSec > 0 ? speedRatio : 0}%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between font-semibold text-slate-700 mb-1">
+                  <span>सटीकता: ${accPct}%</span>
+                  <span class="text-slate-500">लक्ष्य: 75%+</span>
+                </div>
+                <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full ${accPct >= 75 ? 'bg-emerald-500' : 'bg-amber-500'} rounded-full" style="width:${accPct}%"></div></div>
+              </div>
+            </div>
+            <p class="text-xs font-medium text-slate-700 bg-white/80 px-3 py-2 rounded-lg border border-indigo-100">${adviceText}</p>
+          </div>
+          ${qTimeHtml}`;
+        insBox.classList.remove('hidden');
+      }
+
       box.querySelectorAll('.sec-analysis-card').forEach(btn => {
         btn.addEventListener('click', () => {
           const sk = btn.getAttribute('data-sec-key') || 'all';
@@ -3280,6 +3573,98 @@
 
       document.getElementById('backHomeBtn').addEventListener('click', renderHome);
       document.getElementById('pauseBtn').addEventListener('click', pauseTest);
+
+      // Real CBT (TCS iON) Mode Controller
+      state.realCbtMode = (function() { try { return localStorage.getItem('rp_real_cbt_mode_v1') === '1'; } catch (e) { return false; } })();
+
+      window.rpApplyRealCbtMode = function() {
+        const on = Boolean(state.realCbtMode);
+        document.body.classList.toggle('real-cbt-mode', on);
+        const btn = document.getElementById('cbtModeToggleBtn');
+        if (btn) {
+          btn.textContent = on ? '🖥️ CBT: ON' : '🖥️ CBT';
+          btn.className = on
+            ? 'px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-amber-300 bg-amber-400 text-slate-900 text-[11px] sm:text-xs font-extrabold cursor-pointer whitespace-nowrap shrink-0 shadow-xs'
+            : 'px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800 text-[11px] sm:text-xs font-extrabold cursor-pointer whitespace-nowrap shrink-0';
+        }
+        document.getElementById('cbtFullscreenBtn')?.classList.toggle('hidden', !on);
+        document.getElementById('cbtCandidateCard')?.classList.toggle('hidden', !on);
+        document.getElementById('clearRespBtn')?.classList.toggle('hidden', !on);
+        const candName = document.getElementById('cbtCandidateName');
+        if (candName) {
+          candName.textContent = document.getElementById('user-name')?.textContent.trim()
+            || document.getElementById('sbProfileName')?.textContent.trim()
+            || 'Railway Aspirant';
+        }
+        window.rpUpdateCbtSectionTabs();
+      };
+
+      window.rpUpdateCbtSectionTabs = function() {
+        const bar = document.getElementById('cbtSectionTabsBar');
+        if (!bar) return;
+        const t = state.activeTest;
+        if (!state.realCbtMode || !t || !Array.isArray(t.questions) || !t.questions.length) {
+          bar.classList.add('hidden');
+          return;
+        }
+        const secs = [];
+        const seen = new Map();
+        t.questions.forEach((q, i) => {
+          const sec = q._sub || t.subjectHi || t.subject || 'सामान्य';
+          if (!seen.has(sec)) {
+            const obj = { key: sec, firstIdx: i, count: 0 };
+            seen.set(sec, obj);
+            secs.push(obj);
+          }
+          seen.get(sec).count += 1;
+        });
+        if (secs.length <= 1) {
+          bar.classList.add('hidden');
+          return;
+        }
+        const curQ = t.questions[state.currentIdx];
+        const curSec = (curQ && (curQ._sub || t.subjectHi || t.subject)) || 'सामान्य';
+        bar.innerHTML = `<span class="text-[11px] font-bold text-slate-500 shrink-0">सेक्शन:</span>` + secs.map(s => {
+          const active = s.key === curSec;
+          return `<button type="button" data-cbt-sec-idx="${s.firstIdx}" class="px-3 py-1 rounded-lg border text-xs font-bold cursor-pointer whitespace-nowrap shrink-0 transition ${active ? 'cbt-sec-pill-active bg-blue-700 text-white border-blue-800' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">${escHtml(s.key)} (${s.count})</button>`;
+        }).join('');
+        bar.classList.remove('hidden');
+        bar.querySelectorAll('button[data-cbt-sec-idx]').forEach(b => {
+          b.addEventListener('click', () => {
+            state.currentIdx = Number(b.dataset.cbtSecIdx || 0);
+            renderQuestion();
+            renderPalette();
+          });
+        });
+      };
+
+      document.getElementById('cbtModeToggleBtn')?.addEventListener('click', () => {
+        state.realCbtMode = !state.realCbtMode;
+        try { localStorage.setItem('rp_real_cbt_mode_v1', state.realCbtMode ? '1' : '0'); } catch (e) {}
+        window.rpApplyRealCbtMode();
+        if (window.showToast) {
+          window.showToast(state.realCbtMode ? '🖥️ असली CBT (TCS iON) एग्जाम मोड चालू!' : '🖥️ सामान्य टेस्ट मोड चालू');
+        }
+      });
+
+      document.getElementById('cbtFullscreenBtn')?.addEventListener('click', () => {
+        try {
+          if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+          else document.exitFullscreen?.();
+        } catch (e) {}
+      });
+
+      document.addEventListener('keydown', (e) => {
+        const tv = document.getElementById('testView');
+        if (!tv || tv.classList.contains('hidden')) return;
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        const k = String(e.key || '').toLowerCase();
+        if (k === 'n') { document.getElementById('nextBtn')?.click(); }
+        else if (k === 'p') { document.getElementById('prevBtn')?.click(); }
+      });
+
+      window.rpApplyRealCbtMode();
       document.getElementById('testLangBtn')?.addEventListener('click', window.toggleTestLanguage);
       document.getElementById('revLangBtn')?.addEventListener('click', window.toggleTestLanguage);
       document.getElementById('revBackToSummaryBtn')?.addEventListener('click', closeReviewPage);
@@ -4054,6 +4439,24 @@
       } catch (e) { console.warn("Notice cloud sync warning:", e); }
     };
 
+    window.rpGetCurrentAuthUser = () => currentUser;
+
+    window.rpSyncFeedbackToCloud = async function (list) {
+      if (!db && window.__rpTryInitFirebase) await window.__rpTryInitFirebase();
+      if (!db || !Array.isArray(list)) return;
+      try {
+        await setDoc(doc(db, "public_media", "railpath_feedback"), { items: list.slice(0, 100), updatedAt: Date.now() }, { merge: true });
+      } catch (e) { console.warn("Feedback cloud sync warning:", e); }
+    };
+
+    window.rpSyncAdminConfigToCloud = async function (cfg) {
+      if (!db && window.__rpTryInitFirebase) await window.__rpTryInitFirebase();
+      if (!db || !cfg) return;
+      try {
+        await setDoc(doc(db, "public_media", "railpath_admin_config"), { config: cfg, updatedAt: Date.now() }, { merge: true });
+      } catch (e) { console.warn("Admin config cloud sync warning:", e); }
+    };
+
     window.rpSyncQuestionEditsToCloud = async function (edits) {
       if (!db && window.__rpTryInitFirebase) await window.__rpTryInitFirebase();
       if (!db || !edits) return;
@@ -4341,6 +4744,38 @@
               }
             }
           } catch (ctErr) {}
+          try {
+            const admCfgSnap = await getDoc(doc(db, "public_media", "railpath_admin_config"));
+            if (admCfgSnap.exists() && admCfgSnap.data() && admCfgSnap.data().config) {
+              const cloudCfg = admCfgSnap.data().config;
+              let localCfg = {};
+              try { localCfg = JSON.parse(localStorage.getItem('rp_admin_config_v1') || '{}') || {}; } catch (e) {}
+              const mergedCfg = ((cloudCfg.updatedAt || 0) >= (localCfg.updatedAt || 0))
+                ? Object.assign({}, localCfg, cloudCfg)
+                : Object.assign({}, cloudCfg, localCfg);
+              localStorage.setItem('rp_admin_config_v1', JSON.stringify(mergedCfg));
+              if (typeof window.rpApplyAdminConfig === 'function') window.rpApplyAdminConfig();
+            }
+          } catch (cfgErr) {}
+          try {
+            const fbSnap = await getDoc(doc(db, "public_media", "railpath_feedback"));
+            if (fbSnap.exists() && Array.isArray(fbSnap.data().items)) {
+              const cloudFb = fbSnap.data().items;
+              let localFb = [];
+              try { localFb = JSON.parse(localStorage.getItem('rp_student_feedback_v1') || '[]') || []; } catch (e) {}
+              const map = new Map();
+              cloudFb.forEach(x => { if (x && x.id) map.set(x.id, x); });
+              localFb.forEach(x => {
+                if (x && x.id) {
+                  const prev = map.get(x.id);
+                  if (!prev || (x.replyAt || x.createdAt || 0) >= (prev.replyAt || prev.createdAt || 0)) map.set(x.id, x);
+                }
+              });
+              const mergedFb = Array.from(map.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 100);
+              localStorage.setItem('rp_student_feedback_v1', JSON.stringify(mergedFb));
+              if (typeof window.rpRefreshFeedbackUI === 'function') window.rpRefreshFeedbackUI();
+            }
+          } catch (fbErr) {}
           try {
             const qEdSnap = await getDoc(doc(db, "public_media", "railpath_question_edits"));
             if (qEdSnap.exists() && qEdSnap.data().edits) {
@@ -5031,29 +5466,48 @@
   <script>
     // --- Theme (Dark Mode), Font Size & Analytics Dashboard ---
     function applyThemeAndFont() {
-      document.documentElement.classList.toggle('dark-mode', Boolean(state.darkMode));
-      document.body.classList.toggle('dark-mode', Boolean(state.darkMode));
+      let mode = state.themeMode || (state.darkMode ? 'dark' : 'light');
+      try {
+        const saved = localStorage.getItem('rrb_sci_theme');
+        if (!state.themeMode && (saved === 'dark' || saved === 'sepia' || saved === 'light')) mode = saved;
+      } catch (e) {}
+      state.themeMode = mode;
+      state.darkMode = (mode === 'dark');
+      const isDark = mode === 'dark';
+      const isSepia = mode === 'sepia';
+      document.documentElement.classList.toggle('dark-mode', isDark);
+      document.body.classList.toggle('dark-mode', isDark);
+      document.documentElement.classList.toggle('sepia-mode', isSepia);
+      document.body.classList.toggle('sepia-mode', isSepia);
       const csMeta = document.getElementById('rpColorSchemeMeta');
-      if (csMeta) csMeta.setAttribute('content', state.darkMode ? 'dark' : 'light');
+      if (csMeta) csMeta.setAttribute('content', isDark ? 'dark' : 'light');
       const icon = document.getElementById('themeIcon');
       const label = document.getElementById('themeLabel');
       const testThemeBtn = document.getElementById('testThemeBtn');
-      if (icon) icon.textContent = state.darkMode ? '☀️' : '🌙';
-      if (label) label.textContent = state.darkMode ? 'लाइट मोड' : 'डार्क मोड';
-      if (testThemeBtn) testThemeBtn.textContent = state.darkMode ? '☀️' : '🌙';
+      const nextIcon = isDark ? '📜' : (isSepia ? '☀️' : '🌙');
+      const nextLbl = isDark ? 'Sepia रीडिंग मोड' : (isSepia ? 'लाइट मोड' : 'डार्क मोड');
+      if (icon) icon.textContent = nextIcon;
+      if (label) label.textContent = nextLbl;
+      if (testThemeBtn) testThemeBtn.textContent = nextIcon;
       document.documentElement.style.setProperty('--q-font-size', `${state.fontSizePx}px`);
       const fDecBtn = document.getElementById('fontDecBtn');
       const fIncBtn = document.getElementById('fontIncBtn');
       if (fDecBtn) fDecBtn.title = `फ़ॉन्ट छोटा करें (${state.fontSizePx}px)`;
       if (fIncBtn) fIncBtn.title = `फ़ॉन्ट बड़ा करें (${state.fontSizePx}px)`;
       const themeMeta = document.getElementById('rpThemeColorMeta') || document.querySelector('meta[name="theme-color"]');
-      if (themeMeta) themeMeta.setAttribute('content', state.darkMode ? '#0f172a' : '#f1f5f9');
+      if (themeMeta) themeMeta.setAttribute('content', isDark ? '#0f172a' : (isSepia ? '#f4ebd9' : '#f1f5f9'));
     }
 
     function toggleDarkMode() {
-      state.darkMode = !state.darkMode;
-      try { localStorage.setItem('rrb_sci_theme', state.darkMode ? 'dark' : 'light'); } catch (e) {}
+      const cur = state.themeMode || (state.darkMode ? 'dark' : 'light');
+      const next = cur === 'light' ? 'dark' : (cur === 'dark' ? 'sepia' : 'light');
+      state.themeMode = next;
+      state.darkMode = (next === 'dark');
+      try { localStorage.setItem('rrb_sci_theme', next); } catch (e) {}
       applyThemeAndFont();
+      if (window.showToast) {
+        window.showToast(next === 'sepia' ? '📜 Sepia आई-केयर रीडिंग मोड चालू' : (next === 'dark' ? '🌙 डार्क मोड चालू' : '☀️ लाइट मोड चालू'));
+      }
       if (window.saveProgressToCloud) window.saveProgressToCloud();
     }
 
@@ -6219,7 +6673,12 @@
         <button type="button" data-admin-tab="pdf" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer">📄 PDF मैनेजर</button>
         <button type="button" data-admin-tab="notice" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer">📢 होम नोटिस</button>
         <button type="button" data-admin-tab="reports" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer">🚩 रिपोर्ट्स (<span id="adminReportCountBadge">0</span>)</button>
+        <button type="button" data-admin-tab="feedback" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer">💬 हेल्प डेस्क (<span id="admFeedbackCountBadge">0</span>)</button>
         <button type="button" data-admin-tab="print" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer">🖨️ प्रिंट / PDF पेपर</button>
+        <button type="button" data-admin-tab="tests" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer">📝 टेस्ट व प्रश्न</button>
+        <button type="button" data-admin-tab="studylinks" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer">📚 स्टडी लिंक्स</button>
+        <button type="button" data-admin-tab="stats" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer">📊 एनालिटिक्स</button>
+        <button type="button" data-admin-tab="settings" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer">⚙️ ऐप व सुरक्षा</button>
         <button type="button" data-admin-tab="users" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer">👥 लॉग-इन यूज़र्स (<span id="admUsersCountBadge">0</span>)</button>
         <button type="button" data-admin-tab="backup" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer">💾 बैकअप / रीस्टोर</button>
       </div>
@@ -6321,6 +6780,18 @@
         </div>
       </section>
 
+      <!-- Tab: Admin Student Help Desk Inbox -->
+      <section id="adminTabFeedback" class="hidden bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <h3 class="font-bold text-slate-900 text-sm">💬 छात्र फीडबैक व हेल्प डेस्क इनबॉक्स</h3>
+            <p class="text-[11px] text-slate-500">यहाँ छात्रों के भेजे गए डाउट व सुझाव पढ़ें और सीधे एडमिन जवाब भेजें।</p>
+          </div>
+          <button id="admRefreshFeedbackBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold cursor-pointer">🔄 रिफ्रेश</button>
+        </div>
+        <div id="admFeedbackList" class="divide-y divide-slate-100 text-xs"></div>
+      </section>
+
       <!-- Tab 3: Question Reports -->
       <section id="adminTabReports" class="hidden bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
         <div class="flex items-center justify-between gap-2">
@@ -6365,6 +6836,211 @@
           <button id="admPrintDownloadBtn" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold cursor-pointer">📄 प्रिंटेबल HTML डाउनलोड करें</button>
         </div>
         <p id="admPrintStatus" class="text-xs font-semibold text-slate-600"></p>
+      </section>
+
+      <!-- Tab: Create Test, Bulk Upload & Direct Question Search/Edit -->
+      <section id="adminTabTests" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h3 class="font-bold text-slate-900 text-sm">➕ नया टेस्ट बनाएँ / बल्क प्रश्न अपलोड (JSON / CSV)</h3>
+            <button type="button" id="admSampleCsvBtn" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer">📋 सैंपल CSV कॉपी करें</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input id="admNewTestTitleHi" type="text" placeholder="टेस्ट शीर्षक (हिंदी) — जैसे: आधुनिक भौतिकी सेट-1" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
+            <input id="admNewTestTitleEn" type="text" placeholder="Test Title (English)" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <select id="admNewTestCat" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium">
+              <option value="sm">🧪 Science Magnet</option>
+              <option value="pyq">📚 PYQ 2025–26</option>
+              <option value="notes">📖 Class Notes</option>
+            </select>
+            <select id="admNewTestSubj" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium">
+              <option value="Physics">Physics (भौतिक विज्ञान)</option>
+              <option value="Chemistry">Chemistry (रसायन विज्ञान)</option>
+              <option value="Biology">Biology (जीव विज्ञान)</option>
+            </select>
+            <input id="admNewTestMins" type="number" min="1" value="15" placeholder="समय (मिनट)" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
+          </div>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+            <input id="admBulkQFileInput" type="file" accept=".json,.csv,text/csv,application/json" class="flex-1 text-xs text-slate-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 cursor-pointer" />
+            <span class="text-[11px] text-slate-500">CSV: question,optA,optB,optC,optD,ans(A/B/C/D),solution</span>
+          </div>
+          <textarea id="admBulkQText" rows="5" placeholder='JSON या CSV प्रश्न यहाँ पेस्ट करें (या ऊपर फ़ाइल चुनें)...' class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono"></textarea>
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <p id="admNewTestStatus" class="text-xs font-semibold text-emerald-700"></p>
+            <button id="admCreateTestBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold cursor-pointer">🚀 टेस्ट सेव व पब्लिश करें</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2">
+          <h4 class="font-bold text-slate-800 text-xs sm:text-sm">जोड़े गए कस्टम टेस्ट</h4>
+          <div id="admCustomTestsList" class="divide-y divide-slate-100 text-xs"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+          <div>
+            <h3 class="font-bold text-slate-900 text-sm">🔍 प्रश्न खोजें व डायरेक्ट एडिट करें</h3>
+            <p class="text-[11px] text-slate-500">किसी भी टेस्ट या NTPC शिफ्ट का प्रश्न खोजकर तुरंत सुधारें।</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input id="admQSearchInput" type="search" placeholder="प्रश्न का शब्द लिखें (कम से कम 2 अक्षर)..." class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
+            <select id="admQSearchCat" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm">
+              <option value="all">सभी श्रेणियाँ</option>
+              <option value="sm">Science Magnet</option>
+              <option value="pyq">PYQ 2025–26</option>
+              <option value="notes">Class Notes</option>
+              <option value="ntpc">NTPC PYQ</option>
+            </select>
+          </div>
+          <div id="admQSearchResults" class="divide-y divide-slate-100 text-xs max-h-96 overflow-y-auto">
+            <div class="py-4 text-center text-slate-400">खोजने के लिए ऊपर कोई शब्द लिखें।</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab: Study Material & Video Links -->
+      <section id="adminTabStudyLinks" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+          <h3 class="font-bold text-slate-900 text-sm">📚 स्टडी मटेरियल व वीडियो लेक्चर लिंक जोड़ें</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+            <input id="admStudyTitle" type="text" placeholder="शीर्षक (जैसे: Light Lecture-1)" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
+            <select id="admStudySubj" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm">
+              <option value="Physics">Physics</option>
+              <option value="Chemistry">Chemistry</option>
+              <option value="Biology">Biology</option>
+              <option value="Maths">Maths</option>
+              <option value="Reasoning">Reasoning</option>
+              <option value="GK &amp; GS">GK &amp; GS</option>
+            </select>
+            <select id="admStudyType" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm">
+              <option value="video">▶️ वीडियो (YouTube)</option>
+              <option value="notes">📝 नोट्स / लिंक</option>
+            </select>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input id="admStudyUrl" type="url" placeholder="https://youtube.com/... या नोट्स लिंक" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
+            <button id="admStudyAddBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold cursor-pointer shrink-0">➕ लिंक जोड़ें</button>
+          </div>
+          <p id="admStudyStatus" class="text-xs font-semibold text-emerald-700"></p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2">
+          <h4 class="font-bold text-slate-800 text-xs sm:text-sm">सभी स्टडी लिंक्स</h4>
+          <div id="admStudyLinksList" class="divide-y divide-slate-100 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- Tab: Admin Overall Analytics Dashboard -->
+      <section id="adminTabStats" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-bold text-slate-900 text-sm">📊 ओवरऑल ऐप व छात्र प्रदर्शन डैशबोर्ड</h3>
+            <button id="admRefreshStatsBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold cursor-pointer">🔄 रिफ्रेश</button>
+          </div>
+          <div id="admStatsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+          <div id="admStatsBreakdown" class="pt-2 space-y-2 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- Tab: App Settings, Email/UID Security, Feature Flags, Branding, Cache & Force Update -->
+      <section id="adminTabSettings" class="hidden space-y-4">
+        <!-- Email / UID Admin Auth -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h3 class="font-bold text-slate-900 text-sm">🔐 ईमेल / UID आधारित एडमिन सुरक्षा</h3>
+            <button id="admAddMyEmailBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold cursor-pointer">➕ मेरा वर्तमान अकाउंट एडमिन बनाएँ</button>
+          </div>
+          <p id="admCurrentAuthInfo" class="text-[11px] text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">वर्तमान Google लॉग-इन: जाँच हो रही है...</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">अधिकृत Admin ईमेल (कॉमा से अलग करें)</label>
+              <input id="admAllowedEmails" type="text" placeholder="admin@gmail.com, ..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">अधिकृत Admin UIDs (कॉमा से अलग करें)</label>
+              <input id="admAllowedUids" type="text" placeholder="Firebase UID..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
+            </div>
+          </div>
+          <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input id="admRequireEmailAuth" type="checkbox" class="w-4 h-4 accent-indigo-600" />
+            <span>Strict Mode: केवल अधिकृत Google अकाउंट से ही एडमिन पैनल खुले (PIN बायपास बंद)</span>
+          </label>
+        </div>
+
+        <!-- Feature Flags & Defaults -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+          <h3 class="font-bold text-slate-900 text-sm">🎛️ फ़ीचर फ्लैग्स, कैटेगरी व डिफ़ॉल्ट सेटिंग्स</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input id="admMaintMode" type="checkbox" class="w-4 h-4 accent-amber-600" />
+              <span>🛠️ मेंटेनेंस मोड चालू करें (छात्रों को सूचना दिखेगी)</span>
+            </label>
+            <input id="admMaintMsg" type="text" placeholder="मेंटेनेंस संदेश..." class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs" />
+          </div>
+          <div>
+            <div class="text-[11px] font-bold text-slate-600 mb-1.5">Exam Categories दिखाएँ / छिपाएँ:</div>
+            <div class="flex flex-wrap gap-3 text-xs font-semibold text-slate-700">
+              <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="adm-vis-cat w-4 h-4 accent-indigo-600" value="sm" checked /> 🧪 Science Magnet</label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="adm-vis-cat w-4 h-4 accent-indigo-600" value="pyq" checked /> 📚 PYQ</label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="adm-vis-cat w-4 h-4 accent-indigo-600" value="notes" checked /> 📖 Class Notes</label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="adm-vis-cat w-4 h-4 accent-indigo-600" value="ntpc" checked /> 🚆 NTPC PYQ</label>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-4 text-xs font-semibold text-slate-700">
+            <label class="flex items-center gap-1.5 cursor-pointer"><input id="admFlagPractice" type="checkbox" class="w-4 h-4 accent-indigo-600" checked /> 📖 अभ्यास मोड चालू</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input id="admFlagCustomMix" type="checkbox" class="w-4 h-4 accent-indigo-600" checked /> 🎲 कस्टम मिक्स चालू</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input id="admFlagPdfLib" type="checkbox" class="w-4 h-4 accent-indigo-600" checked /> 📄 PDF लाइब्रेरी चालू</label>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">डिफ़ॉल्ट नेगेटिव मार्किंग</label>
+              <select id="admDefaultNeg" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm">
+                <option value="user">यूज़र की पसंद</option>
+                <option value="on">हमेशा चालू (+1 / -0.33)</option>
+                <option value="off">हमेशा बंद (+1 / 0)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">डिफ़ॉल्ट टेस्ट भाषा</label>
+              <select id="admDefaultLang" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm">
+                <option value="user">यूज़र की पसंद</option>
+                <option value="hi">हिंदी (HI)</option>
+                <option value="en">English (EN)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Branding & Support Links -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+          <h3 class="font-bold text-slate-900 text-sm">🎨 ब्रांडिंग, लोगो और सपोर्ट लिंक्स</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input id="admBrandName" type="text" placeholder="ऐप का नाम (जैसे: RailPath PRO)" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
+            <input id="admBrandLogo" type="url" placeholder="कस्टम लोगो URL (वैकल्पिक)" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
+            <input id="admBrandTagline" type="text" placeholder="साइडबार टैगलाइन" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
+            <input id="admBrandTelegram" type="url" placeholder="Telegram चैनल लिंक (https://t.me/...)" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
+            <input id="admBrandYoutube" type="url" placeholder="YouTube चैनल लिंक (https://youtube.com/...)" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
+            <input id="admBrandFooter" type="text" placeholder="फ़ुटर टेक्स्ट (जैसे: © 2026 RailPath)" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
+          </div>
+        </div>
+
+        <!-- Force Update & Client Cache Reset -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+          <h3 class="font-bold text-slate-900 text-sm">🚀 वर्ज़न अलर्ट (Force Update) व क्लाइंट कैश रीसेट</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input id="admAppVersion" type="text" placeholder="वर्ज़न (जैसे: 2026.12.07.1)" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
+            <input id="admForceUpdateMsg" type="text" placeholder="अपडेट संदेश..." class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button id="admPublishVersionBtn" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold cursor-pointer">🚀 Force Update पब्लिश करें</button>
+            <button id="admClearCacheFlagBtn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer">🧹 Clear Client Cache ट्रिगर करें</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <p id="admSettingsStatus" class="text-xs font-semibold text-emerald-700"></p>
+          <button id="admSaveAllSettingsBtn" type="button" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold cursor-pointer">💾 सभी सेटिंग्स सेव व सिंक करें</button>
+        </div>
       </section>
 
       <!-- Tab 5b: Logged-in Google Users -->
@@ -7733,7 +8409,218 @@
         setTimeout(() => uploadStatus.classList.add('hidden'), 2500);
       }
 
+      const ADMIN_CONFIG_KEY = 'rp_admin_config_v1';
+      function getDefaultAdminConfig() {
+        return {
+          adminEmails: [],
+          adminUids: [],
+          requireEmailAuth: false,
+          maintenanceMode: false,
+          maintenanceMsg: 'ऐप पर नया अपडेट चल रहा है। कृपया कुछ देर बाद प्रयास करें।',
+          hiddenCats: [],
+          allowPracticeMode: true,
+          allowCustomMix: true,
+          allowPdfLibrary: true,
+          defaultNegMark: 'user',
+          defaultLang: 'user',
+          appVersion: '',
+          forceUpdateMsg: 'ऐप का नया अपडेट उपलब्ध है! बेहतर अनुभव के लिए पेज रिफ़्रेश करें।',
+          cacheBustVersion: 0,
+          branding: {
+            appName: 'RailPath PRO',
+            tagline: '225+ Mock Tests • 6,417+ Questions (Science + NTPC PYQ) with Detailed Solutions.',
+            logoUrl: '',
+            telegramUrl: '',
+            youtubeUrl: '',
+            footerText: 'RailPath PRO • Railway Exam Preparation'
+          },
+          studyLinks: [],
+          updatedAt: 0
+        };
+      }
+      function loadAdminConfig() {
+        const def = getDefaultAdminConfig();
+        try {
+          const parsed = JSON.parse(localStorage.getItem(ADMIN_CONFIG_KEY) || '{}') || {};
+          return Object.assign({}, def, parsed, {
+            branding: Object.assign({}, def.branding, parsed.branding || {}),
+            adminEmails: Array.isArray(parsed.adminEmails) ? parsed.adminEmails : def.adminEmails,
+            adminUids: Array.isArray(parsed.adminUids) ? parsed.adminUids : def.adminUids,
+            hiddenCats: Array.isArray(parsed.hiddenCats) ? parsed.hiddenCats : def.hiddenCats,
+            studyLinks: Array.isArray(parsed.studyLinks) ? parsed.studyLinks : def.studyLinks
+          });
+        } catch (e) { return def; }
+      }
+      function saveAdminConfig(cfg) {
+        cfg.updatedAt = Date.now();
+        try { localStorage.setItem(ADMIN_CONFIG_KEY, JSON.stringify(cfg)); } catch (e) {}
+        if (window.rpSyncAdminConfigToCloud) window.rpSyncAdminConfigToCloud(cfg);
+        if (window.rpApplyAdminConfig) window.rpApplyAdminConfig();
+      }
+      function isCurrentUserAuthorizedAdmin(cfg) {
+        const u = (typeof window.rpGetCurrentAuthUser === 'function') ? window.rpGetCurrentAuthUser() : null;
+        if (!u) return false;
+        const email = String(u.email || '').trim().toLowerCase();
+        const uid = String(u.uid || '').trim();
+        const emails = (cfg.adminEmails || []).map(x => String(x || '').trim().toLowerCase()).filter(Boolean);
+        const uids = (cfg.adminUids || []).map(x => String(x || '').trim()).filter(Boolean);
+        return (email && emails.includes(email)) || (uid && uids.includes(uid));
+      }
+
+      let activeStudyFilter = 'all';
+      function renderHomeStudyLinks(cfg) {
+        const sec = document.getElementById('homeStudyLinksSection');
+        const filtersEl = document.getElementById('homeStudyLinksFilters');
+        const gridEl = document.getElementById('homeStudyLinksGrid');
+        if (!sec || !gridEl) return;
+        const links = Array.isArray(cfg.studyLinks) ? cfg.studyLinks : [];
+        if (!links.length) { sec.classList.add('hidden'); return; }
+        sec.classList.remove('hidden');
+        const subjs = ['all', ...Array.from(new Set(links.map(l => l.subject || 'Other')))];
+        if (!subjs.includes(activeStudyFilter)) activeStudyFilter = 'all';
+        if (filtersEl) {
+          filtersEl.innerHTML = subjs.map(s => `
+            <button type="button" data-study-filter="${escHtml(s)}" class="px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer ${activeStudyFilter === s ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${s === 'all' ? 'सभी' : escHtml(s)}</button>
+          `).join('');
+          filtersEl.querySelectorAll('button').forEach(b => {
+            b.addEventListener('click', () => { activeStudyFilter = b.dataset.studyFilter || 'all'; renderHomeStudyLinks(loadAdminConfig()); });
+          });
+        }
+        const shown = activeStudyFilter === 'all' ? links : links.filter(l => (l.subject || 'Other') === activeStudyFilter);
+        gridEl.innerHTML = shown.map(l => `
+          <a href="${escHtml(l.url)}" target="_blank" rel="noopener" class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-indigo-50/60 hover:border-indigo-300 transition flex items-center justify-between gap-2.5">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 mb-0.5">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-700">${escHtml(l.subject || 'Study')}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded ${l.type === 'video' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${l.type === 'video' ? '▶️ Video' : '📝 Notes'}</span>
+              </div>
+              <div class="text-xs sm:text-sm font-bold text-slate-900 truncate">${escHtml(l.title)}</div>
+            </div>
+            <span class="text-indigo-600 font-bold text-xs shrink-0">खोलें →</span>
+          </a>
+        `).join('');
+      }
+
+      window.rpApplyAdminConfig = function() {
+        const cfg = loadAdminConfig();
+        // Maintenance Banner
+        const maintEl = document.getElementById('rpMaintenanceBanner');
+        if (maintEl) {
+          if (cfg.maintenanceMode && !isAdminUnlocked) {
+            document.getElementById('rpMaintenanceMsg').textContent = cfg.maintenanceMsg || 'ऐप अपडेट चल रहा है।';
+            maintEl.classList.remove('hidden');
+          } else {
+            maintEl.classList.add('hidden');
+          }
+        }
+        // Hidden categories & feature flags via dynamic style
+        let fStyle = document.getElementById('rpAdminFeatureFlagsStyle');
+        if (!fStyle) {
+          fStyle = document.createElement('style');
+          fStyle.id = 'rpAdminFeatureFlagsStyle';
+          document.head.appendChild(fStyle);
+        }
+        const cssRules = [];
+        (cfg.hiddenCats || []).forEach(c => {
+          cssRules.push(`.cat-tab[data-cat="${c}"], [data-sidebar-cat="${c}"] { display: none !important; }`);
+        });
+        if (cfg.allowPracticeMode === false) {
+          cssRules.push(`.practice-test-btn, .ntpc-shift-btn[data-ntpc-mode="practice"], .ntpc-mini-btn[data-ntpc-mode="practice"] { display: none !important; }`);
+        }
+        if (cfg.allowCustomMix === false) {
+          cssRules.push(`#sidebarRandomBtn, #randomTestBtn { display: none !important; }`);
+        }
+        if (cfg.allowPdfLibrary === false) {
+          cssRules.push(`#sidebarPdfBtn { display: none !important; }`);
+        }
+        fStyle.textContent = cssRules.join('\n');
+
+        // Default Negative Marking / Language
+        if (typeof state !== 'undefined') {
+          if (cfg.defaultNegMark === 'on') state.negativeMarking = true;
+          else if (cfg.defaultNegMark === 'off') state.negativeMarking = false;
+          if (cfg.defaultLang === 'hi' || cfg.defaultLang === 'en') state.testLang = cfg.defaultLang;
+        }
+
+        // Branding
+        const br = cfg.branding || {};
+        const sbName = document.getElementById('rpSidebarBrandName');
+        if (sbName && br.appName) sbName.textContent = br.appName;
+        const sbTag = document.getElementById('rpSidebarBrandTagline');
+        if (sbTag && br.tagline) sbTag.textContent = br.tagline;
+        if (br.logoUrl) {
+          document.querySelectorAll('[data-rp-logo-copy]').forEach(img => { img.src = br.logoUrl; });
+        }
+        const fTxt = document.getElementById('rpFooterText');
+        if (fTxt && br.footerText) fTxt.textContent = br.footerText;
+        const tgEl = document.getElementById('rpTelegramLink');
+        if (tgEl) {
+          if (br.telegramUrl) { tgEl.href = br.telegramUrl; tgEl.classList.remove('hidden'); }
+          else tgEl.classList.add('hidden');
+        }
+        const ytEl = document.getElementById('rpYoutubeLink');
+        if (ytEl) {
+          if (br.youtubeUrl) { ytEl.href = br.youtubeUrl; ytEl.classList.remove('hidden'); }
+          else ytEl.classList.add('hidden');
+        }
+
+        // Force Update Banner
+        const updBanner = document.getElementById('rpForceUpdateBanner');
+        if (updBanner) {
+          const seenVer = localStorage.getItem('rp_seen_app_version_v1') || '';
+          if (cfg.appVersion && cfg.appVersion !== seenVer) {
+            document.getElementById('rpForceUpdateMsg').textContent = cfg.forceUpdateMsg || 'ऐप का नया अपडेट उपलब्ध है!';
+            updBanner.classList.remove('hidden');
+          } else {
+            updBanner.classList.add('hidden');
+          }
+        }
+
+        // Clear Client Cache Trigger (preserves test progress)
+        if (cfg.cacheBustVersion) {
+          const localCacheVer = Number(localStorage.getItem('rp_client_cache_ver_v1') || 0);
+          if (Number(cfg.cacheBustVersion) > localCacheVer) {
+            try {
+              localStorage.removeItem('rp_trans_cache_v1');
+              localStorage.setItem('rp_client_cache_ver_v1', String(cfg.cacheBustVersion));
+              if ('caches' in window) {
+                caches.keys().then(names => names.forEach(n => caches.delete(n))).catch(() => {});
+              }
+            } catch (e) {}
+            if (window.showToast) window.showToast('🧹 नया डेटा अपडेट लागू — क्लाइंट कैश साफ़ किया गया!');
+          }
+        }
+
+        renderHomeStudyLinks(cfg);
+      };
+
+      document.getElementById('rpForceUpdateBtn')?.addEventListener('click', () => {
+        const cfg = loadAdminConfig();
+        try { localStorage.setItem('rp_seen_app_version_v1', cfg.appVersion || ''); } catch (e) {}
+        location.reload();
+      });
+
+      window.rpApplyAdminConfig();
+
       function openPinModal(mode, onUnlocked) {
+        const cfg = loadAdminConfig();
+        if (mode === 'unlock') {
+          if (isCurrentUserAuthorizedAdmin(cfg)) {
+            isAdminUnlocked = true;
+            try { localStorage.setItem(ADMIN_UNLOCKED_KEY, '1'); } catch (e) {}
+            touchAdminActivity(true);
+            updateAdminUI();
+            if (window.showToast) window.showToast('✅ Google Admin अकाउंट सत्यापित!');
+            if (typeof onUnlocked === 'function') onUnlocked();
+            return;
+          }
+          const hasAuthList = (cfg.adminEmails && cfg.adminEmails.length > 0) || (cfg.adminUids && cfg.adminUids.length > 0);
+          if (cfg.requireEmailAuth && hasAuthList) {
+            if (window.showToast) window.showToast('⛔ केवल अधिकृत Admin Google अकाउंट से लॉग-इन करके ही पैनल खोलें।');
+            else alert('केवल अधिकृत Admin Google अकाउंट से लॉग-इन करके ही पैनल खोलें।');
+            return;
+          }
+        }
         pinModalMode = mode;
         afterUnlockAction = onUnlocked || null;
         pinInput.value = '';
@@ -8337,6 +9224,19 @@
         `).join('');
       }
       let pendingEditReport = null;
+      window.rpOpenDirectQuestionEdit = function(found) {
+        if (!found || !found.test || !found.q) return;
+        pendingEditReport = { test: found.test, qIdx: found.qIdx, origIdx: found.origIdx, q: found.q, reportId: null };
+        document.getElementById('admEditQMeta').textContent = `${found.test.titleHi || found.test.titleEn} • प्रश्न ${found.qIdx + 1}`;
+        document.getElementById('admEditQText').value = found.q.q || '';
+        for (let i = 0; i < 4; i++) {
+          document.getElementById('admEditOpt' + i).value = (found.q.o && found.q.o[i]) ? found.q.o[i] : '';
+        }
+        document.getElementById('admEditCorrect').value = String(typeof found.q.a === 'number' ? found.q.a : 0);
+        document.getElementById('admEditSol').value = found.q.s || '';
+        document.getElementById('admEditQStatus')?.classList.add('hidden');
+        document.getElementById('admEditQuestionModal')?.classList.remove('hidden');
+      };
       function findQuestionForReport(r) {
         if (typeof TESTS_DATA === 'undefined' || !r) return null;
         if (r.testId && typeof r.qIdx === 'number' && r.qIdx >= 0) {
@@ -8653,6 +9553,10 @@
           document.getElementById('adminTabPdf').classList.toggle('hidden', tab !== 'pdf');
           document.getElementById('adminTabNotice').classList.toggle('hidden', tab !== 'notice');
           document.getElementById('adminTabReports').classList.toggle('hidden', tab !== 'reports');
+          document.getElementById('adminTabTests')?.classList.toggle('hidden', tab !== 'tests');
+          document.getElementById('adminTabStudyLinks')?.classList.toggle('hidden', tab !== 'studylinks');
+          document.getElementById('adminTabStats')?.classList.toggle('hidden', tab !== 'stats');
+          document.getElementById('adminTabSettings')?.classList.toggle('hidden', tab !== 'settings');
           document.getElementById('adminTabPrint').classList.toggle('hidden', tab !== 'print');
           document.getElementById('adminTabUsers')?.classList.toggle('hidden', tab !== 'users');
           document.getElementById('adminTabBackup').classList.toggle('hidden', tab !== 'backup');
@@ -8661,8 +9565,778 @@
             if (window.syncAllMediaWithCloud) window.syncAllMediaWithCloud();
           }
           if (tab === 'print') initPrintTab();
-        if (tab === 'users') loadAndRenderLoginUsers();
+          if (tab === 'users') loadAndRenderLoginUsers();
+          if (tab === 'tests') { renderAdminCustomTestsList(); }
+          if (tab === 'studylinks') { renderAdminStudyLinks(); }
+          document.getElementById('adminTabFeedback')?.classList.toggle('hidden', tab !== 'feedback');
+          if (tab === 'feedback') { renderAdminFeedbackInbox(); }
+          if (tab === 'stats') { renderAdminStatsDashboard(); }
+          if (tab === 'settings') { loadAdminSettingsIntoForm(); }
         });
+      });
+
+      /* ---------- New Admin Features Logic ---------- */
+      // A. Bulk CSV / JSON Parser & Custom Test Builder
+      function parseCsvLine(line) {
+        const res = [];
+        let cur = '';
+        let inQ = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+            else inQ = !inQ;
+          } else if (ch === ',' && !inQ) {
+            res.push(cur.trim()); cur = '';
+          } else cur += ch;
+        }
+        res.push(cur.trim());
+        return res;
+      }
+
+      window.rpParseBulkQuestions = function(rawText) {
+        const txt = String(rawText || '').trim();
+        if (!txt) return [];
+        const letters = ['A', 'B', 'C', 'D'];
+        if (txt.startsWith('[') || txt.startsWith('{')) {
+          const parsed = JSON.parse(txt);
+          const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.questions) ? parsed.questions : []);
+          return arr.map(item => {
+            const opts = Array.isArray(item.o) ? item.o : (Array.isArray(item.options) ? item.options : [item.optA || '', item.optB || '', item.optC || '', item.optD || '']);
+            let ansIdx = 0;
+            if (typeof item.a === 'number') ansIdx = item.a;
+            else if (typeof item.answer === 'number') ansIdx = item.answer;
+            else {
+              const av = String(item.a ?? item.answer ?? 'A').trim().toUpperCase();
+              const li = letters.indexOf(av);
+              ansIdx = li >= 0 ? li : Math.max(0, Math.min(3, parseInt(av, 10) || 0));
+            }
+            return {
+              q: String(item.q || item.question || '').trim(),
+              o: [String(opts[0] || ''), String(opts[1] || ''), String(opts[2] || ''), String(opts[3] || '')],
+              a: ansIdx,
+              s: String(item.s || item.solution || item.explanation || '').trim(),
+              si: []
+            };
+          }).filter(x => x.q);
+        }
+        // CSV parsing
+        const lines = txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const out = [];
+        lines.forEach((line, idx) => {
+          const cols = parseCsvLine(line);
+          if (cols.length < 6) return;
+          if (idx === 0 && /question/i.test(cols[0])) return; // skip header
+          const av = String(cols[5] || 'A').trim().toUpperCase();
+          const li = letters.indexOf(av);
+          const ansIdx = li >= 0 ? li : Math.max(0, Math.min(3, parseInt(av, 10) || 0));
+          out.push({
+            q: cols[0],
+            o: [cols[1] || '', cols[2] || '', cols[3] || '', cols[4] || ''],
+            a: ansIdx,
+            s: cols[6] || '',
+            si: []
+          });
+        });
+        return out.filter(x => x.q);
+      };
+
+      document.getElementById('admSampleCsvBtn')?.addEventListener('click', () => {
+        const sample = 'question,optA,optB,optC,optD,answer,solution\n"बल का SI मात्रक क्या है?","न्यूटन","जूल","वाट","पास्कल","A","बल का SI मात्रक न्यूटन (N) होता है।"\n"जल का रासायनिक सूत्र क्या है?","CO2","H2O","O2","NaCl","B","जल हाइड्रोजन व ऑक्सीजन से मिलकर H2O बनता है।"';
+        document.getElementById('admBulkQText').value = sample;
+        if (window.showToast) window.showToast('📋 सैंपल CSV बॉक्स में भर दिया गया है!');
+      });
+
+      document.getElementById('admBulkQFileInput')?.addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          document.getElementById('admBulkQText').value = String(reader.result || '');
+        };
+        reader.readAsText(f);
+      });
+
+      function renderAdminCustomTestsList() {
+        const listEl = document.getElementById('admCustomTestsList');
+        if (!listEl) return;
+        let customTests = [];
+        try { customTests = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
+        if (!customTests.length) {
+          listEl.innerHTML = '<div class="py-4 text-center text-slate-400">अभी कोई कस्टम टेस्ट नहीं जोड़ा गया है।</div>';
+          return;
+        }
+        listEl.innerHTML = customTests.map(ct => `
+          <div class="py-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-bold text-slate-900 truncate">${escHtml(ct.titleHi || ct.titleEn)}</div>
+              <div class="text-[11px] text-slate-500">${escHtml((ct.category || '').toUpperCase())} • ${escHtml(ct.subjectHi || ct.subject)} • ${(ct.questions || []).length} प्रश्न</div>
+            </div>
+            <button type="button" data-del-ct="${escHtml(ct.id)}" class="del-ct-btn px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer shrink-0">🗑️ हटाएँ</button>
+          </div>
+        `).join('');
+        listEl.querySelectorAll('.del-ct-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            const id = b.dataset.delCt;
+            let cts = [];
+            try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
+            cts = cts.filter(x => x.id !== id);
+            let delIds = [];
+            try { delIds = JSON.parse(localStorage.getItem('rp_custom_tests_deleted_v1') || '[]') || []; } catch (e) {}
+            if (!delIds.includes(id)) delIds.push(id);
+            try {
+              localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts));
+              localStorage.setItem('rp_custom_tests_deleted_v1', JSON.stringify(delIds));
+            } catch (e) {}
+            if (typeof TESTS_DATA !== 'undefined') {
+              const idx = TESTS_DATA.findIndex(x => x.id === id);
+              if (idx >= 0) TESTS_DATA.splice(idx, 1);
+            }
+            if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts, delIds);
+            renderAdminCustomTestsList();
+            if (typeof window.renderHome === 'function') window.renderHome();
+          });
+        });
+      }
+
+      document.getElementById('admCreateTestBtn')?.addEventListener('click', () => {
+        const titleHi = (document.getElementById('admNewTestTitleHi')?.value || '').trim();
+        const titleEn = (document.getElementById('admNewTestTitleEn')?.value || '').trim() || titleHi;
+        const cat = document.getElementById('admNewTestCat')?.value || 'sm';
+        const subj = document.getElementById('admNewTestSubj')?.value || 'Physics';
+        const mins = Math.max(1, parseInt(document.getElementById('admNewTestMins')?.value || '15', 10));
+        const rawBulk = document.getElementById('admBulkQText')?.value || '';
+        const stEl = document.getElementById('admNewTestStatus');
+        if (!titleHi) { if (stEl) stEl.textContent = '⚠️ कृपया टेस्ट का शीर्षक लिखें।'; return; }
+        let qs = [];
+        try { qs = window.rpParseBulkQuestions(rawBulk); } catch (e) { if (stEl) stEl.textContent = '⚠️ JSON/CSV फॉर्मेट गलत है।'; return; }
+        if (!qs.length) { if (stEl) stEl.textContent = '⚠️ कम से कम 1 वैध प्रश्न दर्ज करें।'; return; }
+        const subjHiMap = { Physics: 'भौतिक विज्ञान', Chemistry: 'रसायन विज्ञान', Biology: 'जीव विज्ञान' };
+        let cts = [];
+        try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
+        const newTest = {
+          id: 'custom-' + Date.now(),
+          num: 'New',
+          category: cat,
+          subject: subj,
+          subjectHi: subjHiMap[subj] || subj,
+          titleHi,
+          titleEn,
+          timeSec: mins * 60,
+          questions: qs
+        };
+        cts.unshift(newTest);
+        try { localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (e) {}
+        if (typeof TESTS_DATA !== 'undefined') TESTS_DATA.unshift(newTest);
+        if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
+        if (stEl) stEl.textContent = `✅ "${titleHi}" (${qs.length} प्रश्न) सफलतापूर्वक जोड़ा व सिंक किया गया!`;
+        document.getElementById('admNewTestTitleHi').value = '';
+        document.getElementById('admNewTestTitleEn').value = '';
+        document.getElementById('admBulkQText').value = '';
+        renderAdminCustomTestsList();
+        if (typeof window.renderHome === 'function') window.renderHome();
+      });
+
+      // B. Question Search & Direct Edit
+      function runAdminQuestionSearch() {
+        const q = (document.getElementById('admQSearchInput')?.value || '').trim().toLowerCase();
+        const cat = document.getElementById('admQSearchCat')?.value || 'all';
+        const resEl = document.getElementById('admQSearchResults');
+        if (!resEl) return;
+        if (q.length < 2) {
+          resEl.innerHTML = '<div class="py-4 text-center text-slate-400">खोजने के लिए कम से कम 2 अक्षर लिखें।</div>';
+          return;
+        }
+        const matches = [];
+        if (cat !== 'ntpc' && typeof TESTS_DATA !== 'undefined') {
+          for (const t of TESTS_DATA) {
+            if (cat !== 'all' && t.category !== cat) continue;
+            for (let i = 0; i < (t.questions || []).length; i++) {
+              const qObj = t.questions[i];
+              const plain = String(qObj.q || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+              if (plain.toLowerCase().includes(q) || String(t.titleHi || '').toLowerCase().includes(q)) {
+                matches.push({ test: t, qIdx: i, origIdx: typeof qObj._origIdx === 'number' ? qObj._origIdx : i, q: qObj, plain });
+                if (matches.length >= 30) break;
+              }
+            }
+            if (matches.length >= 30) break;
+          }
+        }
+        if ((cat === 'all' || cat === 'ntpc') && matches.length < 30 && Array.isArray(window.NTPC_SHIFTS_DATA)) {
+          const letters = ['A', 'B', 'C', 'D'];
+          for (const sh of window.NTPC_SHIFTS_DATA) {
+            for (let i = 0; i < (sh.questions || []).length; i++) {
+              const rawQ = sh.questions[i];
+              const plain = String(rawQ.q || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+              if (plain.toLowerCase().includes(q) || String(sh.date || '').includes(q)) {
+                const qWrap = {
+                  q: rawQ.q || '',
+                  o: [rawQ.opts?.A || '', rawQ.opts?.B || '', rawQ.opts?.C || '', rawQ.opts?.D || ''],
+                  a: Math.max(0, letters.indexOf(rawQ.ans)),
+                  s: rawQ.exp || ''
+                };
+                matches.push({
+                  test: { id: 'ntpc-q::' + sh.shift_id, titleHi: `NTPC Shift-${sh.shift_id} (${sh.date})`, titleEn: 'RRB NTPC', isNtpcCanonical: true },
+                  qIdx: i,
+                  origIdx: Number(rawQ.qno),
+                  q: qWrap,
+                  plain
+                });
+                if (matches.length >= 30) break;
+              }
+            }
+            if (matches.length >= 30) break;
+          }
+        }
+        if (!matches.length) {
+          resEl.innerHTML = '<div class="py-4 text-center text-slate-400">कोई मिलता-जुलता प्रश्न नहीं मिला।</div>';
+          return;
+        }
+        resEl.innerHTML = matches.map((m, idx) => `
+          <div class="py-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-[11px] font-bold text-indigo-700">${escHtml(m.test.titleHi || m.test.titleEn)} • प्रश्न ${m.qIdx + 1}</div>
+              <div class="text-slate-700 truncate">${escHtml(m.plain)}</div>
+            </div>
+            <button type="button" data-qsearch-idx="${idx}" class="adm-qsearch-edit-btn px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold cursor-pointer shrink-0">✏️ एडिट</button>
+          </div>
+        `).join('');
+        resEl.querySelectorAll('.adm-qsearch-edit-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const m = matches[Number(btn.dataset.qsearchIdx)];
+            if (m && typeof window.rpOpenDirectQuestionEdit === 'function') window.rpOpenDirectQuestionEdit(m);
+          });
+        });
+      }
+      document.getElementById('admQSearchInput')?.addEventListener('input', runAdminQuestionSearch);
+      document.getElementById('admQSearchCat')?.addEventListener('change', runAdminQuestionSearch);
+
+      // C. Study Material & Video Links Tab
+      function renderAdminStudyLinks() {
+        const listEl = document.getElementById('admStudyLinksList');
+        if (!listEl) return;
+        const cfg = loadAdminConfig();
+        const links = cfg.studyLinks || [];
+        if (!links.length) {
+          listEl.innerHTML = '<div class="py-4 text-center text-slate-400">अभी कोई स्टडी लिंक नहीं जोड़ा गया है।</div>';
+          return;
+        }
+        listEl.innerHTML = links.map(l => `
+          <div class="py-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-bold text-slate-900 truncate">${l.type === 'video' ? '▶️' : '📝'} ${escHtml(l.title)}</div>
+              <div class="text-[11px] text-slate-500 truncate">${escHtml(l.subject)} • ${escHtml(l.url)}</div>
+            </div>
+            <button type="button" data-del-study="${escHtml(l.id)}" class="del-study-btn px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer shrink-0">🗑️ हटाएँ</button>
+          </div>
+        `).join('');
+        listEl.querySelectorAll('.del-study-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            const c = loadAdminConfig();
+            c.studyLinks = (c.studyLinks || []).filter(x => x.id !== b.dataset.delStudy);
+            saveAdminConfig(c);
+            renderAdminStudyLinks();
+          });
+        });
+      }
+      document.getElementById('admStudyAddBtn')?.addEventListener('click', () => {
+        const title = (document.getElementById('admStudyTitle')?.value || '').trim();
+        const subject = document.getElementById('admStudySubj')?.value || 'Physics';
+        const type = document.getElementById('admStudyType')?.value || 'video';
+        const url = (document.getElementById('admStudyUrl')?.value || '').trim();
+        const stEl = document.getElementById('admStudyStatus');
+        if (!title || !url) { if (stEl) stEl.textContent = '⚠️ शीर्षक और URL दोनों भरें।'; return; }
+        const cfg = loadAdminConfig();
+        cfg.studyLinks = cfg.studyLinks || [];
+        cfg.studyLinks.unshift({ id: 'sl-' + Date.now(), title, subject, type, url, createdAt: Date.now() });
+        saveAdminConfig(cfg);
+        document.getElementById('admStudyTitle').value = '';
+        document.getElementById('admStudyUrl').value = '';
+        if (stEl) stEl.textContent = '✅ स्टडी लिंक जोड़ा व सिंक किया गया!';
+        renderAdminStudyLinks();
+      });
+
+      // D. Admin Overall Analytics Dashboard
+      async function renderAdminStatsDashboard() {
+        const gridEl = document.getElementById('admStatsGrid');
+        const brkEl = document.getElementById('admStatsBreakdown');
+        if (!gridEl) return;
+        let usersMap = {};
+        try { usersMap = JSON.parse(localStorage.getItem('rp_google_login_users_v1') || '{}') || {}; } catch (e) {}
+        const userCount = Object.keys(usersMap).length;
+        const totalTests = (typeof TESTS_DATA !== 'undefined' ? TESTS_DATA.length : 0) + (Array.isArray(window.NTPC_SHIFTS_DATA) ? window.NTPC_SHIFTS_DATA.length : 0);
+        const totalQs = (typeof TESTS_DATA !== 'undefined' ? TESTS_DATA.reduce((s, t) => s + (t.questions || []).length, 0) : 0)
+          + (Array.isArray(window.NTPC_SHIFTS_DATA) ? window.NTPC_SHIFTS_DATA.reduce((s, sh) => s + (sh.questions || []).length, 0) : 0);
+        const reports = loadReports();
+        const openReps = reports.filter(r => !r.resolved).length;
+        const pdfs = await getAllPdfs().catch(() => []);
+        const htmls = await getAllHtmlSections().catch(() => []);
+        const cfg = loadAdminConfig();
+
+        const cards = [
+          { lbl: '👥 कुल लॉग-इन यूज़र्स', val: userCount, cls: 'border-indigo-200 text-indigo-700' },
+          { lbl: '📝 कुल टेस्ट / शिफ्ट', val: totalTests, cls: 'border-emerald-200 text-emerald-700' },
+          { lbl: '❓ कुल प्रश्न बैंक', val: totalQs.toLocaleString('en-IN'), cls: 'border-sky-200 text-sky-700' },
+          { lbl: '🚩 खुली रिपोर्ट्स', val: `${openReps} / ${reports.length}`, cls: 'border-rose-200 text-rose-700' },
+          { lbl: '📄 PDFs / HTML', val: `${pdfs.length} / ${htmls.length}`, cls: 'border-amber-200 text-amber-700' },
+          { lbl: '📚 स्टडी लिंक्स', val: (cfg.studyLinks || []).length, cls: 'border-violet-200 text-violet-700' },
+          { lbl: '🚀 ऐप वर्ज़न', val: cfg.appVersion || 'Default', cls: 'border-slate-200 text-slate-700' },
+          { lbl: '🔐 एडमिन सुरक्षा', val: (cfg.adminEmails || []).length ? 'Email/UID' : 'PIN Only', cls: 'border-emerald-200 text-emerald-700' }
+        ];
+        gridEl.innerHTML = cards.map(c => `
+          <div class="p-3 rounded-xl border ${c.cls} bg-slate-50/70">
+            <div class="text-[11px] font-semibold text-slate-600">${c.lbl}</div>
+            <div class="text-base sm:text-lg font-extrabold mt-0.5">${escHtml(String(c.val))}</div>
+          </div>
+        `).join('');
+
+        // Report hotspots by reason
+        const byReason = {};
+        reports.forEach(r => { byReason[r.reason || 'अन्य'] = (byReason[r.reason || 'अन्य'] || 0) + 1; });
+        const reasonRows = Object.entries(byReason).map(([k, v]) => `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">${escHtml(k)}: ${v}</span>`).join(' ');
+        if (brkEl) {
+          brkEl.innerHTML = `<div class="font-bold text-slate-700">🚩 रिपोर्ट कारणों का विवरण:</div><div class="flex flex-wrap gap-1.5">${reasonRows || '<span class="text-slate-400">कोई रिपोर्ट डेटा नहीं</span>'}</div>`;
+        }
+      }
+      document.getElementById('admRefreshStatsBtn')?.addEventListener('click', renderAdminStatsDashboard);
+
+      // E. App Settings, Security, Branding, Force Update & Cache Reset Tab
+      function loadAdminSettingsIntoForm() {
+        const cfg = loadAdminConfig();
+        const u = (typeof window.rpGetCurrentAuthUser === 'function') ? window.rpGetCurrentAuthUser() : null;
+        const authInfo = document.getElementById('admCurrentAuthInfo');
+        if (authInfo) {
+          authInfo.textContent = u
+            ? `वर्तमान Google लॉग-इन: ${u.email || '—'} (UID: ${u.uid || '—'})`
+            : 'वर्तमान Google लॉग-इन: कोई अकाउंट लॉग-इन नहीं है।';
+        }
+        document.getElementById('admAllowedEmails').value = (cfg.adminEmails || []).join(', ');
+        document.getElementById('admAllowedUids').value = (cfg.adminUids || []).join(', ');
+        document.getElementById('admRequireEmailAuth').checked = Boolean(cfg.requireEmailAuth);
+        document.getElementById('admMaintMode').checked = Boolean(cfg.maintenanceMode);
+        document.getElementById('admMaintMsg').value = cfg.maintenanceMsg || '';
+        document.querySelectorAll('.adm-vis-cat').forEach(cb => {
+          cb.checked = !(cfg.hiddenCats || []).includes(cb.value);
+        });
+        document.getElementById('admFlagPractice').checked = cfg.allowPracticeMode !== false;
+        document.getElementById('admFlagCustomMix').checked = cfg.allowCustomMix !== false;
+        document.getElementById('admFlagPdfLib').checked = cfg.allowPdfLibrary !== false;
+        document.getElementById('admDefaultNeg').value = cfg.defaultNegMark || 'user';
+        document.getElementById('admDefaultLang').value = cfg.defaultLang || 'user';
+        const br = cfg.branding || {};
+        document.getElementById('admBrandName').value = br.appName || '';
+        document.getElementById('admBrandLogo').value = br.logoUrl || '';
+        document.getElementById('admBrandTagline').value = br.tagline || '';
+        document.getElementById('admBrandTelegram').value = br.telegramUrl || '';
+        document.getElementById('admBrandYoutube').value = br.youtubeUrl || '';
+        document.getElementById('admBrandFooter').value = br.footerText || '';
+        document.getElementById('admAppVersion').value = cfg.appVersion || '';
+        document.getElementById('admForceUpdateMsg').value = cfg.forceUpdateMsg || '';
+      }
+
+      document.getElementById('admAddMyEmailBtn')?.addEventListener('click', () => {
+        const u = (typeof window.rpGetCurrentAuthUser === 'function') ? window.rpGetCurrentAuthUser() : null;
+        if (!u) {
+          document.getElementById('admSettingsStatus').textContent = '⚠️ पहले Google से लॉग-इन करें।';
+          return;
+        }
+        const emInp = document.getElementById('admAllowedEmails');
+        const uidInp = document.getElementById('admAllowedUids');
+        const emails = emInp.value.split(',').map(x => x.trim()).filter(Boolean);
+        const uids = uidInp.value.split(',').map(x => x.trim()).filter(Boolean);
+        if (u.email && !emails.includes(u.email)) emails.push(u.email);
+        if (u.uid && !uids.includes(u.uid)) uids.push(u.uid);
+        emInp.value = emails.join(', ');
+        uidInp.value = uids.join(', ');
+        document.getElementById('admSettingsStatus').textContent = '✅ आपका ईमेल व UID जोड़ा गया! नीचे "सेव व सिंक करें" दबाएँ।';
+      });
+
+      function collectAndSaveAdminSettings(extraUpdates) {
+        const cfg = loadAdminConfig();
+        cfg.adminEmails = (document.getElementById('admAllowedEmails')?.value || '').split(',').map(x => x.trim()).filter(Boolean);
+        cfg.adminUids = (document.getElementById('admAllowedUids')?.value || '').split(',').map(x => x.trim()).filter(Boolean);
+        cfg.requireEmailAuth = Boolean(document.getElementById('admRequireEmailAuth')?.checked);
+        cfg.maintenanceMode = Boolean(document.getElementById('admMaintMode')?.checked);
+        cfg.maintenanceMsg = (document.getElementById('admMaintMsg')?.value || '').trim();
+        const hidden = [];
+        document.querySelectorAll('.adm-vis-cat').forEach(cb => { if (!cb.checked) hidden.push(cb.value); });
+        cfg.hiddenCats = hidden;
+        cfg.allowPracticeMode = Boolean(document.getElementById('admFlagPractice')?.checked);
+        cfg.allowCustomMix = Boolean(document.getElementById('admFlagCustomMix')?.checked);
+        cfg.allowPdfLibrary = Boolean(document.getElementById('admFlagPdfLib')?.checked);
+        cfg.defaultNegMark = document.getElementById('admDefaultNeg')?.value || 'user';
+        cfg.defaultLang = document.getElementById('admDefaultLang')?.value || 'user';
+        cfg.branding = {
+          appName: (document.getElementById('admBrandName')?.value || '').trim() || 'RailPath PRO',
+          logoUrl: (document.getElementById('admBrandLogo')?.value || '').trim(),
+          tagline: (document.getElementById('admBrandTagline')?.value || '').trim(),
+          telegramUrl: (document.getElementById('admBrandTelegram')?.value || '').trim(),
+          youtubeUrl: (document.getElementById('admBrandYoutube')?.value || '').trim(),
+          footerText: (document.getElementById('admBrandFooter')?.value || '').trim() || 'RailPath PRO • Railway Exam Preparation'
+        };
+        cfg.appVersion = (document.getElementById('admAppVersion')?.value || '').trim();
+        cfg.forceUpdateMsg = (document.getElementById('admForceUpdateMsg')?.value || '').trim();
+        if (extraUpdates) Object.assign(cfg, extraUpdates);
+        saveAdminConfig(cfg);
+      }
+
+      document.getElementById('admSaveAllSettingsBtn')?.addEventListener('click', () => {
+        collectAndSaveAdminSettings();
+        document.getElementById('admSettingsStatus').textContent = '✅ सभी सेटिंग्स सेव और क्लाउड में सिंक हो गईं!';
+        if (typeof window.renderHome === 'function') window.renderHome();
+      });
+
+      document.getElementById('admPublishVersionBtn')?.addEventListener('click', () => {
+        const verInp = document.getElementById('admAppVersion');
+        if (!verInp.value.trim()) verInp.value = 'v' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+        collectAndSaveAdminSettings();
+        try { localStorage.setItem('rp_seen_app_version_v1', verInp.value.trim()); } catch (e) {}
+        document.getElementById('admSettingsStatus').textContent = `🚀 नया वर्ज़न (${verInp.value.trim()}) पब्लिश हो गया!`;
+      });
+
+      document.getElementById('admClearCacheFlagBtn')?.addEventListener('click', () => {
+        collectAndSaveAdminSettings({ cacheBustVersion: Date.now() });
+        document.getElementById('admSettingsStatus').textContent = '🧹 Clear Client Cache ट्रिगर सभी यूज़र्स के लिए सिंक कर दिया गया!';
+      });
+
+      // F. Student Help Desk & Admin Feedback Inbox
+      const FEEDBACK_KEY = 'rp_student_feedback_v1';
+      function loadFeedbackItems() {
+        try { return JSON.parse(localStorage.getItem(FEEDBACK_KEY) || '[]') || []; } catch (e) { return []; }
+      }
+      function saveFeedbackItems(arr) {
+        try { localStorage.setItem(FEEDBACK_KEY, JSON.stringify(arr)); } catch (e) {}
+        if (window.rpSyncFeedbackToCloud) window.rpSyncFeedbackToCloud(arr);
+      }
+
+      window.rpRefreshFeedbackUI = function() {
+        const items = loadFeedbackItems();
+        const u = (typeof window.rpGetCurrentAuthUser === 'function') ? window.rpGetCurrentAuthUser() : null;
+        const myUid = u ? u.uid : '';
+        const myEmail = u ? String(u.email || '').toLowerCase() : '';
+        let myIds = [];
+        try { myIds = JSON.parse(localStorage.getItem('rp_my_feedback_ids_v1') || '[]') || []; } catch (e) {}
+        const myItems = items.filter(x => myIds.includes(x.id) || (myUid && x.uid === myUid) || (myEmail && String(x.email || '').toLowerCase() === myEmail));
+        const repliedItems = myItems.filter(x => x.reply);
+
+        const badge = document.getElementById('sidebarHelpReplyBadge');
+        const banner = document.getElementById('homeHelpDeskReplyBanner');
+        const preview = document.getElementById('homeHelpDeskReplyPreview');
+        if (repliedItems.length > 0) {
+          if (badge) { badge.textContent = String(repliedItems.length); badge.classList.remove('hidden'); }
+          if (banner && preview) {
+            preview.textContent = `"${repliedItems[0].reply}" — (${repliedItems[0].type})`;
+            banner.classList.remove('hidden');
+          }
+        } else {
+          if (badge) badge.classList.add('hidden');
+          if (banner) banner.classList.add('hidden');
+        }
+
+        const admBadge = document.getElementById('admFeedbackCountBadge');
+        if (admBadge) admBadge.textContent = String(items.filter(x => !x.reply).length);
+
+        const stuList = document.getElementById('stuFbList');
+        if (stuList) {
+          stuList.innerHTML = myItems.length ? myItems.map(x => `
+            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-indigo-700">${escHtml(x.type || 'संदेश')}</span>
+                <span class="text-[10px] text-slate-500">${x.createdAt ? new Date(x.createdAt).toLocaleString('hi-IN', { dateStyle: 'short', timeStyle: 'short' }) : ''}</span>
+              </div>
+              <div class="text-slate-800">${escHtml(x.text)}</div>
+              ${x.reply ? `<div class="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900"><strong>🛡️ एडमिन जवाब:</strong> ${escHtml(x.reply)}</div>` : '<div class="text-[11px] text-amber-700">⏳ एडमिन जवाब की प्रतीक्षा है</div>'}
+            </div>
+          `).join('') : '<div class="text-center py-4 text-slate-400">आपने अभी तक कोई संदेश नहीं भेजा है।</div>';
+        }
+      };
+
+      function renderAdminFeedbackInbox() {
+        const listEl = document.getElementById('admFeedbackList');
+        if (!listEl) return;
+        const items = loadFeedbackItems();
+        if (!items.length) {
+          listEl.innerHTML = '<div class="py-6 text-center text-slate-400">अभी कोई छात्र फीडबैक नहीं है।</div>';
+          return;
+        }
+        listEl.innerHTML = items.map(x => `
+          <div class="py-3 space-y-2" data-fb-id="${escHtml(x.id)}">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="font-bold text-slate-900">${escHtml(x.name || 'छात्र')} <span class="font-normal text-slate-500">(${escHtml(x.email || 'Guest')}) • ${escHtml(x.type)}</span></div>
+              <span class="text-[10px] text-slate-500">${x.createdAt ? new Date(x.createdAt).toLocaleString('hi-IN', { dateStyle: 'short', timeStyle: 'short' }) : ''}</span>
+            </div>
+            <div class="text-slate-700 bg-slate-50 p-2.5 rounded-xl border border-slate-200">${escHtml(x.text)}</div>
+            <div class="flex items-center gap-2">
+              <input type="text" value="${escHtml(x.reply || '')}" placeholder="छात्र के लिए एडमिन जवाब लिखें..." class="adm-fb-reply-inp flex-1 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs" />
+              <button type="button" class="adm-fb-reply-btn px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">📩 जवाब भेजें</button>
+              <button type="button" class="adm-fb-del-btn px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">🗑️</button>
+            </div>
+          </div>
+        `).join('');
+        listEl.querySelectorAll('.adm-fb-reply-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const row = btn.closest('[data-fb-id]');
+            const id = row.getAttribute('data-fb-id');
+            const replyText = row.querySelector('.adm-fb-reply-inp')?.value.trim() || '';
+            const arr = loadFeedbackItems().map(it => it.id === id ? Object.assign({}, it, { reply: replyText, replyAt: Date.now() }) : it);
+            saveFeedbackItems(arr);
+            window.rpRefreshFeedbackUI();
+            renderAdminFeedbackInbox();
+            if (window.showToast) window.showToast('✅ एडमिन जवाब सेव व सिंक हो गया!');
+          });
+        });
+        listEl.querySelectorAll('.adm-fb-del-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.closest('[data-fb-id]')?.getAttribute('data-fb-id');
+            const arr = loadFeedbackItems().filter(it => it.id !== id);
+            saveFeedbackItems(arr);
+            window.rpRefreshFeedbackUI();
+            renderAdminFeedbackInbox();
+          });
+        });
+      }
+
+      document.getElementById('admRefreshFeedbackBtn')?.addEventListener('click', () => {
+        if (window.syncAllMediaWithCloud) window.syncAllMediaWithCloud().then(renderAdminFeedbackInbox);
+        else renderAdminFeedbackInbox();
+      });
+
+      function openStudentFeedbackModal() {
+        window.rpRefreshFeedbackUI();
+        document.getElementById('stuFbStatus').textContent = '';
+        document.getElementById('studentFeedbackModal')?.classList.remove('hidden');
+      }
+      document.getElementById('sidebarHelpDeskBtn')?.addEventListener('click', openStudentFeedbackModal);
+      document.getElementById('homeOpenHelpDeskBtn')?.addEventListener('click', openStudentFeedbackModal);
+      document.getElementById('stuFbCloseBtn')?.addEventListener('click', () => document.getElementById('studentFeedbackModal')?.classList.add('hidden'));
+      document.getElementById('stuFbSubmitBtn')?.addEventListener('click', () => {
+        const txt = (document.getElementById('stuFbText')?.value || '').trim();
+        const tp = document.getElementById('stuFbType')?.value || 'सुझाव';
+        const st = document.getElementById('stuFbStatus');
+        if (!txt) { if (st) st.textContent = '⚠️ कृपया अपना संदेश लिखें।'; return; }
+        const u = (typeof window.rpGetCurrentAuthUser === 'function') ? window.rpGetCurrentAuthUser() : null;
+        const id = 'fb-' + Date.now();
+        const item = {
+          id,
+          type: tp,
+          text: txt,
+          name: (u && u.displayName) ? u.displayName : (document.getElementById('sbProfileName')?.textContent || 'छात्र'),
+          email: u ? (u.email || '') : '',
+          uid: u ? (u.uid || '') : '',
+          createdAt: Date.now(),
+          reply: ''
+        };
+        const arr = [item, ...loadFeedbackItems()].slice(0, 100);
+        saveFeedbackItems(arr);
+        try {
+          const myIds = JSON.parse(localStorage.getItem('rp_my_feedback_ids_v1') || '[]') || [];
+          myIds.unshift(id);
+          localStorage.setItem('rp_my_feedback_ids_v1', JSON.stringify(myIds.slice(0, 50)));
+        } catch (e) {}
+        document.getElementById('stuFbText').value = '';
+        if (st) st.textContent = '✅ आपका संदेश एडमिन को भेज दिया गया!';
+        window.rpRefreshFeedbackUI();
+      });
+      window.rpRefreshFeedbackUI();
+
+      // G. Daily Study Routine & Today's Checklist
+      const ROUTINE_KEY = 'rp_daily_routine_v1';
+      function getTodayDateStr() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+      function loadRoutineState() {
+        const today = getTodayDateStr();
+        const defItems = [
+          { id: 'r1', text: '1 फुल शिफ्ट / मॉक टेस्ट हल करें', done: false },
+          { id: 'r2', text: '20 वन-लाइनर प्रश्न दोहराएँ', done: false },
+          { id: 'r3', text: 'गलत प्रश्नों की समीक्षा करें', done: false }
+        ];
+        try {
+          const parsed = JSON.parse(localStorage.getItem(ROUTINE_KEY) || '{}') || {};
+          let items = Array.isArray(parsed.items) && parsed.items.length ? parsed.items : defItems;
+          if (parsed.date !== today) {
+            items = items.map(x => Object.assign({}, x, { done: false }));
+          }
+          return { date: today, goalTime: parsed.goalTime || '20:00', items };
+        } catch (e) {
+          return { date: today, goalTime: '20:00', items: defItems };
+        }
+      }
+      function saveRoutineState(rs) {
+        try { localStorage.setItem(ROUTINE_KEY, JSON.stringify(rs)); } catch (e) {}
+      }
+      function renderDailyRoutine() {
+        const rs = loadRoutineState();
+        const dateLbl = document.getElementById('dailyRoutineDateLabel');
+        const timeInp = document.getElementById('dailyStudyTimeGoal');
+        const badge = document.getElementById('dailyRoutineProgressBadge');
+        const bar = document.getElementById('dailyRoutineProgressBar');
+        const listEl = document.getElementById('dailyRoutineChecklist');
+        if (!listEl) return;
+        if (dateLbl) dateLbl.textContent = `आज (${rs.date}) की चेकलिस्ट`;
+        if (timeInp) timeInp.value = rs.goalTime;
+        const doneCnt = rs.items.filter(x => x.done).length;
+        const totCnt = rs.items.length;
+        const pct = totCnt > 0 ? Math.round((doneCnt / totCnt) * 100) : 0;
+        if (badge) badge.textContent = `${doneCnt}/${totCnt} पूर्ण`;
+        if (bar) bar.style.width = `${pct}%`;
+        listEl.innerHTML = rs.items.map(it => `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70">
+            <label class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer text-xs sm:text-sm ${it.done ? 'line-through text-slate-400' : 'text-slate-800 font-medium'}">
+              <input type="checkbox" data-rt-id="${escHtml(it.id)}" class="rt-chk w-4 h-4 accent-emerald-600 shrink-0" ${it.done ? 'checked' : ''} />
+              <span class="truncate">${escHtml(it.text)}</span>
+            </label>
+            <button type="button" data-rt-del="${escHtml(it.id)}" class="rt-del text-slate-400 hover:text-rose-600 text-xs font-bold px-1.5 cursor-pointer">✕</button>
+          </div>
+        `).join('');
+        listEl.querySelectorAll('.rt-chk').forEach(chk => {
+          chk.addEventListener('change', () => {
+            const cur = loadRoutineState();
+            cur.items = cur.items.map(x => x.id === chk.dataset.rtId ? Object.assign({}, x, { done: chk.checked }) : x);
+            saveRoutineState(cur);
+            renderDailyRoutine();
+          });
+        });
+        listEl.querySelectorAll('.rt-del').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const cur = loadRoutineState();
+            cur.items = cur.items.filter(x => x.id !== btn.dataset.rtDel);
+            saveRoutineState(cur);
+            renderDailyRoutine();
+          });
+        });
+      }
+      document.getElementById('dailyStudyTimeGoal')?.addEventListener('change', (e) => {
+        const cur = loadRoutineState();
+        cur.goalTime = e.target.value || '20:00';
+        saveRoutineState(cur);
+      });
+      document.getElementById('dailyRoutineAddBtn')?.addEventListener('click', () => {
+        const inp = document.getElementById('dailyRoutineNewInput');
+        const txt = (inp?.value || '').trim();
+        if (!txt) return;
+        const cur = loadRoutineState();
+        cur.items.push({ id: 'r-' + Date.now(), text: txt, done: false });
+        saveRoutineState(cur);
+        inp.value = '';
+        renderDailyRoutine();
+      });
+      renderDailyRoutine();
+
+      // H. Result Digital Scorecard Generator (Canvas PNG + WhatsApp/Telegram Share with Webapp Link)
+      function getWebappPublicUrl() {
+        try {
+          if (window.location && /^https?:/i.test(window.location.protocol)) {
+            return window.location.origin + window.location.pathname;
+          }
+        } catch (e) {}
+        return 'https://railpathtest.github.io/RailPath/';
+      }
+
+      function drawResultScorecardCanvas() {
+        const canvas = document.getElementById('resShareCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width, h = canvas.height;
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, '#312e81');
+        grad.addColorStop(0.55, '#4f46e5');
+        grad.addColorStop(1, '#0f172a');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        ctx.beginPath(); ctx.arc(w - 90, 90, 140, 0, Math.PI * 2); ctx.fill();
+
+        const cfg = loadAdminConfig();
+        const brand = (cfg.branding && cfg.branding.appName) ? cfg.branding.appName : 'RailPath PRO';
+        const stuName = document.getElementById('user-name')?.textContent.trim()
+          || document.getElementById('sbProfileName')?.textContent.trim()
+          || 'Railway Aspirant';
+        const testTitle = document.getElementById('resTitle')?.textContent.trim() || 'Mock Test Result';
+        const score = document.getElementById('resScore')?.textContent.trim() || '0';
+        const corr = document.getElementById('resCorrect')?.textContent.trim() || '0';
+        const wrong = document.getElementById('resWrong')?.textContent.trim() || '0';
+        const skip = document.getElementById('resSkipped')?.textContent.trim() || '0';
+        const acc = document.getElementById('resAccuracy')?.textContent.trim() || '0%';
+        const appUrl = getWebappPublicUrl();
+
+        ctx.fillStyle = '#c7d2fe';
+        ctx.font = 'bold 20px sans-serif';
+        ctx.fillText(`🚂 ${brand} • स्कोरकार्ड`, 40, 52);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 30px sans-serif';
+        ctx.fillText(stuName.slice(0, 32), 40, 98);
+
+        ctx.fillStyle = '#e0e7ff';
+        ctx.font = '18px sans-serif';
+        ctx.fillText(testTitle.slice(0, 58), 40, 134);
+
+        const boxes = [
+          { lbl: 'कुल स्कोर', val: score, bg: 'rgba(255,255,255,0.16)', col: '#ffffff' },
+          { lbl: 'सटीकता', val: acc, bg: 'rgba(16,185,129,0.28)', col: '#a7f3d0' },
+          { lbl: 'सही / गलत', val: `${corr} ✓ / ${wrong} ✕`, bg: 'rgba(255,255,255,0.14)', col: '#fde68a' },
+          { lbl: 'छोड़े गए', val: skip, bg: 'rgba(255,255,255,0.12)', col: '#e2e8f0' }
+        ];
+        boxes.forEach((b, idx) => {
+          const bx = 40 + idx * 182;
+          const by = 175;
+          ctx.fillStyle = b.bg;
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(bx, by, 168, 128, 16);
+          else ctx.rect(bx, by, 168, 128);
+          ctx.fill();
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = 'bold 16px sans-serif';
+          ctx.fillText(b.lbl, bx + 16, by + 36);
+          ctx.fillStyle = b.col;
+          ctx.font = 'bold 26px sans-serif';
+          ctx.fillText(b.val, bx + 16, by + 88);
+        });
+
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.fillRect(40, 345, w - 80, 74);
+        ctx.fillStyle = '#a5b4fc';
+        ctx.font = 'bold 15px sans-serif';
+        ctx.fillText('🌐 ऑनलाइन प्रैक्टिस करने के लिए वेबऐप खोलें:', 58, 374);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 17px monospace';
+        ctx.fillText(appUrl.slice(0, 62), 58, 402);
+
+        const shareText = `🏆 ${brand} स्कोरकार्ड\n👤 ${stuName}\n📝 ${testTitle}\n🎯 स्कोर: ${score} | सटीकता: ${acc} (✓${corr} / ✕${wrong})\n🔗 टेस्ट दें: ${appUrl}`;
+        const waBtn = document.getElementById('resShareWaBtn');
+        const tgBtn = document.getElementById('resShareTgBtn');
+        if (waBtn) waBtn.href = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+        if (tgBtn) tgBtn.href = `https://t.me/share/url?url=${encodeURIComponent(appUrl)}&text=${encodeURIComponent(shareText)}`;
+        return { canvas, shareText };
+      }
+
+      document.getElementById('shareResultCardBtn')?.addEventListener('click', () => {
+        drawResultScorecardCanvas();
+        document.getElementById('resShareStatus')?.classList.add('hidden');
+        document.getElementById('resultShareModal')?.classList.remove('hidden');
+      });
+      document.getElementById('resShareCloseBtn')?.addEventListener('click', () => {
+        document.getElementById('resultShareModal')?.classList.add('hidden');
+      });
+      document.getElementById('resShareDownloadBtn')?.addEventListener('click', () => {
+        const canvas = document.getElementById('resShareCanvas');
+        if (!canvas) return;
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = `RailPath-Scorecard-${Date.now()}.png`;
+        document.body.appendChild(a); a.click(); a.remove();
+        const st = document.getElementById('resShareStatus');
+        if (st) { st.textContent = '✅ स्कोरकार्ड इमेज डाउनलोड हो गई!'; st.classList.remove('hidden'); }
+      });
+      document.getElementById('resShareCopyBtn')?.addEventListener('click', async () => {
+        const res = drawResultScorecardCanvas();
+        if (!res) return;
+        try { await navigator.clipboard.writeText(res.shareText); } catch (e) {}
+        const st = document.getElementById('resShareStatus');
+        if (st) { st.textContent = '✅ स्कोर और वेबऐप लिंक कॉपी हो गया!'; st.classList.remove('hidden'); }
       });
 
       /* Tab 4: Custom Syllabus Mapping Logic */
@@ -9451,6 +11125,13 @@
           ntpcSubTab = btn.dataset.ntpcTab;
           window.renderNtpcSection();
         });
+        if (btn.dataset.ntpcTab === ntpcSubTab) {
+          requestAnimationFrame(() => {
+            if (btn.parentElement) {
+              btn.parentElement.scrollLeft = Math.max(0, btn.offsetLeft - btn.parentElement.offsetLeft - 8);
+            }
+          });
+        }
       });
 
       const contentEl = root.querySelector('#ntpcSubContent');
@@ -9724,6 +11405,20 @@
           ntpcGkFilter = btn.dataset.ntpcGkfilter;
           window.renderNtpcSection();
         });
+      });
+
+      // Keep selected subject / GK / Maths pills visible in front (scrolled into view)
+      requestAnimationFrame(() => {
+        const scrollActiveIntoFront = (selector, attr, val) => {
+          const el = Array.from(container.querySelectorAll(selector)).find(b => b.dataset[attr] === val);
+          if (el && el.parentElement) {
+            const p = el.parentElement;
+            p.scrollLeft = Math.max(0, el.offsetLeft - p.offsetLeft - 8);
+          }
+        };
+        scrollActiveIntoFront('.ntpc-subj-pill', 'ntpcSubj', ntpcActiveSubj);
+        scrollActiveIntoFront('.ntpc-math-opt', 'ntpcMfilter', ntpcMathFilter);
+        scrollActiveIntoFront('.ntpc-gk-opt', 'ntpcGkfilter', ntpcGkFilter);
       });
 
       container.querySelectorAll('.ntpc-mini-btn').forEach(btn => {
