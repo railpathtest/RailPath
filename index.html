@@ -5183,6 +5183,9 @@
         if (window.getSyllabusTrackerState) {
           payload.syllabusTracker = window.getSyllabusTrackerState();
         }
+        if (window.getDailyRoutineForCloud) {
+          payload.dailyRoutine = window.getDailyRoutineForCloud();
+        }
         const safeMainPayload = serializeSafeCloudPayload(payload);
         const [mainRes, ntpcRes] = await Promise.allSettled([
           setDoc(ref, safeMainPayload, { merge: true }).then(() => {
@@ -5324,11 +5327,12 @@
             needsUp = true;
           }
           const stUp = window.applyCloudSyllabusTracker ? window.applyCloudSyllabusTracker(sData.syllabusTracker) : false;
+          const drUp = window.applyCloudDailyRoutine ? window.applyCloudDailyRoutine(sData.dailyRoutine) : false;
           if (sData.appSettings) applyAppSettingsFromCloud(sData.appSettings);
           if (typeof renderHome === 'function' && !document.getElementById('homeView')?.classList.contains('hidden')) renderHome();
           if (state.categoryFilter === 'ntpc' && typeof window.renderNtpcSection === 'function') window.renderNtpcSection();
           if (state.showAnalytics && typeof renderAnalytics === 'function') renderAnalytics();
-          return needsUp || ntpcUp || stUp;
+          return needsUp || ntpcUp || stUp || drUp;
         };
 
         window.syncFromCloud = async function(silent) {
@@ -5482,6 +5486,7 @@
             saveProgress(true);
             progressNeedsUpload = true;
           }
+          const drNeedsUpload = window.applyCloudDailyRoutine ? window.applyCloudDailyRoutine(data.dailyRoutine) : false;
           const appNeedsUpload = !data.appSettings;
           if (data.appSettings) {
             applyAppSettingsFromCloud(data.appSettings);
@@ -5542,7 +5547,7 @@
             console.warn("Login counter sync warning:", cntErr);
           }
 
-          if (hasOfflineDirty || progressNeedsUpload || Object.keys(state.progress).length > Object.keys(cloudProgress).length || stNeedsUpload || ntpcNeedsUpload || appNeedsUpload) {
+          if (hasOfflineDirty || progressNeedsUpload || Object.keys(state.progress).length > Object.keys(cloudProgress).length || stNeedsUpload || ntpcNeedsUpload || drNeedsUpload || appNeedsUpload) {
             const _cmpPaused = {};
             Object.keys(state.pausedTests || {}).forEach(k => {
               const p = state.pausedTests[k];
@@ -5563,6 +5568,9 @@
             };
             if (window.getSyllabusTrackerState) {
               uploadPayload.syllabusTracker = window.getSyllabusTrackerState();
+            }
+            if (window.getDailyRoutineForCloud) {
+              uploadPayload.dailyRoutine = window.getDailyRoutineForCloud();
             }
             await Promise.all([
               setDoc(ref, serializeSafeCloudPayload(uploadPayload), { merge: true }).then(() => {
@@ -10614,18 +10622,43 @@
           } else if (!parsed.date) {
             needsSave = true;
           }
-          const stateObj = { date: today, goalTime: parsed.goalTime || '20:00', items };
+          const stateObj = { date: today, goalTime: parsed.goalTime || '20:00', items, updatedAt: parsed.updatedAt || 0 };
           if (needsSave) {
+            stateObj.updatedAt = Date.now();
             try { localStorage.setItem(ROUTINE_KEY, JSON.stringify(stateObj)); } catch (e) {}
           }
           return stateObj;
         } catch (e) {
-          return { date: today, goalTime: '20:00', items: defItems };
+          return { date: today, goalTime: '20:00', items: defItems, updatedAt: 0 };
         }
       }
-      function saveRoutineState(rs) {
+      function saveRoutineState(rs, skipCloud) {
+        if (!rs) return;
+        rs.updatedAt = Date.now();
         try { localStorage.setItem(ROUTINE_KEY, JSON.stringify(rs)); } catch (e) {}
+        if (!skipCloud && typeof window.saveProgressToCloud === 'function') {
+          window.saveProgressToCloud();
+        }
       }
+      window.getDailyRoutineForCloud = function() {
+        return loadRoutineState();
+      };
+      window.applyCloudDailyRoutine = function(cloudRs) {
+        if (!cloudRs || typeof cloudRs !== 'object' || !Array.isArray(cloudRs.items)) {
+          const cur = loadRoutineState();
+          return (cur.updatedAt || 0) > 0;
+        }
+        let localRs = null;
+        try { localRs = JSON.parse(localStorage.getItem(ROUTINE_KEY) || 'null'); } catch (e) {}
+        const locTs = (localRs && localRs.updatedAt) ? Number(localRs.updatedAt) : 0;
+        const cldTs = cloudRs.updatedAt ? Number(cloudRs.updatedAt) : 0;
+        if (cldTs > locTs || !localRs) {
+          try { localStorage.setItem(ROUTINE_KEY, JSON.stringify(cloudRs)); } catch (e) {}
+          renderDailyRoutine();
+          return false;
+        }
+        return locTs > cldTs;
+      };
       function renderDailyRoutine() {
         populateRoutineAutoCategories();
         const rs = loadRoutineState();
