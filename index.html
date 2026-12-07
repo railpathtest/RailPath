@@ -499,7 +499,28 @@
     body.dark-mode .border-emerald-200, body.dark-mode .border-emerald-300 { border-color: #065f46 !important; }
     body.dark-mode .border-rose-200, body.dark-mode .border-rose-300 { border-color: #881337 !important; }
     body.dark-mode #reviewList .opt-html { color: inherit !important; }
-    body.dark-mode .q-html td, body.dark-mode .q-html th { border-color: #475569 !important; }
+    body.dark-mode .q-html td, body.dark-mode .q-html th, body.dark-mode .sol-html td, body.dark-mode .sol-html th { border-color: #475569 !important; color: #e2e8f0 !important; }
+    body.dark-mode .sol-html table { background-color: #1e293b !important; color: #e2e8f0 !important; }
+    body.dark-mode .bg-indigo-50\/80 { background-color: #1e1b4b !important; color: #e2e8f0 !important; }
+    body.dark-mode .bg-emerald-100\/80 { background-color: #065f46 !important; color: #d1fae5 !important; }
+    body.dark-mode .sol-html svg.bg-white { background-color: #ffffff !important; }
+    @media (max-width: 639px) {
+      #testHeaderToolbar { gap: 3px !important; }
+      #testHeaderToolbar #fontDecBtn, #testHeaderToolbar #fontIncBtn { padding: 3px 4px !important; font-size: 9.5px !important; }
+      #cbtModeToggleBtn { padding: 3px 5px !important; font-size: 9.5px !important; }
+      #cbtFullscreenBtn { padding: 3px 5px !important; font-size: 10px !important; }
+      #testLangBtn { display: inline-flex !important; padding: 3px 5px !important; font-size: 9.5px !important; }
+      #testThemeBtn { display: inline-flex !important; padding: 3px 5px !important; font-size: 10px !important; }
+      #timerBox { padding: 3px 5px !important; font-size: 10px !important; }
+      #pauseBtn { padding: 3px 5px !important; font-size: 10px !important; }
+      #openSubmitModalBtn { padding: 5px 10px !important; font-size: 11.5px !important; font-weight: 800 !important; }
+      .cbt-desk-lbl { display: none !important; }
+      .cbt-mob-lbl { display: inline !important; }
+    }
+    @media (min-width: 640px) {
+      .cbt-desk-lbl { display: inline !important; }
+      .cbt-mob-lbl { display: none !important; }
+    }
     body.dark-mode aside, body.dark-mode .topbar-nav, body.dark-mode header, body.dark-mode .bg-white\/95 { background-color: var(--rp-bg-card) !important; color: var(--rp-text-main) !important; border-color: var(--rp-border) !important; }
     body.dark-mode #olItemsList > div:hover, body.dark-mode .hover\:bg-slate-50\/80:hover { background-color: #334155 !important; }
     body.dark-mode .sidebar-link:hover { background-color: #334155 !important; }
@@ -1100,17 +1121,17 @@
             <button id="fontDecBtn" type="button" class="px-1 sm:px-2 py-1 rounded-md hover:bg-white text-slate-700 text-[10px] sm:text-xs font-bold cursor-pointer" title="फ़ॉन्ट छोटा करें">A-</button>
             <button id="fontIncBtn" type="button" class="px-1 sm:px-2 py-1 rounded-md hover:bg-white text-slate-700 text-[10px] sm:text-xs font-bold cursor-pointer" title="फ़ॉन्ट बड़ा करें">A+</button>
           </div>
-          <button id="cbtModeToggleBtn" type="button" class="px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800 text-[11px] sm:text-xs font-extrabold cursor-pointer whitespace-nowrap shrink-0" title="असली CBT (TCS iON) एग्जाम मोड ऑन/ऑफ करें">🖥️ CBT</button>
+          <button id="cbtModeToggleBtn" type="button" class="px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800 text-[11px] sm:text-xs font-extrabold cursor-pointer whitespace-nowrap shrink-0" title="असली CBT (TCS iON) एग्जाम मोड ऑन/ऑफ करें"><span class="cbt-desk-lbl">🖥️ CBT</span><span class="cbt-mob-lbl">CBT</span></button>
           <button id="cbtFullscreenBtn" type="button" class="hidden px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-lg border border-white/40 bg-white/20 hover:bg-white/30 text-white text-[11px] sm:text-xs font-bold cursor-pointer shrink-0" title="फुलस्क्रीन मोड">⛶</button>
-          <button id="testLangBtn" type="button" class="hidden sm:inline-flex px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] sm:text-xs font-extrabold cursor-pointer whitespace-nowrap shrink-0" title="भाषा बदलें (Hindi ↔ English)">🌐 HI</button>
-          <button id="testThemeBtn" type="button" class="hidden sm:inline-flex px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] sm:text-sm font-bold cursor-pointer shrink-0" title="डार्क / लाइट / Sepia मोड">🌙</button>
+          <button id="testLangBtn" type="button" class="px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] sm:text-xs font-extrabold cursor-pointer whitespace-nowrap shrink-0" title="भाषा बदलें (Hindi ↔ English)">🌐 HI</button>
+          <button id="testThemeBtn" type="button" class="px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] sm:text-sm font-bold cursor-pointer shrink-0" title="डार्क / लाइट / Sepia मोड">🌙</button>
           <div id="timerBox" class="px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-lg bg-slate-100 text-slate-800 font-mono font-bold text-[11px] sm:text-base flex items-center gap-0.5 sm:gap-1 whitespace-nowrap shrink-0">
             <span>⏱️</span>
             <span id="timerText">15:00</span>
           </div>
           <button id="pauseBtn" type="button" class="px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold text-[11px] sm:text-sm transition cursor-pointer shrink-0" title="टेस्ट रोकें (Pause)"><span>⏸️</span><span class="hidden sm:inline"> रोकें</span></button>
           <button id="toggleDesktopPaletteBtn" type="button" class="hidden lg:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer" title="प्रश्न पैलेट दिखाएँ / छिपाएँ">◀️ पैलेट छिपाएँ</button>
-          <button id="openSubmitModalBtn" type="button" class="px-2 sm:px-4 py-1 sm:py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] sm:text-sm shadow-sm transition cursor-pointer whitespace-nowrap shrink-0">सबमिट</button>
+          <button id="openSubmitModalBtn" type="button" class="px-2.5 sm:px-4 py-1.5 sm:py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow-sm transition cursor-pointer whitespace-nowrap shrink-0">सबमिट</button>
         </div>
       </div>
     </header>
@@ -1126,8 +1147,6 @@
           <div class="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-slate-100">
             <div class="flex items-center gap-2 flex-wrap"><span id="qCounter" class="text-sm font-bold text-indigo-700">प्रश्न 1 / 20</span><span id="qExamTag" class="hidden text-xs font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800"></span></div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button id="testLangBtnMobile" type="button" class="sm:hidden text-[11px] font-extrabold px-2 py-1 rounded-full border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 cursor-pointer whitespace-nowrap" title="भाषा बदलें (Hindi ↔ English)">🌐 HI</button>
-              <button id="testThemeBtnMobile" type="button" class="sm:hidden text-[11px] font-bold px-2 py-1 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 cursor-pointer" title="डार्क / लाइट / Sepia मोड">🌙</button>
               <button id="reportQuestionBtn" type="button" class="text-[11px] font-bold px-2.5 py-1 rounded-full border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer" title="इस प्रश्न में त्रुटि रिपोर्ट करें">🚩 रिपोर्ट</button>
             </div>
           </div>
@@ -3709,7 +3728,7 @@
         document.body.classList.toggle('real-cbt-mode', on);
         const btn = document.getElementById('cbtModeToggleBtn');
         if (btn) {
-          btn.textContent = on ? '🖥️ CBT: ON' : '🖥️ CBT';
+          btn.innerHTML = on ? '<span class="cbt-desk-lbl">🖥️ CBT: ON</span><span class="cbt-mob-lbl">🖥️ON</span>' : '<span class="cbt-desk-lbl">🖥️ CBT</span><span class="cbt-mob-lbl">CBT</span>';
           btn.className = on
             ? 'px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-amber-300 bg-amber-400 text-slate-900 text-[11px] sm:text-xs font-extrabold cursor-pointer whitespace-nowrap shrink-0 shadow-xs'
             : 'px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800 text-[11px] sm:text-xs font-extrabold cursor-pointer whitespace-nowrap shrink-0';
