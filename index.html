@@ -10619,22 +10619,28 @@
               return next;
             });
             needsSave = true;
-          } else if (!parsed.date) {
-            needsSave = true;
           }
-          const stateObj = { date: today, goalTime: parsed.goalTime || '20:00', items, updatedAt: parsed.updatedAt || 0 };
+          const stateObj = {
+            date: today,
+            goalTime: parsed.goalTime || '20:00',
+            items,
+            deletedIds: Array.isArray(parsed.deletedIds) ? parsed.deletedIds.slice(-50) : [],
+            updatedAt: parsed.updatedAt || 0
+          };
           if (needsSave) {
-            stateObj.updatedAt = Date.now();
+            // Only preserve existing updatedAt on date rollover; never stamp untouched defaults with Date.now()
             try { localStorage.setItem(ROUTINE_KEY, JSON.stringify(stateObj)); } catch (e) {}
           }
           return stateObj;
         } catch (e) {
-          return { date: today, goalTime: '20:00', items: defItems, updatedAt: 0 };
+          return { date: today, goalTime: '20:00', items: defItems, deletedIds: [], updatedAt: 0 };
         }
       }
       function saveRoutineState(rs, skipCloud) {
         if (!rs) return;
         rs.updatedAt = Date.now();
+        if (!Array.isArray(rs.deletedIds)) rs.deletedIds = [];
+        rs.deletedIds = rs.deletedIds.slice(-50);
         try { localStorage.setItem(ROUTINE_KEY, JSON.stringify(rs)); } catch (e) {}
         if (!skipCloud && typeof window.saveProgressToCloud === 'function') {
           window.saveProgressToCloud();
@@ -10652,12 +10658,48 @@
         try { localRs = JSON.parse(localStorage.getItem(ROUTINE_KEY) || 'null'); } catch (e) {}
         const locTs = (localRs && localRs.updatedAt) ? Number(localRs.updatedAt) : 0;
         const cldTs = cloudRs.updatedAt ? Number(cloudRs.updatedAt) : 0;
-        if (cldTs > locTs || !localRs) {
+
+        // If local device has no user edits yet (updatedAt === 0), always adopt cloud state directly
+        if (!localRs || locTs === 0) {
           try { localStorage.setItem(ROUTINE_KEY, JSON.stringify(cloudRs)); } catch (e) {}
           renderDailyRoutine();
           return false;
         }
-        return locTs > cldTs;
+
+        // Merge deletedIds from both devices so deleted items stay deleted
+        const delSet = new Set([
+          ...(Array.isArray(localRs.deletedIds) ? localRs.deletedIds : []),
+          ...(Array.isArray(cloudRs.deletedIds) ? cloudRs.deletedIds : [])
+        ]);
+        const mergedMap = new Map();
+        const primary = cldTs >= locTs ? cloudRs : localRs;
+        const secondary = cldTs >= locTs ? localRs : cloudRs;
+        (primary.items || []).forEach(it => {
+          if (it && it.id && !delSet.has(it.id)) mergedMap.set(it.id, Object.assign({}, it));
+        });
+        (secondary.items || []).forEach(it => {
+          if (it && it.id && !delSet.has(it.id) && !mergedMap.has(it.id)) {
+            mergedMap.set(it.id, Object.assign({}, it));
+          }
+        });
+        const mergedItems = Array.from(mergedMap.values());
+        const mergedRs = {
+          date: primary.date || getTodayDateStr(),
+          goalTime: primary.goalTime || '20:00',
+          items: mergedItems,
+          deletedIds: Array.from(delSet).slice(-50),
+          updatedAt: Math.max(locTs, cldTs)
+        };
+        const changedLocal = JSON.stringify(mergedRs.items) !== JSON.stringify(localRs.items || [])
+          || mergedRs.goalTime !== localRs.goalTime
+          || mergedRs.date !== localRs.date;
+        const needsUpload = JSON.stringify(mergedRs.items) !== JSON.stringify(cloudRs.items || [])
+          || locTs > cldTs;
+        if (changedLocal || cldTs > locTs) {
+          try { localStorage.setItem(ROUTINE_KEY, JSON.stringify(mergedRs)); } catch (e) {}
+          renderDailyRoutine();
+        }
+        return needsUpload;
       };
       function renderDailyRoutine() {
         populateRoutineAutoCategories();
@@ -10716,7 +10758,10 @@
         listEl.querySelectorAll('.rt-del').forEach(btn => {
           btn.addEventListener('click', () => {
             const cur = loadRoutineState();
-            cur.items = cur.items.filter(x => x.id !== btn.dataset.rtDel);
+            const delId = btn.dataset.rtDel;
+            cur.items = cur.items.filter(x => x.id !== delId);
+            if (!Array.isArray(cur.deletedIds)) cur.deletedIds = [];
+            if (delId && !cur.deletedIds.includes(delId)) cur.deletedIds.push(delId);
             saveRoutineState(cur);
             renderDailyRoutine();
           });
