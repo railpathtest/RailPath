@@ -1494,7 +1494,10 @@
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 mb-6">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
         <div>
-          <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700" id="resBadge">Test-20</span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="backHomeBtn" type="button" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs sm:text-sm shrink-0 transition cursor-pointer" title="होम पर वापस जाएँ">← वापस</button>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700" id="resBadge">Test-20</span>
+          </div>
           <h2 class="text-2xl font-bold text-slate-800 mt-2" id="resTitle">परिणाम एवं समीक्षा</h2>
           <p class="text-sm text-slate-500 mt-0.5" id="resTimeInfo"></p>
         </div>
@@ -1505,7 +1508,6 @@
           </div>
           <button id="shareResultCardBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer">🖼️ स्कोरकार्ड शेयर</button>
           <button id="retryTestBtn" type="button" class="px-4 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-semibold cursor-pointer">↻ पुनः प्रयास करें</button>
-          <button id="backHomeBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold cursor-pointer">🏠 होम पर जाएं</button>
         </div>
       </div>
       <div id="resAttemptHistoryBar" class="hidden mt-4 pt-3 border-t border-slate-100"></div>
@@ -1547,8 +1549,8 @@
       </div>
       <div class="flex flex-wrap items-center gap-2" id="reviewEntryFilters">
         <button type="button" data-filter="all" class="rev-entry-filter px-3.5 py-1.5 rounded-xl text-sm font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer">सभी</button>
-        <button type="button" data-filter="wrong" class="rev-entry-filter px-3.5 py-1.5 rounded-xl text-sm font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 cursor-pointer">गलत</button>
         <button type="button" data-filter="correct" class="rev-entry-filter px-3.5 py-1.5 rounded-xl text-sm font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 cursor-pointer">सही</button>
+        <button type="button" data-filter="wrong" class="rev-entry-filter px-3.5 py-1.5 rounded-xl text-sm font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 cursor-pointer">गलत</button>
         <button type="button" data-filter="skipped" class="rev-entry-filter px-3.5 py-1.5 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 cursor-pointer">छोड़े गए</button>
       </div>
     </div>
@@ -3030,7 +3032,7 @@
       document.getElementById('submitModal').classList.remove('hidden');
     }
 
-    window.renderSectionAnalysis = function(testObj, answers, qTimes, fallbackTotalSec) {
+    window.renderSectionAnalysis = function(testObj, answers, qTimes, fallbackTotalSec, attemptLabel) {
       const box = document.getElementById('resSectionAnalysis');
       if (!box || !testObj || !Array.isArray(testObj.questions) || testObj.questions.length === 0) {
         if (box) box.classList.add('hidden');
@@ -3088,7 +3090,10 @@
       }).join('');
       box.innerHTML = `
         <div class="pt-4 border-t border-slate-100">
-          <h3 class="font-bold text-slate-800 text-sm mb-2.5">📊 सेक्शन-वार समय एवं सटीकता विश्लेषण</h3>
+          <div class="flex items-center justify-between gap-2 flex-wrap mb-2.5">
+            <h3 class="font-bold text-slate-800 text-sm">📊 सेक्शन-वार समय एवं सटीकता विश्लेषण</h3>
+            ${attemptLabel ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">${escHtml(attemptLabel)}</span>` : ''}
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${rowsHtml}</div>
         </div>
       `;
@@ -3241,10 +3246,14 @@
         window.renderAttemptHistoryBar(attempts, aIdx, testObj.questions.length, (nextIdx) => viewSavedResult(testObj, nextIdx));
       }
       if (typeof window.renderSectionAnalysis === 'function') {
-        window.renderSectionAnalysis(testObj, state.answers, activeAtt.qTimes || null, activeAtt.timeTaken);
+        window.renderSectionAnalysis(testObj, state.answers, activeAtt.qTimes || null, activeAtt.timeTaken, attempts.length > 0 ? `प्रयास #${attempts.length - aIdx}` : '');
       }
 
+      state.activeAttemptLabel = attempts.length > 0 ? `प्रयास #${attempts.length - aIdx}` : '';
+      state.activeAttemptQTimes = Array.isArray(activeAtt.qTimes) ? activeAtt.qTimes : [];
       state.reviewFilter = 'all';
+      state.reviewIdx = 0;
+      state.revTempAnswers = {};
       renderReviewList();
     }
 
@@ -3351,10 +3360,14 @@
         }
       }
       if (typeof window.renderSectionAnalysis === 'function') {
-        window.renderSectionAnalysis(t, state.answers, state.qTimes, timeTaken);
+        window.renderSectionAnalysis(t, state.answers, state.qTimes, timeTaken, 'नवीनतम प्रयास');
       }
 
+      state.activeAttemptLabel = 'नवीनतम प्रयास';
+      state.activeAttemptQTimes = Array.isArray(state.qTimes) ? [...state.qTimes] : [];
       state.reviewFilter = 'all';
+      state.reviewIdx = 0;
+      state.revTempAnswers = {};
       renderReviewList();
     }
 
@@ -3386,7 +3399,10 @@
       const SUB_NAMES = { Maths: 'गणित', Reasoning: 'रीजनिंग', 'GK & GS': 'GK & GS', Computer: 'कंप्यूटर', Physics: 'भौतिक विज्ञान', Chemistry: 'रसायन विज्ञान', Biology: 'जीव विज्ञान' };
 
       const revHeaderTitle = document.getElementById('revHeaderTitle');
-      if (revHeaderTitle) revHeaderTitle.textContent = t.titleHi || 'प्रश्नों की समीक्षा';
+      if (revHeaderTitle) {
+        const baseT = t.titleHi || 'प्रश्नों की समीक्षा';
+        revHeaderTitle.textContent = state.activeAttemptLabel ? `${baseT} • ${state.activeAttemptLabel}` : baseT;
+      }
       const revBadge = document.getElementById('revBadge');
       if (revBadge) revBadge.textContent = t.ntpcBadge || 'समीक्षा';
       const revSubBadge = document.getElementById('revSubBadge');
@@ -3622,6 +3638,7 @@
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-xs sm:text-sm font-bold text-indigo-700">प्रश्न ${origIdx + 1} / ${t.questions.length}</span>
             ${qSubLabel}
+            ${(Array.isArray(state.activeAttemptQTimes) && Number(state.activeAttemptQTimes[origIdx]) > 0) ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">⏱️ ${Number(state.activeAttemptQTimes[origIdx])}s</span>` : ''}
           </div>
           <div class="flex items-center gap-1.5 shrink-0">${retryQBtn}${statusBadge}</div>
         </div>
@@ -11704,11 +11721,14 @@
         window.renderAttemptHistoryBar(attempts, aIdx, converted.length, (nextIdx) => viewNtpcSavedShift(shift, nextIdx));
       }
       if (typeof window.renderSectionAnalysis === 'function') {
-        window.renderSectionAnalysis(state.activeTest, state.answers, activeAtt.qTimes || null, activeAtt.timeTaken);
+        window.renderSectionAnalysis(state.activeTest, state.answers, activeAtt.qTimes || null, activeAtt.timeTaken, attempts.length > 0 ? `प्रयास #${attempts.length - aIdx}` : '');
       }
 
+      state.activeAttemptLabel = attempts.length > 0 ? `प्रयास #${attempts.length - aIdx}` : '';
+      state.activeAttemptQTimes = Array.isArray(activeAtt.qTimes) ? activeAtt.qTimes : [];
       state.reviewFilter = 'all';
       state.reviewIdx = 0;
+      state.revTempAnswers = {};
       if (typeof renderReviewList === 'function') renderReviewList();
     }
 
@@ -11769,11 +11789,14 @@
         window.renderAttemptHistoryBar(attempts, aIdx, converted.length, (nextIdx) => viewNtpcSavedMiniSet(setId, title, questions, durationSec, badge, nextIdx));
       }
       if (typeof window.renderSectionAnalysis === 'function') {
-        window.renderSectionAnalysis(state.activeTest, state.answers, activeAtt.qTimes || null, activeAtt.timeTaken);
+        window.renderSectionAnalysis(state.activeTest, state.answers, activeAtt.qTimes || null, activeAtt.timeTaken, attempts.length > 0 ? `प्रयास #${attempts.length - aIdx}` : '');
       }
 
+      state.activeAttemptLabel = attempts.length > 0 ? `प्रयास #${attempts.length - aIdx}` : '';
+      state.activeAttemptQTimes = Array.isArray(activeAtt.qTimes) ? activeAtt.qTimes : [];
       state.reviewFilter = 'all';
       state.reviewIdx = 0;
+      state.revTempAnswers = {};
       if (typeof renderReviewList === 'function') renderReviewList();
     }
 
