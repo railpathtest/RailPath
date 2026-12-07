@@ -595,7 +595,7 @@
       }
       #testBottomNav { flex-wrap: nowrap !important; align-items: center !important; gap: 4px !important; width: 100%; }
       #testBottomLeft { flex-wrap: nowrap !important; align-items: center !important; gap: 4px !important; flex-shrink: 0; }
-      #prevBtn, #markReviewBtn, #mobilePaletteBtn {
+      #prevBtn, #markReviewBtn, #clearRespBtn, #mobilePaletteBtn {
         padding: 0.55rem clamp(5px, 1.8vw, 9px) !important;
         font-size: clamp(10.5px, 3.1vw, 12px) !important;
         line-height: 1.2 !important;
@@ -906,17 +906,54 @@
           <button id="dismissNoticeBtn" type="button" class="text-xs font-bold opacity-60 hover:opacity-100 px-1.5 py-0.5 rounded cursor-pointer shrink-0" title="बंद करें">✕</button>
         </div>
 
-        <!-- Summary KPI Row -->
-        <div class="grid grid-cols-1 gap-2 sm:gap-3">
-          <button type="button" id="openSyllabusTrackerBtn" class="bg-white rounded-xl sm:rounded-2xl border border-indigo-200 hover:border-indigo-400 hover:shadow-md px-2 py-2 sm:px-4 sm:py-3 shadow-xs flex items-center gap-1.5 sm:gap-3 text-left transition cursor-pointer w-full min-w-0">
+        <!-- Summary KPI Row (50% Syllabus + 50% Daily Study Routine) -->
+        <div class="grid grid-cols-2 gap-2 sm:gap-3">
+          <button type="button" id="openSyllabusTrackerBtn" class="bg-white rounded-xl sm:rounded-2xl border border-indigo-200 hover:border-indigo-400 hover:shadow-md px-2.5 py-2 sm:px-4 sm:py-3 shadow-xs flex items-center gap-2 sm:gap-3 text-left transition cursor-pointer w-full min-w-0">
             <div class="w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm sm:text-lg shrink-0">🚆</div>
-            <div class="min-w-0">
+            <div class="min-w-0 flex-1">
               <div class="text-[9px] sm:text-[11px] font-bold text-indigo-600 uppercase tracking-tight sm:tracking-wide truncate">Syllabus</div>
               <div class="text-[11px] sm:text-base font-bold text-slate-900 truncate" id="stDashboardPct">0% • खोलें →</div>
               <span id="statTotalTests" class="hidden">225 / 6417</span>
             </div>
           </button>
+          <button type="button" id="openDailyRoutineBtn" class="bg-white rounded-xl sm:rounded-2xl border border-emerald-200 hover:border-emerald-400 hover:shadow-md px-2.5 py-2 sm:px-4 sm:py-3 shadow-xs flex items-center gap-2 sm:gap-3 text-left transition cursor-pointer w-full min-w-0">
+            <div class="w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm sm:text-lg shrink-0">📅</div>
+            <div class="min-w-0 flex-1">
+              <div class="text-[9px] sm:text-[11px] font-bold text-emerald-700 tracking-tight sm:tracking-wide truncate">दैनिक स्टडी रूटीन</div>
+              <div class="text-[11px] sm:text-base font-bold text-slate-900 truncate" id="kpiDailyRoutineSub">आज का लक्ष्य • 0/0</div>
+            </div>
+          </button>
         </div>
+
+        <!-- Daily Study Routine & Today's Checklist (Expandable from Right Card) -->
+        <section id="homeDailyRoutineCard" class="hidden bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-slate-900">📅 दैनिक स्टडी रूटीन व आज का लक्ष्य</h2>
+              <p id="dailyRoutineDateLabel" class="text-[11px] text-slate-500">आज की चेकलिस्ट</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <label class="text-slate-600 font-semibold">लक्ष्य समय:
+                <input id="dailyStudyTimeGoal" type="time" value="20:00" class="ml-1 px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800" />
+              </label>
+              <span id="dailyRoutineProgressBadge" class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-bold border border-indigo-200">0/0</span>
+              <button type="button" id="closeDailyRoutineBtn" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold cursor-pointer" title="बंद करें">✕</button>
+            </div>
+          </div>
+          <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="dailyRoutineProgressBar" class="h-full bg-emerald-500 rounded-full transition-all" style="width: 0%"></div>
+          </div>
+          <div id="dailyRoutineChecklist" class="space-y-1.5"></div>
+          <div class="flex items-center gap-2 pt-1">
+            <input id="dailyRoutineNewInput" type="text" placeholder="नया लक्ष्य (जैसे: Physics Set-1, Test-15, या 20 वन-लाइनर)..." class="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
+            <button id="dailyRoutineAddBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shrink-0">➕ जोड़ें</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
+            <span class="text-[11px] font-bold text-emerald-700">🔁 रोज़ ऑटो-अगला टेस्ट:</span>
+            <select id="dailyRoutineAutoCat" class="flex-1 min-w-[140px] px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs font-medium"></select>
+            <button id="dailyRoutineAddAutoBtn" type="button" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer shrink-0">🔁 ऑटो लक्ष्य जोड़ें</button>
+          </div>
+        </section>
 
         <!-- Exam Categories -->
         <div>
@@ -974,29 +1011,7 @@
           <button type="button" id="homeOpenHelpDeskBtn" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer shrink-0">देखें →</button>
         </div>
 
-        <!-- Daily Study Routine & Today's Checklist -->
-        <section id="homeDailyRoutineCard" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-sm sm:text-base font-bold text-slate-900">📅 दैनिक स्टडी रूटीन व आज का लक्ष्य</h2>
-              <p id="dailyRoutineDateLabel" class="text-[11px] text-slate-500">आज की चेकलिस्ट</p>
-            </div>
-            <div class="flex items-center gap-2 text-xs">
-              <label class="text-slate-600 font-semibold">लक्ष्य समय:
-                <input id="dailyStudyTimeGoal" type="time" value="20:00" class="ml-1 px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800" />
-              </label>
-              <span id="dailyRoutineProgressBadge" class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-bold border border-indigo-200">0/0</span>
-            </div>
-          </div>
-          <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-            <div id="dailyRoutineProgressBar" class="h-full bg-emerald-500 rounded-full transition-all" style="width: 0%"></div>
-          </div>
-          <div id="dailyRoutineChecklist" class="space-y-1.5"></div>
-          <div class="flex items-center gap-2 pt-1">
-            <input id="dailyRoutineNewInput" type="text" placeholder="नया दैनिक लक्ष्य जोड़ें (जैसे: 1 NTPC शिफ्ट + 20 वन-लाइनर)..." class="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
-            <button id="dailyRoutineAddBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shrink-0">➕ जोड़ें</button>
-          </div>
-        </section>
+
 
         <!-- Study Material & Video Links (Admin Controlled) -->
         <section id="homeStudyLinksSection" class="hidden bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
@@ -1087,8 +1102,8 @@
           </div>
           <button id="cbtModeToggleBtn" type="button" class="px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800 text-[11px] sm:text-xs font-extrabold cursor-pointer whitespace-nowrap shrink-0" title="असली CBT (TCS iON) एग्जाम मोड ऑन/ऑफ करें">🖥️ CBT</button>
           <button id="cbtFullscreenBtn" type="button" class="hidden px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-lg border border-white/40 bg-white/20 hover:bg-white/30 text-white text-[11px] sm:text-xs font-bold cursor-pointer shrink-0" title="फुलस्क्रीन मोड">⛶</button>
-          <button id="testLangBtn" type="button" class="px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] sm:text-xs font-extrabold cursor-pointer whitespace-nowrap shrink-0" title="भाषा बदलें (Hindi ↔ English)">🌐 HI</button>
-          <button id="testThemeBtn" type="button" class="px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] sm:text-sm font-bold cursor-pointer shrink-0" title="डार्क / लाइट / Sepia मोड">🌙</button>
+          <button id="testLangBtn" type="button" class="hidden sm:inline-flex px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] sm:text-xs font-extrabold cursor-pointer whitespace-nowrap shrink-0" title="भाषा बदलें (Hindi ↔ English)">🌐 HI</button>
+          <button id="testThemeBtn" type="button" class="hidden sm:inline-flex px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] sm:text-sm font-bold cursor-pointer shrink-0" title="डार्क / लाइट / Sepia मोड">🌙</button>
           <div id="timerBox" class="px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-lg bg-slate-100 text-slate-800 font-mono font-bold text-[11px] sm:text-base flex items-center gap-0.5 sm:gap-1 whitespace-nowrap shrink-0">
             <span>⏱️</span>
             <span id="timerText">15:00</span>
@@ -1111,8 +1126,9 @@
           <div class="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-slate-100">
             <div class="flex items-center gap-2 flex-wrap"><span id="qCounter" class="text-sm font-bold text-indigo-700">प्रश्न 1 / 20</span><span id="qExamTag" class="hidden text-xs font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800"></span></div>
             <div class="flex items-center gap-1.5 shrink-0">
+              <button id="testLangBtnMobile" type="button" class="sm:hidden text-[11px] font-extrabold px-2 py-1 rounded-full border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 cursor-pointer whitespace-nowrap" title="भाषा बदलें (Hindi ↔ English)">🌐 HI</button>
+              <button id="testThemeBtnMobile" type="button" class="sm:hidden text-[11px] font-bold px-2 py-1 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 cursor-pointer" title="डार्क / लाइट / Sepia मोड">🌙</button>
               <button id="reportQuestionBtn" type="button" class="text-[11px] font-bold px-2.5 py-1 rounded-full border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer" title="इस प्रश्न में त्रुटि रिपोर्ट करें">🚩 रिपोर्ट</button>
-              
             </div>
           </div>
           <div id="qText" class="q-html text-base sm:text-lg text-slate-800 font-medium leading-relaxed mb-3.5"></div>
@@ -1125,7 +1141,7 @@
           <div id="testBottomLeft" class="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <button id="prevBtn" type="button" class="px-2.5 sm:px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-medium text-slate-700 disabled:opacity-40 cursor-pointer">← पिछला</button>
             <button id="markReviewBtn" type="button" class="px-2.5 sm:px-3.5 py-2 rounded-xl border border-purple-200 bg-purple-50 hover:bg-purple-100 text-xs sm:text-sm font-medium text-purple-700 cursor-pointer">रिव्यू</button>
-            <button id="clearRespBtn" type="button" class="hidden px-2.5 sm:px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs sm:text-sm font-medium text-slate-700 cursor-pointer">साफ़ करें</button>
+            <button id="clearRespBtn" type="button" class="px-2.5 sm:px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-medium text-slate-700 cursor-pointer">साफ़ करें</button>
             <button id="mobilePaletteBtn" type="button" class="lg:hidden px-2.5 sm:px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-medium text-slate-700 cursor-pointer whitespace-nowrap">पैलेट</button>
           </div>
           <button id="nextBtn" type="button" class="ml-auto px-5 sm:px-7 py-2.5 sm:py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm sm:text-base font-bold shadow-md transition cursor-pointer">सहेजें और अगला →</button>
@@ -2004,13 +2020,19 @@
       const lang = state.testLang || 'hi';
       const lbl = lang === 'en' ? '🌐 EN' : '🌐 HI';
       const b1 = document.getElementById('testLangBtn');
+      const b1m = document.getElementById('testLangBtnMobile');
       const b2 = document.getElementById('revLangBtn');
       if (b1) b1.textContent = lbl;
+      if (b1m) b1m.textContent = lbl;
       if (b2) b2.textContent = lbl;
       const subBtn = document.getElementById('openSubmitModalBtn');
       if (subBtn) subBtn.textContent = lang === 'en' ? 'Submit' : 'सबमिट';
       const prevEl = document.getElementById('prevBtn');
       if (prevEl) prevEl.textContent = lang === 'en' ? '← Prev' : '← पिछला';
+      const clrEl = document.getElementById('clearRespBtn');
+      if (clrEl) clrEl.textContent = lang === 'en' ? 'Clear' : 'साफ़ करें';
+      const palEl = document.getElementById('mobilePaletteBtn');
+      if (palEl) palEl.textContent = lang === 'en' ? 'Palette' : 'पैलेट';
       const rPrev = document.getElementById('revPrevBtn');
       if (rPrev) rPrev.textContent = lang === 'en' ? '← Previous' : '← पिछला';
       const rNext = document.getElementById('revNextBtn');
@@ -2066,6 +2088,42 @@
           btn: 'bg-emerald-600 hover:bg-emerald-700 text-white',
           tabActive: 'bg-emerald-600 text-white shadow-sm',
           tabIdle: 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
+        };
+      }
+      if (subj === 'Maths') {
+        return {
+          borderTop: 'border-t-4 border-t-amber-600',
+          badge: 'bg-amber-50 text-amber-700 border border-amber-200',
+          btn: 'bg-amber-600 hover:bg-amber-700 text-white',
+          tabActive: 'bg-amber-600 text-white shadow-sm',
+          tabIdle: 'bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100'
+        };
+      }
+      if (subj === 'Reasoning') {
+        return {
+          borderTop: 'border-t-4 border-t-teal-600',
+          badge: 'bg-teal-50 text-teal-700 border border-teal-200',
+          btn: 'bg-teal-600 hover:bg-teal-700 text-white',
+          tabActive: 'bg-teal-600 text-white shadow-sm',
+          tabIdle: 'bg-teal-50 text-teal-700 border border-teal-200 hover:bg-teal-100'
+        };
+      }
+      if (subj === 'GK & GS' || subj === 'Current Affairs') {
+        return {
+          borderTop: 'border-t-4 border-t-rose-600',
+          badge: 'bg-rose-50 text-rose-700 border border-rose-200',
+          btn: 'bg-rose-600 hover:bg-rose-700 text-white',
+          tabActive: 'bg-rose-600 text-white shadow-sm',
+          tabIdle: 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100'
+        };
+      }
+      if (subj === 'Mixed') {
+        return {
+          borderTop: 'border-t-4 border-t-indigo-600',
+          badge: 'bg-indigo-50 text-indigo-700 border border-indigo-200',
+          btn: 'bg-indigo-600 hover:bg-indigo-700 text-white',
+          tabActive: 'bg-indigo-600 text-white shadow-sm',
+          tabIdle: 'bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100'
         };
       }
       return {
@@ -2164,15 +2222,60 @@
         }
       }
 
+      // Render custom category cards into #categoryTabs
+      const catTabsContainer = document.getElementById('categoryTabs');
+      if (catTabsContainer) {
+        catTabsContainer.querySelectorAll('.custom-cat-tab').forEach(el => el.remove());
+        let customCats = [];
+        try { customCats = JSON.parse(localStorage.getItem('rp_custom_categories_v1') || '[]') || []; } catch (e) {}
+        customCats.forEach(cc => {
+          if (!cc || !cc.id) return;
+          const ccTests = TESTS_DATA.filter(t => t.category === cc.id);
+          const ccQs = ccTests.reduce((sum, t) => sum + ((t.questions || []).length), 0);
+          const escC = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.cat = cc.id;
+          btn.className = 'cat-tab custom-cat-tab text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 shadow-sm transition cursor-pointer flex items-center justify-between gap-3';
+          btn.innerHTML = `
+            <div>
+              <div class="text-xs font-bold text-indigo-600 uppercase tracking-wide">${escC(cc.sub || 'कस्टम टेस्ट सीरीज़')}</div>
+              <div class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">${escC(cc.icon || '📁')} ${escC(cc.name)}</div>
+              <div class="text-xs text-slate-600 mt-0.5">${ccTests.length} टेस्ट • ${ccQs} प्रश्न</div>
+            </div>
+            <span class="px-3 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold shrink-0">${ccTests.length} टेस्ट</span>
+          `;
+          catTabsContainer.appendChild(btn);
+        });
+        if (!catTabsContainer.dataset.delegated) {
+          catTabsContainer.dataset.delegated = '1';
+          catTabsContainer.addEventListener('click', (e) => {
+            const btn = e.target.closest('.cat-tab');
+            if (!btn || !btn.dataset.cat) return;
+            state.categoryFilter = btn.dataset.cat;
+            state.subjectFilter = (btn.dataset.cat === 'sm' || btn.dataset.cat === 'pyq' || btn.dataset.cat === 'notes') ? 'Physics' : 'All';
+            renderHome();
+          });
+        }
+        // Update total series & tests label if present
+        const headerBadge = catTabsContainer.previousElementSibling?.querySelector('span');
+        if (headerBadge) {
+          const totalSeries = 4 + customCats.length;
+          const ntpcCount = Array.isArray(window.NTPC_SHIFTS_DATA) ? window.NTPC_SHIFTS_DATA.length : 24;
+          const totalTests = TESTS_DATA.length + ntpcCount;
+          headerBadge.textContent = `${totalSeries} Series • ${totalTests} Tests`;
+        }
+      }
+
       // Category tabs styling
       document.querySelectorAll('.cat-tab').forEach(btn => {
         const isCatActive = btn.dataset.cat === state.categoryFilter;
         const badge = btn.querySelector('span');
         if (isCatActive) {
-          btn.className = 'cat-tab text-left p-4 rounded-2xl border-2 border-indigo-600 bg-indigo-50/70 shadow-sm transition cursor-pointer flex items-center justify-between gap-3';
+          btn.className = 'cat-tab ' + (btn.classList.contains('custom-cat-tab') ? 'custom-cat-tab ' : '') + 'text-left p-4 rounded-2xl border-2 border-indigo-600 bg-indigo-50/70 shadow-sm transition cursor-pointer flex items-center justify-between gap-3';
           if (badge) badge.className = 'px-3 py-1 rounded-xl bg-indigo-600 text-white text-xs font-bold shrink-0';
         } else {
-          btn.className = 'cat-tab text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 shadow-sm transition cursor-pointer flex items-center justify-between gap-3';
+          btn.className = 'cat-tab ' + (btn.classList.contains('custom-cat-tab') ? 'custom-cat-tab ' : '') + 'text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 shadow-sm transition cursor-pointer flex items-center justify-between gap-3';
           if (badge) badge.className = 'px-3 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold shrink-0';
         }
       });
@@ -2184,17 +2287,21 @@
       const ntpcContEl = document.getElementById('ntpcContainer');
 
       const catStatsBarEl = document.getElementById('catStatsBar');
+      const catTests = TESTS_DATA.filter(t => t.category === state.categoryFilter);
       if (state.categoryFilter === 'ntpc') {
         if (catStatsBarEl) catStatsBarEl.classList.add('hidden');
         if (subjTabsEl) subjTabsEl.classList.add('hidden');
-        if (chapGridEl) chapGridEl.classList.add('hidden');
+        if (chapGridEl) {
+          if (catTests.length > 0) chapGridEl.classList.remove('hidden');
+          else chapGridEl.classList.add('hidden');
+        }
         if (ntpcContEl) {
           ntpcContEl.classList.remove('hidden');
           if (typeof window.renderNtpcSection === 'function') {
             window.renderNtpcSection();
           }
         }
-        return;
+        if (catTests.length === 0) return;
       } else {
         if (catStatsBarEl) catStatsBarEl.classList.remove('hidden');
         if (subjTabsEl) subjTabsEl.classList.remove('hidden');
@@ -2202,39 +2309,53 @@
         if (ntpcContEl) ntpcContEl.classList.add('hidden');
       }
 
-      // Dynamic subject counts for active category
-      const catTests = TESTS_DATA.filter(t => t.category === state.categoryFilter);
-      const cntPhy = catTests.filter(t => t.subject === 'Physics').length;
-      const cntChem = catTests.filter(t => t.subject === 'Chemistry').length;
-      const cntBio = catTests.filter(t => t.subject === 'Biology').length;
-      const subjLabels = {
-        All: `सभी (${catTests.length})`,
-        Physics: `भौतिक विज्ञान (${cntPhy})`,
-        Chemistry: `रसायन विज्ञान (${cntChem})`,
-        Biology: `जीव विज्ञान (${cntBio})`
+      // Dynamic subject tabs for active category
+      const defaultScienceOrder = ['Physics', 'Chemistry', 'Biology'];
+      const subjHiLabels = {
+        All: 'सभी',
+        Physics: 'भौतिक विज्ञान',
+        Chemistry: 'रसायन विज्ञान',
+        Biology: 'जीव विज्ञान',
+        Maths: 'गणित',
+        Reasoning: 'रीज़निंग',
+        'GK & GS': 'सामान्य ज्ञान',
+        'Current Affairs': 'करेंट अफेयर्स',
+        Mixed: 'फुल टेस्ट'
       };
-
-      // Subject tabs styling
-      document.querySelectorAll('.cat-tab').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.categoryFilter = btn.dataset.cat;
-          state.subjectFilter = 'Physics';
-          renderHome();
-        });
+      const subjOrder = [];
+      if (['sm', 'pyq', 'notes'].includes(state.categoryFilter)) {
+        defaultScienceOrder.forEach(s => subjOrder.push(s));
+      } else {
+        subjOrder.push('All');
+      }
+      catTests.forEach(t => {
+        if (t.subject && !subjOrder.includes(t.subject)) subjOrder.push(t.subject);
       });
-
-      document.querySelectorAll('.subj-tab').forEach(btn => {
-        const sKey = btn.dataset.subj;
-        if (subjLabels[sKey]) btn.textContent = subjLabels[sKey];
-        const active = sKey === state.subjectFilter;
-        const theme = getSubjTheme(sKey);
-        btn.className = `subj-tab px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer shrink-0 whitespace-nowrap ${active ? theme.tabActive : theme.tabIdle}`;
-        if (active && btn.parentElement) {
-          requestAnimationFrame(() => {
-            try { btn.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'center' }); } catch (e) {}
+      if (subjOrder.length > 1 && !subjOrder.includes('All')) subjOrder.unshift('All');
+      if (state.subjectFilter !== 'All' && catTests.length > 0 && !catTests.some(t => t.subject === state.subjectFilter)) {
+        state.subjectFilter = 'All';
+      }
+      if (subjTabsEl) {
+        const escS = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        subjTabsEl.innerHTML = subjOrder.map(sKey => {
+          const cnt = sKey === 'All' ? catTests.length : catTests.filter(t => t.subject === sKey).length;
+          const label = `${subjHiLabels[sKey] || sKey} (${cnt})`;
+          const active = sKey === state.subjectFilter;
+          const theme = getSubjTheme(sKey);
+          return `<button type="button" data-subj="${escS(sKey)}" class="subj-tab px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer shrink-0 whitespace-nowrap ${active ? theme.tabActive : theme.tabIdle}">${escS(label)}</button>`;
+        }).join('');
+        subjTabsEl.querySelectorAll('.subj-tab').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.subjectFilter = btn.dataset.subj;
+            renderHome();
           });
-        }
-      });
+          if (btn.dataset.subj === state.subjectFilter) {
+            requestAnimationFrame(() => {
+              try { btn.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'center' }); } catch (e) {}
+            });
+          }
+        });
+      }
 
       const q = state.searchQuery.trim().toLowerCase();
       const filtered = catTests.filter(t => {
@@ -3114,6 +3235,9 @@
           window.syncRailPathToSyllabus(state.progress, t);
         }
       }
+      if (typeof window.rpAutoTickDailyRoutine === 'function') {
+        window.rpAutoTickDailyRoutine('test_completed', t);
+      }
 
       document.getElementById('testView').classList.add('hidden');
       document.body.classList.remove('overflow-hidden');
@@ -3162,6 +3286,9 @@
       document.getElementById('resultView')?.classList.add('hidden');
       document.getElementById('reviewPageView')?.classList.remove('hidden');
       renderReviewList();
+      if (typeof window.rpAutoTickDailyRoutine === 'function') {
+        window.rpAutoTickDailyRoutine('review_opened', { filter: state.reviewFilter });
+      }
     }
 
     function closeReviewPage() {
@@ -3589,7 +3716,6 @@
         }
         document.getElementById('cbtFullscreenBtn')?.classList.toggle('hidden', !on);
         document.getElementById('cbtCandidateCard')?.classList.toggle('hidden', !on);
-        document.getElementById('clearRespBtn')?.classList.toggle('hidden', !on);
         const candName = document.getElementById('cbtCandidateName');
         if (candName) {
           candName.textContent = document.getElementById('user-name')?.textContent.trim()
@@ -3666,6 +3792,7 @@
 
       window.rpApplyRealCbtMode();
       document.getElementById('testLangBtn')?.addEventListener('click', window.toggleTestLanguage);
+    document.getElementById('testLangBtnMobile')?.addEventListener('click', window.toggleTestLanguage);
       document.getElementById('revLangBtn')?.addEventListener('click', window.toggleTestLanguage);
       document.getElementById('revBackToSummaryBtn')?.addEventListener('click', closeReviewPage);
       document.getElementById('openReviewPageBtn')?.addEventListener('click', () => openReviewPage('all'));
@@ -3750,6 +3877,7 @@
 
         const cat = (completedCatFilter && completedCatFilter !== 'all') ? completedCatFilter : (state.categoryFilter || 'sm');
         const catNames = { sm: '🧪 Science Magnet', pyq: '📚 PYQ 2025–26', notes: '📖 Class Notes', ntpc: '🚆 NTPC PYQ' };
+      try { (JSON.parse(localStorage.getItem('rp_custom_categories_v1') || '[]') || []).forEach(c => { if (c && c.id) catNames[c.id] = (c.icon || '📁') + ' ' + c.name; }); } catch (e) {}
         let entries = [];
         let totCount = 0;
 
@@ -4421,11 +4549,15 @@
       };
     }
 
-    window.rpSyncCustomTestsToCloud = async function (customTests, deletedIds) {
+    window.rpSyncCustomTestsToCloud = async function (customTests, deletedIds, customCategories, deletedCatIds) {
       if (!db && window.__rpTryInitFirebase) await window.__rpTryInitFirebase();
       if (!db) return;
       try {
-        const payload = { tests: Array.isArray(customTests) ? customTests : [], updatedAt: Date.now() };
+        let cats = Array.isArray(customCategories) ? customCategories : null;
+        if (!cats) { try { cats = JSON.parse(localStorage.getItem('rp_custom_categories_v1') || '[]') || []; } catch (e) { cats = []; } }
+        let delCats = Array.isArray(deletedCatIds) ? deletedCatIds : null;
+        if (!delCats) { try { delCats = JSON.parse(localStorage.getItem('rp_custom_categories_deleted_v1') || '[]') || []; } catch (e) { delCats = []; } }
+        const payload = { tests: Array.isArray(customTests) ? customTests : [], categories: cats, deletedCatIds: delCats, updatedAt: Date.now() };
         if (Array.isArray(deletedIds)) payload.deletedIds = deletedIds;
         await setDoc(doc(db, "public_media", "railpath_custom_tests"), payload, { merge: true });
       } catch (e) { console.warn("Custom tests cloud sync warning:", e); }
@@ -4710,6 +4842,22 @@
           }
           try {
             const ctSnap = await getDoc(doc(db, "public_media", "railpath_custom_tests"));
+            if (ctSnap.exists() && Array.isArray(ctSnap.data().categories)) {
+              const cloudCats = ctSnap.data().categories;
+              const delCatSet = new Set(Array.isArray(ctSnap.data().deletedCatIds) ? ctSnap.data().deletedCatIds : []);
+              let localDelCats = [];
+              try { localDelCats = JSON.parse(localStorage.getItem('rp_custom_categories_deleted_v1') || '[]'); } catch (e) {}
+              localDelCats.forEach(id => delCatSet.add(id));
+              let mergedCats = [];
+              const seenCat = new Set();
+              cloudCats.forEach(c => { if (c && c.id && !delCatSet.has(c.id) && !seenCat.has(c.id)) { mergedCats.push(c); seenCat.add(c.id); } });
+              let localCats = [];
+              try { localCats = JSON.parse(localStorage.getItem('rp_custom_categories_v1') || '[]'); } catch (e) {}
+              localCats.forEach(c => { if (c && c.id && !delCatSet.has(c.id) && !seenCat.has(c.id)) { mergedCats.push(c); seenCat.add(c.id); } });
+              localStorage.setItem('rp_custom_categories_v1', JSON.stringify(mergedCats));
+              if (typeof window.rpRefreshCategoryDropdowns === 'function') window.rpRefreshCategoryDropdowns();
+              if (window.renderHome && !document.getElementById('homeView')?.classList.contains('hidden')) window.renderHome();
+            }
             if (ctSnap.exists() && Array.isArray(ctSnap.data().tests)) {
               const cloudTests = ctSnap.data().tests;
               const delIds = new Set(Array.isArray(ctSnap.data().deletedIds) ? ctSnap.data().deletedIds : []);
@@ -5484,11 +5632,13 @@
       const icon = document.getElementById('themeIcon');
       const label = document.getElementById('themeLabel');
       const testThemeBtn = document.getElementById('testThemeBtn');
+      const testThemeBtnMob = document.getElementById('testThemeBtnMobile');
       const nextIcon = isDark ? '📜' : (isSepia ? '☀️' : '🌙');
       const nextLbl = isDark ? 'Sepia रीडिंग मोड' : (isSepia ? 'लाइट मोड' : 'डार्क मोड');
       if (icon) icon.textContent = nextIcon;
       if (label) label.textContent = nextLbl;
       if (testThemeBtn) testThemeBtn.textContent = nextIcon;
+      if (testThemeBtnMob) testThemeBtnMob.textContent = nextIcon;
       document.documentElement.style.setProperty('--q-font-size', `${state.fontSizePx}px`);
       const fDecBtn = document.getElementById('fontDecBtn');
       const fIncBtn = document.getElementById('fontIncBtn');
@@ -5666,8 +5816,10 @@
 
       const tBtn = document.getElementById('themeToggleBtn');
       const ttBtn = document.getElementById('testThemeBtn');
+      const ttBtnMob = document.getElementById('testThemeBtnMobile');
       if (tBtn) tBtn.addEventListener('click', toggleDarkMode);
       if (ttBtn) ttBtn.addEventListener('click', toggleDarkMode);
+      if (ttBtnMob) ttBtnMob.addEventListener('click', toggleDarkMode);
 
       const fDec = document.getElementById('fontDecBtn');
       const fInc = document.getElementById('fontIncBtn');
@@ -6850,17 +7002,60 @@
             <input id="admNewTestTitleEn" type="text" placeholder="Test Title (English)" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <select id="admNewTestCat" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium">
-              <option value="sm">🧪 Science Magnet</option>
-              <option value="pyq">📚 PYQ 2025–26</option>
-              <option value="notes">📖 Class Notes</option>
-            </select>
-            <select id="admNewTestSubj" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium">
-              <option value="Physics">Physics (भौतिक विज्ञान)</option>
-              <option value="Chemistry">Chemistry (रसायन विज्ञान)</option>
-              <option value="Biology">Biology (जीव विज्ञान)</option>
-            </select>
+            <div class="flex items-center gap-1.5">
+              <select id="admNewTestCat" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium">
+                <option value="sm">🧪 Science Magnet</option>
+                <option value="pyq">📚 PYQ 2025–26</option>
+                <option value="notes">📖 Class Notes</option>
+                <option value="ntpc">🚆 NTPC PYQ</option>
+                <option value="__new__">➕ नई श्रेणी जोड़ें...</option>
+              </select>
+              <button type="button" id="admToggleNewCatBtn" title="नई श्रेणी जोड़ें" class="px-2.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold cursor-pointer shrink-0">➕</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <select id="admNewTestSubj" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium">
+                <option value="Physics">Physics (भौतिक विज्ञान)</option>
+                <option value="Chemistry">Chemistry (रसायन विज्ञान)</option>
+                <option value="Biology">Biology (जीव विज्ञान)</option>
+                <option value="Maths">Maths (गणित)</option>
+                <option value="Reasoning">Reasoning (रीज़निंग)</option>
+                <option value="GK &amp; GS">GK &amp; GS (सामान्य ज्ञान)</option>
+                <option value="Current Affairs">Current Affairs (करेंट अफेयर्स)</option>
+                <option value="Mixed">Mixed / Full Test (फुल टेस्ट)</option>
+                <option value="__new_subj__">➕ नया विषय जोड़ें...</option>
+              </select>
+            </div>
             <input id="admNewTestMins" type="number" min="1" value="15" placeholder="समय (मिनट)" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
+          </div>
+          <div id="admNewCatBox" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-indigo-900">📁 नई श्रेणी (Add New Category)</span>
+              <button type="button" id="admCancelNewCatBtn" class="text-[11px] font-bold text-slate-500 hover:text-slate-700 cursor-pointer">✕ बंद करें</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+              <input id="admNewCatIcon" type="text" value="📁" maxlength="4" placeholder="आइकन" class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-white text-xs sm:text-sm text-center" />
+              <input id="admNewCatName" type="text" placeholder="श्रेणी का नाम (जैसे: Group D Live Test)" class="sm:col-span-2 px-3 py-1.5 rounded-lg border border-indigo-200 bg-white text-xs sm:text-sm" />
+              <input id="admNewCatSub" type="text" placeholder="उप-शीर्षक (वैकल्पिक)" class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-white text-xs sm:text-sm" />
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1 text-xs">
+                <span class="text-[11px] text-slate-500 mr-1">आइकन:</span>
+                <button type="button" class="adm-cat-emoji px-1.5 py-0.5 rounded bg-white border border-slate-200 cursor-pointer">🚆</button>
+                <button type="button" class="adm-cat-emoji px-1.5 py-0.5 rounded bg-white border border-slate-200 cursor-pointer">📐</button>
+                <button type="button" class="adm-cat-emoji px-1.5 py-0.5 rounded bg-white border border-slate-200 cursor-pointer">🧠</button>
+                <button type="button" class="adm-cat-emoji px-1.5 py-0.5 rounded bg-white border border-slate-200 cursor-pointer">🌍</button>
+                <button type="button" class="adm-cat-emoji px-1.5 py-0.5 rounded bg-white border border-slate-200 cursor-pointer">🎯</button>
+                <button type="button" class="adm-cat-emoji px-1.5 py-0.5 rounded bg-white border border-slate-200 cursor-pointer">📘</button>
+                <button type="button" class="adm-cat-emoji px-1.5 py-0.5 rounded bg-white border border-slate-200 cursor-pointer">⚡</button>
+              </div>
+              <button type="button" id="admSaveNewCatBtn" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">✅ श्रेणी सेव करें</button>
+            </div>
+            <div id="admCustomCatsChips" class="flex flex-wrap gap-1.5 pt-1"></div>
+          </div>
+          <div id="admNewSubjBox" class="hidden rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5 flex flex-wrap items-center gap-2">
+            <input id="admNewSubjInput" type="text" placeholder="नया विषय लिखें (जैसे: Polity / Static GK)..." class="flex-1 min-w-[160px] px-3 py-1.5 rounded-lg border border-emerald-200 bg-white text-xs sm:text-sm" />
+            <button type="button" id="admSaveNewSubjBtn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">✅ विषय जोड़ें</button>
+            <button type="button" id="admCancelNewSubjBtn" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 text-xs font-bold cursor-pointer">रद्द करें</button>
           </div>
           <div class="flex flex-col sm:flex-row sm:items-center gap-2">
             <input id="admBulkQFileInput" type="file" accept=".json,.csv,text/csv,application/json" class="flex-1 text-xs text-slate-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 cursor-pointer" />
@@ -8014,6 +8209,7 @@
             ` : ''}
           </div>
         `).join('');
+        if (typeof window.rpAutoTickDailyRoutine === 'function') window.rpAutoTickDailyRoutine('oneliner_opened', {});
       }
 
       window.openChapterOneLiner = function() {
@@ -9699,6 +9895,172 @@
         });
       }
 
+      function loadCustomCategories() {
+        try { return JSON.parse(localStorage.getItem('rp_custom_categories_v1') || '[]') || []; } catch (e) { return []; }
+      }
+      function loadCustomSubjects() {
+        try { return JSON.parse(localStorage.getItem('rp_custom_subjects_v1') || '[]') || []; } catch (e) { return []; }
+      }
+      window.rpRefreshCategoryDropdowns = function() {
+        const customCats = loadCustomCategories();
+        const builtIn = [
+          { id: 'sm', label: '🧪 Science Magnet', short: 'Science Magnet' },
+          { id: 'pyq', label: '📚 PYQ 2025–26', short: 'PYQ 2025–26' },
+          { id: 'notes', label: '📖 Class Notes', short: 'Class Notes' },
+          { id: 'ntpc', label: '🚆 NTPC PYQ', short: 'NTPC PYQ' }
+        ];
+        const catSel = document.getElementById('admNewTestCat');
+        if (catSel) {
+          const prevVal = catSel.value;
+          catSel.innerHTML = builtIn.map(b => `<option value="${b.id}">${b.label}</option>`).join('')
+            + customCats.map(c => `<option value="${escHtml(c.id)}">${escHtml(c.icon || '📁')} ${escHtml(c.name)}</option>`).join('')
+            + '<option value="__new__">➕ नई श्रेणी जोड़ें (Add New Category)...</option>';
+          if (prevVal && prevVal !== '__new__' && [...catSel.options].some(o => o.value === prevVal)) {
+            catSel.value = prevVal;
+          }
+        }
+        ['admPrintCatFilter', 'admQSearchCat'].forEach(selId => {
+          const el = document.getElementById(selId);
+          if (!el) return;
+          const prev = el.value;
+          el.innerHTML = '<option value="all">सभी श्रेणियाँ</option>'
+            + builtIn.map(b => `<option value="${b.id}">${b.short}</option>`).join('')
+            + customCats.map(c => `<option value="${escHtml(c.id)}">${escHtml(c.icon || '📁')} ${escHtml(c.name)}</option>`).join('');
+          if (prev && [...el.options].some(o => o.value === prev)) el.value = prev;
+        });
+        const chipsEl = document.getElementById('admCustomCatsChips');
+        if (chipsEl) {
+          if (!customCats.length) {
+            chipsEl.innerHTML = '';
+          } else {
+            chipsEl.innerHTML = '<span class="text-[11px] text-slate-500 font-semibold mr-1">कस्टम श्रेणियाँ:</span>' + customCats.map(c => `
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-indigo-200 text-[11px] font-bold text-indigo-800">
+                ${escHtml(c.icon || '📁')} ${escHtml(c.name)}
+                <button type="button" data-del-cat="${escHtml(c.id)}" class="del-custom-cat-btn text-rose-500 hover:text-rose-700 cursor-pointer ml-0.5" title="श्रेणी हटाएँ">×</button>
+              </span>
+            `).join('');
+            chipsEl.querySelectorAll('.del-custom-cat-btn').forEach(b => {
+              b.addEventListener('click', () => {
+                const cid = b.dataset.delCat;
+                const nextCats = loadCustomCategories().filter(x => x.id !== cid);
+                let delCats = [];
+                try { delCats = JSON.parse(localStorage.getItem('rp_custom_categories_deleted_v1') || '[]') || []; } catch (e) {}
+                if (!delCats.includes(cid)) delCats.push(cid);
+                try {
+                  localStorage.setItem('rp_custom_categories_v1', JSON.stringify(nextCats));
+                  localStorage.setItem('rp_custom_categories_deleted_v1', JSON.stringify(delCats));
+                } catch (e) {}
+                let cts = [];
+                try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
+                if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts, null, nextCats, delCats);
+                if (typeof state !== 'undefined' && state.categoryFilter === cid) state.categoryFilter = 'sm';
+                window.rpRefreshCategoryDropdowns();
+                if (typeof window.renderHome === 'function') window.renderHome();
+              });
+            });
+          }
+        }
+      };
+      function refreshSubjectDropdown() {
+        const subjSel = document.getElementById('admNewTestSubj');
+        if (!subjSel) return;
+        const prev = subjSel.value;
+        const baseSubjs = [
+          ['Physics', 'Physics (भौतिक विज्ञान)'],
+          ['Chemistry', 'Chemistry (रसायन विज्ञान)'],
+          ['Biology', 'Biology (जीव विज्ञान)'],
+          ['Maths', 'Maths (गणित)'],
+          ['Reasoning', 'Reasoning (रीज़निंग)'],
+          ['GK & GS', 'GK & GS (सामान्य ज्ञान)'],
+          ['Current Affairs', 'Current Affairs (करेंट अफेयर्स)'],
+          ['Mixed', 'Mixed / Full Test (फुल टेस्ट)']
+        ];
+        const customSubjs = loadCustomSubjects();
+        subjSel.innerHTML = baseSubjs.map(([v, l]) => `<option value="${escHtml(v)}">${escHtml(l)}</option>`).join('')
+          + customSubjs.map(s => `<option value="${escHtml(s)}">${escHtml(s)}</option>`).join('')
+          + '<option value="__new_subj__">➕ नया विषय जोड़ें...</option>';
+        if (prev && prev !== '__new_subj__' && [...subjSel.options].some(o => o.value === prev)) {
+          subjSel.value = prev;
+        }
+      }
+      window.rpRefreshCategoryDropdowns();
+      refreshSubjectDropdown();
+
+      const admNewCatBox = document.getElementById('admNewCatBox');
+      const admNewTestCatSel = document.getElementById('admNewTestCat');
+      admNewTestCatSel?.addEventListener('change', () => {
+        if (admNewTestCatSel.value === '__new__') {
+          admNewCatBox?.classList.remove('hidden');
+          document.getElementById('admNewCatName')?.focus();
+        }
+      });
+      document.getElementById('admToggleNewCatBtn')?.addEventListener('click', () => {
+        admNewCatBox?.classList.toggle('hidden');
+        if (admNewCatBox && !admNewCatBox.classList.contains('hidden')) {
+          document.getElementById('admNewCatName')?.focus();
+        }
+      });
+      document.getElementById('admCancelNewCatBtn')?.addEventListener('click', () => {
+        admNewCatBox?.classList.add('hidden');
+        if (admNewTestCatSel && admNewTestCatSel.value === '__new__') admNewTestCatSel.value = 'sm';
+      });
+      document.querySelectorAll('.adm-cat-emoji').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const inp = document.getElementById('admNewCatIcon');
+          if (inp) inp.value = btn.textContent.trim();
+        });
+      });
+      document.getElementById('admSaveNewCatBtn')?.addEventListener('click', () => {
+        const name = (document.getElementById('admNewCatName')?.value || '').trim();
+        const icon = (document.getElementById('admNewCatIcon')?.value || '📁').trim() || '📁';
+        const sub = (document.getElementById('admNewCatSub')?.value || '').trim();
+        const stEl = document.getElementById('admNewTestStatus');
+        if (!name) { if (stEl) stEl.textContent = '⚠️ कृपया नई श्रेणी का नाम लिखें।'; return; }
+        const cats = loadCustomCategories();
+        const existing = cats.find(c => (c.name || '').toLowerCase() === name.toLowerCase());
+        let newId = existing ? existing.id : ('cat_' + Date.now());
+        if (!existing) {
+          cats.push({ id: newId, name, icon, sub });
+          try { localStorage.setItem('rp_custom_categories_v1', JSON.stringify(cats)); } catch (e) {}
+          let cts = [];
+          try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
+          if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts, null, cats);
+        }
+        window.rpRefreshCategoryDropdowns();
+        if (admNewTestCatSel) admNewTestCatSel.value = newId;
+        if (document.getElementById('admNewCatName')) document.getElementById('admNewCatName').value = '';
+        if (document.getElementById('admNewCatSub')) document.getElementById('admNewCatSub').value = '';
+        admNewCatBox?.classList.add('hidden');
+        if (stEl) stEl.textContent = `✅ नई श्रेणी "${icon} ${name}" जोड़ दी गई!`;
+        if (typeof window.renderHome === 'function') window.renderHome();
+      });
+
+      const admNewSubjBox = document.getElementById('admNewSubjBox');
+      const admNewTestSubjSel = document.getElementById('admNewTestSubj');
+      admNewTestSubjSel?.addEventListener('change', () => {
+        if (admNewTestSubjSel.value === '__new_subj__') {
+          admNewSubjBox?.classList.remove('hidden');
+          document.getElementById('admNewSubjInput')?.focus();
+        }
+      });
+      document.getElementById('admCancelNewSubjBtn')?.addEventListener('click', () => {
+        admNewSubjBox?.classList.add('hidden');
+        if (admNewTestSubjSel && admNewTestSubjSel.value === '__new_subj__') admNewTestSubjSel.value = 'Physics';
+      });
+      document.getElementById('admSaveNewSubjBtn')?.addEventListener('click', () => {
+        const val = (document.getElementById('admNewSubjInput')?.value || '').trim();
+        if (!val) return;
+        const subjs = loadCustomSubjects();
+        if (!subjs.includes(val)) {
+          subjs.push(val);
+          try { localStorage.setItem('rp_custom_subjects_v1', JSON.stringify(subjs)); } catch (e) {}
+        }
+        refreshSubjectDropdown();
+        if (admNewTestSubjSel) admNewTestSubjSel.value = val;
+        if (document.getElementById('admNewSubjInput')) document.getElementById('admNewSubjInput').value = '';
+        admNewSubjBox?.classList.add('hidden');
+      });
+
       document.getElementById('admCreateTestBtn')?.addEventListener('click', () => {
         const titleHi = (document.getElementById('admNewTestTitleHi')?.value || '').trim();
         const titleEn = (document.getElementById('admNewTestTitleEn')?.value || '').trim() || titleHi;
@@ -9707,11 +10069,22 @@
         const mins = Math.max(1, parseInt(document.getElementById('admNewTestMins')?.value || '15', 10));
         const rawBulk = document.getElementById('admBulkQText')?.value || '';
         const stEl = document.getElementById('admNewTestStatus');
+        if (cat === '__new__') { if (stEl) stEl.textContent = '⚠️ कृपया पहले नई श्रेणी का नाम लिखकर सेव करें।'; return; }
+        if (subj === '__new_subj__') { if (stEl) stEl.textContent = '⚠️ कृपया पहले नया विषय जोड़ें।'; return; }
         if (!titleHi) { if (stEl) stEl.textContent = '⚠️ कृपया टेस्ट का शीर्षक लिखें।'; return; }
         let qs = [];
         try { qs = window.rpParseBulkQuestions(rawBulk); } catch (e) { if (stEl) stEl.textContent = '⚠️ JSON/CSV फॉर्मेट गलत है।'; return; }
         if (!qs.length) { if (stEl) stEl.textContent = '⚠️ कम से कम 1 वैध प्रश्न दर्ज करें।'; return; }
-        const subjHiMap = { Physics: 'भौतिक विज्ञान', Chemistry: 'रसायन विज्ञान', Biology: 'जीव विज्ञान' };
+        const subjHiMap = {
+          Physics: 'भौतिक विज्ञान',
+          Chemistry: 'रसायन विज्ञान',
+          Biology: 'जीव विज्ञान',
+          Maths: 'गणित',
+          Reasoning: 'रीज़निंग',
+          'GK & GS': 'सामान्य ज्ञान',
+          'Current Affairs': 'करेंट अफेयर्स',
+          Mixed: 'फुल टेस्ट'
+        };
         let cts = [];
         try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
         const newTest = {
@@ -10139,11 +10512,76 @@
       });
       window.rpRefreshFeedbackUI();
 
-      // G. Daily Study Routine & Today's Checklist
+      // G. Daily Study Routine & Today's Checklist (with Next-Day Auto-Advance)
       const ROUTINE_KEY = 'rp_daily_routine_v1';
       function getTodayDateStr() {
         const d = new Date();
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+      function getCategoryTestsOrdered(catId) {
+        if (catId === 'ntpc' && Array.isArray(window.NTPC_SHIFTS_DATA)) {
+          const customNtpc = (typeof TESTS_DATA !== 'undefined') ? TESTS_DATA.filter(t => t.category === 'ntpc') : [];
+          return window.NTPC_SHIFTS_DATA.map(sh => ({
+            id: 'ntpc-' + sh.shift_id,
+            title: `NTPC Shift-${sh.shift_id} (${sh.date || ''})`,
+            isNtpc: true,
+            shiftId: sh.shift_id
+          })).concat(customNtpc.map(t => ({ id: t.id, title: t.titleHi || t.titleEn || t.id })));
+        }
+        if (typeof TESTS_DATA !== 'undefined') {
+          return TESTS_DATA.filter(t => t.category === catId).map(t => ({
+            id: t.id,
+            title: t.titleHi || t.titleEn || t.id
+          }));
+        }
+        return [];
+      }
+      function pickNextCategoryTest(catId, prevTestId) {
+        const list = getCategoryTestsOrdered(catId);
+        if (!list.length) return null;
+        if (prevTestId) {
+          const idx = list.findIndex(x => x.id === prevTestId);
+          if (idx >= 0 && idx + 1 < list.length) return list[idx + 1];
+          if (idx >= 0 && idx + 1 >= list.length) return list[0];
+        }
+        const prog = (typeof state !== 'undefined' && state.progress) ? state.progress : {};
+        const ntpcProg = (typeof window.getNtpcProg === 'function') ? window.getNtpcProg() : {};
+        const uncompleted = list.find(x => x.isNtpc ? !ntpcProg[x.shiftId] : !prog[x.id]);
+        return uncompleted || list[0];
+      }
+      function advanceRoutineTextNumber(txt) {
+        const re = /(Test|टेस्ट|Set|सेट|Shift|शिफ्ट|Chapter|अध्याय|Ch|PYQ|Notes|Part|भाग|Day|दिन|Mock|मॉक|Lecture|लेक्चर|Class|क्लास|Paper|पेपर|Unit|इकाई|Topic|टॉपिक|#)(\s*[-:.#]?\s*)(\d+)/gi;
+        let changed = false;
+        const nextTxt = String(txt || '').replace(re, (full, kw, sep, num) => {
+          changed = true;
+          return kw + sep + (parseInt(num, 10) + 1);
+        });
+        return { text: nextTxt, changed };
+      }
+      function getCategoryDisplayName(catId) {
+        const built = { sm: '🧪 Science Magnet', pyq: '📚 PYQ', notes: '📖 Class Notes', ntpc: '🚆 NTPC PYQ' };
+        if (built[catId]) return built[catId];
+        try {
+          const cc = (JSON.parse(localStorage.getItem('rp_custom_categories_v1') || '[]') || []).find(c => c.id === catId);
+          if (cc) return (cc.icon || '📁') + ' ' + cc.name;
+        } catch (e) {}
+        return catId;
+      }
+      function populateRoutineAutoCategories() {
+        const sel = document.getElementById('dailyRoutineAutoCat');
+        if (!sel) return;
+        const prev = sel.value;
+        const built = [
+          { id: 'sm', label: '🧪 Science Magnet' },
+          { id: 'pyq', label: '📚 PYQ 2025–26' },
+          { id: 'notes', label: '📖 Class Notes' },
+          { id: 'ntpc', label: '🚆 NTPC PYQ' }
+        ];
+        let custom = [];
+        try { custom = JSON.parse(localStorage.getItem('rp_custom_categories_v1') || '[]') || []; } catch (e) {}
+        sel.innerHTML = built.map(b => `<option value="${b.id}">${b.label}</option>`).join('')
+          + custom.map(c => `<option value="${escHtml(c.id)}">${escHtml(c.icon || '📁')} ${escHtml(c.name)}</option>`).join('');
+        if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
       }
       function loadRoutineState() {
         const today = getTodayDateStr();
@@ -10155,10 +10593,32 @@
         try {
           const parsed = JSON.parse(localStorage.getItem(ROUTINE_KEY) || '{}') || {};
           let items = Array.isArray(parsed.items) && parsed.items.length ? parsed.items : defItems;
-          if (parsed.date !== today) {
-            items = items.map(x => Object.assign({}, x, { done: false }));
+          let needsSave = false;
+          if (parsed.date && parsed.date !== today) {
+            items = items.map(x => {
+              const next = Object.assign({}, x, { done: false });
+              if (next.autoCat) {
+                const nxtTest = pickNextCategoryTest(next.autoCat, next.testId);
+                if (nxtTest) {
+                  next.testId = nxtTest.id;
+                  next.shiftId = nxtTest.shiftId || null;
+                  next.text = `${getCategoryDisplayName(next.autoCat)}: ${nxtTest.title}`;
+                }
+              } else if (next.autoNext !== false) {
+                const adv = advanceRoutineTextNumber(next.text);
+                if (adv.changed) next.text = adv.text;
+              }
+              return next;
+            });
+            needsSave = true;
+          } else if (!parsed.date) {
+            needsSave = true;
           }
-          return { date: today, goalTime: parsed.goalTime || '20:00', items };
+          const stateObj = { date: today, goalTime: parsed.goalTime || '20:00', items };
+          if (needsSave) {
+            try { localStorage.setItem(ROUTINE_KEY, JSON.stringify(stateObj)); } catch (e) {}
+          }
+          return stateObj;
         } catch (e) {
           return { date: today, goalTime: '20:00', items: defItems };
         }
@@ -10167,6 +10627,7 @@
         try { localStorage.setItem(ROUTINE_KEY, JSON.stringify(rs)); } catch (e) {}
       }
       function renderDailyRoutine() {
+        populateRoutineAutoCategories();
         const rs = loadRoutineState();
         const dateLbl = document.getElementById('dailyRoutineDateLabel');
         const timeInp = document.getElementById('dailyStudyTimeGoal');
@@ -10174,28 +10635,49 @@
         const bar = document.getElementById('dailyRoutineProgressBar');
         const listEl = document.getElementById('dailyRoutineChecklist');
         if (!listEl) return;
-        if (dateLbl) dateLbl.textContent = `आज (${rs.date}) की चेकलिस्ट`;
+        if (dateLbl) dateLbl.textContent = `आज (${rs.date}) की चेकलिस्ट • अगले दिन ऑटो-अपडेट`;
         if (timeInp) timeInp.value = rs.goalTime;
         const doneCnt = rs.items.filter(x => x.done).length;
         const totCnt = rs.items.length;
         const pct = totCnt > 0 ? Math.round((doneCnt / totCnt) * 100) : 0;
         if (badge) badge.textContent = `${doneCnt}/${totCnt} पूर्ण`;
+        const kpiSub = document.getElementById('kpiDailyRoutineSub');
+        if (kpiSub) kpiSub.textContent = `${pct}% • ${doneCnt}/${totCnt} लक्ष्य`;
         if (bar) bar.style.width = `${pct}%`;
-        listEl.innerHTML = rs.items.map(it => `
+        listEl.innerHTML = rs.items.map(it => {
+          const isAuto = Boolean(it.autoCat) || (it.autoNext !== false && advanceRoutineTextNumber(it.text).changed);
+          const autoBadge = isAuto ? '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold shrink-0" title="अगले दिन ऑटो-अगला सेट होगा">🔁 ऑटो</span>' : '';
+          const playBtn = it.testId ? `<button type="button" data-rt-play="${escHtml(it.testId)}" data-rt-shift="${escHtml(it.shiftId || '')}" class="rt-play px-2 py-0.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold cursor-pointer shrink-0">▶ शुरू</button>` : '';
+          return `
           <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70">
-            <label class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer text-xs sm:text-sm ${it.done ? 'line-through text-slate-400' : 'text-slate-800 font-medium'}">
+            <label class="flex items-center gap-2 flex-1 min-w-0 cursor-pointer text-xs sm:text-sm ${it.done ? 'line-through text-slate-400' : 'text-slate-800 font-medium'}">
               <input type="checkbox" data-rt-id="${escHtml(it.id)}" class="rt-chk w-4 h-4 accent-emerald-600 shrink-0" ${it.done ? 'checked' : ''} />
               <span class="truncate">${escHtml(it.text)}</span>
             </label>
-            <button type="button" data-rt-del="${escHtml(it.id)}" class="rt-del text-slate-400 hover:text-rose-600 text-xs font-bold px-1.5 cursor-pointer">✕</button>
-          </div>
-        `).join('');
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${autoBadge}
+              ${playBtn}
+              <button type="button" data-rt-del="${escHtml(it.id)}" class="rt-del text-slate-400 hover:text-rose-600 text-xs font-bold px-1 cursor-pointer">✕</button>
+            </div>
+          </div>`;
+        }).join('');
         listEl.querySelectorAll('.rt-chk').forEach(chk => {
           chk.addEventListener('change', () => {
             const cur = loadRoutineState();
             cur.items = cur.items.map(x => x.id === chk.dataset.rtId ? Object.assign({}, x, { done: chk.checked }) : x);
             saveRoutineState(cur);
             renderDailyRoutine();
+          });
+        });
+        listEl.querySelectorAll('.rt-play').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const tid = btn.dataset.rtPlay;
+            const sid = btn.dataset.rtShift;
+            if (sid && typeof window.startNtpcShift === 'function') {
+              window.startNtpcShift(sid);
+            } else if (tid && typeof startTest === 'function') {
+              startTest(tid, false);
+            }
           });
         });
         listEl.querySelectorAll('.rt-del').forEach(btn => {
@@ -10207,6 +10689,14 @@
           });
         });
       }
+      document.getElementById('openDailyRoutineBtn')?.addEventListener('click', () => {
+        const card = document.getElementById('homeDailyRoutineCard');
+        if (card) card.classList.toggle('hidden');
+      });
+      document.getElementById('closeDailyRoutineBtn')?.addEventListener('click', () => {
+        const card = document.getElementById('homeDailyRoutineCard');
+        if (card) card.classList.add('hidden');
+      });
       document.getElementById('dailyStudyTimeGoal')?.addEventListener('change', (e) => {
         const cur = loadRoutineState();
         cur.goalTime = e.target.value || '20:00';
@@ -10217,11 +10707,80 @@
         const txt = (inp?.value || '').trim();
         if (!txt) return;
         const cur = loadRoutineState();
-        cur.items.push({ id: 'r-' + Date.now(), text: txt, done: false });
+        cur.items.push({ id: 'r-' + Date.now(), text: txt, done: false, autoNext: true });
         saveRoutineState(cur);
         inp.value = '';
         renderDailyRoutine();
       });
+      document.getElementById('dailyRoutineAddAutoBtn')?.addEventListener('click', () => {
+        const catId = document.getElementById('dailyRoutineAutoCat')?.value || 'sm';
+        const nxt = pickNextCategoryTest(catId, null);
+        const cur = loadRoutineState();
+        const label = nxt
+          ? `${getCategoryDisplayName(catId)}: ${nxt.title}`
+          : `${getCategoryDisplayName(catId)}: 1 टेस्ट हल करें`;
+        cur.items.push({
+          id: 'r-' + Date.now(),
+          text: label,
+          done: false,
+          autoCat: catId,
+          testId: nxt ? nxt.id : null,
+          shiftId: nxt ? (nxt.shiftId || null) : null
+        });
+        saveRoutineState(cur);
+        renderDailyRoutine();
+      });
+      window.rpAutoTickDailyRoutine = function(eventType, payload) {
+        const rs = loadRoutineState();
+        let changed = false;
+        if (eventType === 'test_completed' && payload) {
+          const t = payload;
+          const tId = String(t.id || '');
+          const tCat = String(t.category || (t.isNtpc ? 'ntpc' : ''));
+          const tShift = String(t.shiftId || '');
+          const tNum = String(t.num || '');
+          const tTitle = (String(t.titleHi || '') + ' ' + String(t.titleEn || '') + ' ' + String(t.subject || '') + ' ' + String(t.subjectHi || '')).toLowerCase();
+          rs.items.forEach(it => {
+            if (it.done) return;
+            const txt = String(it.text || '').toLowerCase();
+            if (it.testId && tId && it.testId === tId) { it.done = true; changed = true; return; }
+            if (it.shiftId && (tShift === String(it.shiftId) || tId.includes('ntpc-' + it.shiftId) || tId.includes('ntpc-q::' + it.shiftId))) { it.done = true; changed = true; return; }
+            if (it.autoCat && tCat && (it.autoCat === tCat || (it.autoCat === 'ntpc' && t.isNtpc))) { it.done = true; changed = true; return; }
+            // Match generic mock/shift goals
+            if (/(फुल शिफ्ट|मॉक टेस्ट|mock test|full shift|1 टेस्ट|टेस्ट हल|प्रैक्टिस टेस्ट)/i.test(txt)) {
+              it.done = true; changed = true; return;
+            }
+            // Match numbered goals like "Test-15", "Set-1", "Shift-3", "अध्याय 4"
+            const mNum = txt.match(/(?:test|टेस्ट|set|सेट|shift|शिफ्ट|chapter|अध्याय|pyq|part|भाग|mock|मॉक)\s*[-:.#]?\s*(\d+)/i);
+            if (mNum) {
+              const n = mNum[1];
+              if ((tNum && tNum === n) || (tShift && tShift === n) || tTitle.includes('set-' + n) || tTitle.includes('set ' + n) || tTitle.includes('सेट-' + n) || tTitle.includes('सेट ' + n) || tTitle.includes('shift-' + n) || tTitle.includes('test-' + n)) {
+                it.done = true; changed = true; return;
+              }
+            }
+          });
+        } else if (eventType === 'review_opened') {
+          rs.items.forEach(it => {
+            if (it.done) return;
+            const txt = String(it.text || '').toLowerCase();
+            if (/(समीक्षा|गलत प्रश्न|review|wrong)/i.test(txt)) {
+              it.done = true; changed = true;
+            }
+          });
+        } else if (eventType === 'oneliner_opened') {
+          rs.items.forEach(it => {
+            if (it.done) return;
+            const txt = String(it.text || '').toLowerCase();
+            if (/(वन-लाइनर|वन लाइनर|one-liner|oneliner)/i.test(txt)) {
+              it.done = true; changed = true;
+            }
+          });
+        }
+        if (changed) {
+          saveRoutineState(rs);
+          renderDailyRoutine();
+        }
+      };
       renderDailyRoutine();
 
       // H. Result Digital Scorecard Generator (Canvas PNG + WhatsApp/Telegram Share with Webapp Link)
