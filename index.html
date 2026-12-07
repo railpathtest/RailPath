@@ -11997,6 +11997,44 @@
 
       const list = NTPC_ALL_FLAT.filter(q => q.sub === ntpcActiveSubj);
 
+      function getStaticGkTopic(qText) {
+        const t = String(qText || '').toLowerCase();
+        if (/(खेल|क्रिकेट|ओलंपिक|पैरालिंपिक|हॉकी|फुटबॉल|टेनिस|बैडमिंटन|शतरंज|कबड्डी|कुश्ती|मुक्केबाज़ी|एथलेटिक्स|पदक|विश्व कप|चैंपियन|टूर्नामेंट|ट्रॉफी|स्वर्ण|रजत|कांस्य|खिलाड़ी|स्टेडियम|olympic|cricket|hockey|football|tennis|badminton|chess|fifa|ipl|bcci|medal|trophy)/i.test(t))
+          return '🏅 खेलकूद (Sports & Games)';
+        if (/(पुरस्कार|सम्मान|पद्म|भारत रत्न|नोबेल|ऑस्कर|ग्रैमी|बुकर|ज्ञानपीठ|साहित्य अकादमी|अर्जुन|द्रोणाचार्य|खेल रत्न|दादा साहब|रेमन|मैग्सेसे|award|prize|nobel|padma|oscar|bharat ratna|samman)/i.test(t))
+          return '🏆 पुरस्कार एवं सम्मान (Awards & Honours)';
+        if (/(नृत्य|संगीत|वाद्य|गिटार|तबला|सितार|बांसुरी|शहनाई|सरोद|संतूर|त्योहार|उत्सव|पर्व|मेला|महोत्सव|मंदिर|कला|संस्कृति|शास्त्रीय|लोक|चित्रकला|यूनेस्को|विरासत|धरोहर|dance|music|festival|temple|unesco|heritage|art|culture|instrument)/i.test(t))
+          return '🎭 कला, नृत्य, संगीत व त्योहार (Art & Culture)';
+        if (/(पुस्तक|लेखक|उपन्यास|कविता|रचना|आत्मकथा|किताब|book|author|novel|autobiography|written by)/i.test(t))
+          return '📚 पुस्तकें एवं लेखक (Books & Authors)';
+        if (/(अंतरराष्ट्रीय|संयुक्त राष्ट्र|मुख्यालय|संगठन|सदस्य|शिखर सम्मेलन|सम्मेलन|ब्रिक्स|जी-20|g20|g-20|सार्क|आसियान|नाटो|who|unesco|unicef|imf|world bank|wto|headquarter|summit|organization)/i.test(t))
+          return '🌐 अंतरराष्ट्रीय संगठन व सम्मेलन (Orgs & Summits)';
+        if (/(दिवस|दिन|सप्ताह|थीम|day|theme|मनाया जाता)/i.test(t))
+          return '📅 महत्वपूर्ण दिवस व थीम (Important Days)';
+        if (/(अंतरिक्ष|इसरो|नासा|उपग्रह|रॉकेट|मिसाइल|डीआरडीओ|रक्षा|अभ्यास|नौसेना|वायुसेना|थलसेना|सैन्य|परमाणु|विज्ञान|आविष्कार|खोज|isro|nasa|drdo|satellite|missile|defence|exercise|space)/i.test(t))
+          return '🚀 विज्ञान, अंतरिक्ष व रक्षा (Space & Defence)';
+        if (/(योजना|अभियान|मिशन|पोर्टल|ऐप|बजट|मंत्रालय|सरकार|नियुक्ति|नियुक्त|अध्यक्ष|प्रधानमंत्री|राष्ट्रपति|मुख्यमंत्री|राज्यपाल|सीईओ|समिति|आयोग|scheme|yojana|mission|portal|ministry|appointed|ceo|budget|current)/i.test(t))
+          return '📰 योजनाएँ, नियुक्तियाँ व करेंट अफेयर्स';
+        return '🎯 विविध स्टैटिक GK (Miscellaneous)';
+      }
+      function splitIntoSetsWithMerge(chapQs, chunkSize = 20) {
+        const slices = [];
+        for (let i = 0; i < chapQs.length; i += chunkSize) {
+          slices.push(chapQs.slice(i, i + chunkSize));
+        }
+        if (slices.length > 1 && slices[slices.length - 1].length < 10) {
+          const rem = slices.pop();
+          slices[slices.length - 1] = slices[slices.length - 1].concat(rem);
+        }
+        return slices;
+      }
+      function getChapKeyForQ(q) {
+        const ch = q.chap || 'अन्य';
+        if (ntpcActiveSubj === 'GK & GS' && /स्टैटिक GK/i.test(ch)) {
+          return getStaticGkTopic(q.q);
+        }
+        return ch;
+      }
       function buildChapHtml(items, groupId, orderedNames) {
         const byChap = {};
         if (Array.isArray(orderedNames)) {
@@ -12007,21 +12045,21 @@
           });
         }
         items.forEach(q => {
-          const ch = q.chap || 'अन्य';
+          const ch = getChapKeyForQ(q);
           if (searchQ && !ch.toLowerCase().includes(searchQ)) return;
           if (!byChap[ch]) byChap[ch] = [];
           byChap[ch].push(q);
         });
         const chaps = Object.keys(byChap);
         if (chaps.length === 0) return '<div class="text-xs text-slate-500 p-4 text-center">कोई अध्याय नहीं मिला।</div>';
-        const chunkSize = 20;
         return chaps.map((chap, cIdx) => {
           const chapQs = byChap[chap];
-          const totalSets = Math.ceil(chapQs.length / chunkSize);
+          const slices = splitIntoSetsWithMerge(chapQs, 20);
+          const totalSets = slices.length;
           let doneSets = 0;
           let setsHtml = '';
           for (let i = 0; i < totalSets; i++) {
-            const slice = chapQs.slice(i * chunkSize, (i + 1) * chunkSize);
+            const slice = slices[i];
             const setMins = isMaths ? Math.max(5, Math.round((slice.length / 20) * 30)) : (isReasoning ? Math.max(5, Math.round((slice.length / 20) * 20)) : Math.max(5, Math.round((slice.length / 20) * 15)));
             const setId = `ntpc_mini_${ntpcActiveSubj}_${groupId}_${chap}_${i}`;
             const info = (ntpcProg.completedMiniSets || {})[setId];
@@ -12031,7 +12069,7 @@
                 <div>
                   <div class="flex items-center justify-between gap-2 mb-1.5">
                     <span class="font-bold text-slate-900 text-sm">📝 Set ${i + 1}</span>
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${info ? 'bg-emerald-100 text-emerald-700' : 'bg-indigo-100 text-indigo-700'}">${info ? 'DONE' : '20Q SET'}</span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${info ? 'bg-emerald-100 text-emerald-700' : 'bg-indigo-100 text-indigo-700'}">${info ? 'DONE' : `${slice.length}Q SET`}</span>
                   </div>
                   <div class="flex flex-wrap items-center gap-2 text-xs text-slate-600">
                     <span>📝 ${slice.length} प्रश्न</span>
@@ -12165,8 +12203,8 @@
           const setIdx = Number(btn.dataset.ntpcSet);
           const mode = btn.dataset.ntpcMode;
           const pool = grp === 'arith' ? arithQs : (grp === 'adv' ? advQs : list);
-          const chapQs = pool.filter(q => (q.chap || 'अन्य') === chap);
-          const slice = chapQs.slice(setIdx * 20, (setIdx + 1) * 20);
+          const chapQs = pool.filter(q => getChapKeyForQ(q) === chap);
+          const slice = splitIntoSetsWithMerge(chapQs, 20)[setIdx] || [];
           const setMins = isMaths ? Math.max(5, Math.round((slice.length / 20) * 30)) : (isReasoning ? Math.max(5, Math.round((slice.length / 20) * 20)) : Math.max(5, Math.round((slice.length / 20) * 15)));
           const setId = `ntpc_mini_${ntpcActiveSubj}_${grp}_${chap}_${setIdx}`;
           launchNtpcTest({
@@ -12190,8 +12228,8 @@
           const chap = btn.dataset.ntpcMviewChap;
           const setIdx = Number(btn.dataset.ntpcMviewSet);
           const pool = grp === 'arith' ? arithQs : (grp === 'adv' ? advQs : list);
-          const chapQs = pool.filter(q => (q.chap || 'अन्य') === chap);
-          const slice = chapQs.slice(setIdx * 20, (setIdx + 1) * 20);
+          const chapQs = pool.filter(q => getChapKeyForQ(q) === chap);
+          const slice = splitIntoSetsWithMerge(chapQs, 20)[setIdx] || [];
           const setMins = isMaths ? Math.max(5, Math.round((slice.length / 20) * 30)) : (isReasoning ? Math.max(5, Math.round((slice.length / 20) * 20)) : Math.max(5, Math.round((slice.length / 20) * 15)));
           const setId = `ntpc_mini_${ntpcActiveSubj}_${grp}_${chap}_${setIdx}`;
           viewNtpcSavedMiniSet(setId, `${chap} — Set ${setIdx + 1}`, slice, setMins * 60, `NTPC Set-${setIdx + 1}`);
