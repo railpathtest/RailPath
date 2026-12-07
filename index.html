@@ -11922,7 +11922,7 @@
           let setsHtml = '';
           for (let i = 0; i < totalSets; i++) {
             const slice = chapQs.slice(i * chunkSize, (i + 1) * chunkSize);
-            const setMins = isMaths ? Math.max(5, Math.round((slice.length / 20) * 30)) : Math.max(5, Math.round((slice.length / 20) * 15));
+            const setMins = isMaths ? Math.max(5, Math.round((slice.length / 20) * 30)) : (isReasoning ? Math.max(5, Math.round((slice.length / 20) * 20)) : Math.max(5, Math.round((slice.length / 20) * 15)));
             const setId = `ntpc_mini_${ntpcActiveSubj}_${groupId}_${chap}_${i}`;
             const info = (ntpcProg.completedMiniSets || {})[setId];
             if (info) doneSets++;
@@ -12067,7 +12067,7 @@
           const pool = grp === 'arith' ? arithQs : (grp === 'adv' ? advQs : list);
           const chapQs = pool.filter(q => (q.chap || 'अन्य') === chap);
           const slice = chapQs.slice(setIdx * 20, (setIdx + 1) * 20);
-          const setMins = isMaths ? Math.max(5, Math.round((slice.length / 20) * 30)) : Math.max(5, Math.round((slice.length / 20) * 15));
+          const setMins = isMaths ? Math.max(5, Math.round((slice.length / 20) * 30)) : (isReasoning ? Math.max(5, Math.round((slice.length / 20) * 20)) : Math.max(5, Math.round((slice.length / 20) * 15)));
           const setId = `ntpc_mini_${ntpcActiveSubj}_${grp}_${chap}_${setIdx}`;
           launchNtpcTest({
             id: setId,
@@ -12092,7 +12092,7 @@
           const pool = grp === 'arith' ? arithQs : (grp === 'adv' ? advQs : list);
           const chapQs = pool.filter(q => (q.chap || 'अन्य') === chap);
           const slice = chapQs.slice(setIdx * 20, (setIdx + 1) * 20);
-          const setMins = isMaths ? Math.max(5, Math.round((slice.length / 20) * 30)) : Math.max(5, Math.round((slice.length / 20) * 15));
+          const setMins = isMaths ? Math.max(5, Math.round((slice.length / 20) * 30)) : (isReasoning ? Math.max(5, Math.round((slice.length / 20) * 20)) : Math.max(5, Math.round((slice.length / 20) * 15)));
           const setId = `ntpc_mini_${ntpcActiveSubj}_${grp}_${chap}_${setIdx}`;
           viewNtpcSavedMiniSet(setId, `${chap} — Set ${setIdx + 1}`, slice, setMins * 60, `NTPC Set-${setIdx + 1}`);
         });
@@ -12173,9 +12173,12 @@
           }
           const chosen = pool.slice(0, Math.min(count, pool.length));
           const onlyMaths = (checked.length === 1 && checked[0] === 'Maths');
+          const onlyReasoning = (checked.length === 1 && checked[0] === 'Reasoning');
           const durMap = onlyMaths
             ? { 10: 15*60, 20: 30*60, 30: 45*60, 50: 75*60, 100: 90*60 }
-            : { 10: 8*60, 20: 15*60, 30: 25*60, 50: 45*60, 100: 90*60 };
+            : (onlyReasoning
+              ? { 10: 10*60, 20: 20*60, 30: 30*60, 50: 50*60, 100: 90*60 }
+              : { 10: 8*60, 20: 15*60, 30: 25*60, 50: 45*60, 100: 90*60 });
           launchNtpcTest({
             id: 'ntpc-custom-' + Date.now(),
             num: 'Mix',
