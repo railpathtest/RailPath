@@ -4541,7 +4541,21 @@
         stBadge.textContent = text;
         stBadge.classList.toggle("hidden", !currentUser);
       }
+      const admBadge = document.getElementById("admCloudSyncBadge");
+      if (admBadge) {
+        admBadge.textContent = text;
+        if (text.includes('⏳')) {
+          admBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap';
+        } else if (text.includes('⚠️') || text.includes('त्रुटि')) {
+          admBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap';
+        } else if (text.includes('📴') || text.includes('ऑफलाइन')) {
+          admBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap';
+        } else {
+          admBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap';
+        }
+      }
     }
+    window.rpSetSyncStatus = setSyncStatus;
 
     const APP_META_KEYS = {
       pin: 'railpath_pdf_admin_pin_v1',
@@ -4821,8 +4835,12 @@
     }
 
     window.rpSyncCustomTestsToCloud = async function (customTests, deletedIds, customCategories, deletedCatIds) {
+      setSyncStatus("⏳ टेस्ट सिंक हो रहे हैं...");
       if (!db && window.__rpTryInitFirebase) await window.__rpTryInitFirebase();
-      if (!db) return;
+      if (!db || navigator.onLine === false) {
+        setSyncStatus("📴 ऑफलाइन (लोकल सेव)");
+        return { ok: false, offline: true };
+      }
       try {
         let cats = Array.isArray(customCategories) ? customCategories : null;
         if (!cats) { try { cats = JSON.parse(localStorage.getItem('rp_custom_categories_v1') || '[]') || []; } catch (e) { cats = []; } }
@@ -4835,7 +4853,13 @@
         const payload = { tests: Array.isArray(customTests) ? customTests : [], categories: cats, deletedCatIds: delCats, categoryOverrides: catOv, categoryOrder: catOrd, testOverrides: testOv, testOrder: testOrd, updatedAt: Date.now() };
         if (Array.isArray(deletedIds)) payload.deletedIds = deletedIds;
         await setDoc(doc(db, "public_media", "railpath_custom_tests"), payload, { merge: true });
-      } catch (e) { console.warn("Custom tests cloud sync warning:", e); }
+        setSyncStatus("☁️ सिंक्ड");
+        return { ok: true };
+      } catch (e) {
+        console.warn("Custom tests cloud sync warning:", e);
+        setSyncStatus("⚠️ सिंक त्रुटि");
+        return { ok: false, error: e };
+      }
     };
 
     window.rpSyncNoticeToCloud = async function (notice) {
@@ -4873,9 +4897,10 @@
     };
 
     window.syncPdfToCloud = async function (rec) {
-      if (!rec || !rec.id) return;
+      if (!rec || !rec.id) return { ok: false };
+      setSyncStatus("⏳ PDF सिंक हो रहा है...");
       if (!db && window.__rpTryInitFirebase) await window.__rpTryInitFirebase();
-      if (!db) return;
+      if (!db || navigator.onLine === false) { setSyncStatus("📴 ऑफलाइन (लोकल सेव)"); return { ok: false, offline: true }; }
       try {
         setSyncStatus("⏳ PDF सिंक...");
         // Publish to shared public_media collection so all users can see it
@@ -4960,11 +4985,12 @@
     };
 
     window.syncHtmlSectionToCloud = async function (rec) {
-      if (!rec || !rec.id) return;
+      if (!rec || !rec.id) return { ok: false };
+      setSyncStatus("⏳ HTML सिंक हो रहा है...");
       if (!db && window.__rpTryInitFirebase) await window.__rpTryInitFirebase();
-      if (!db) return;
+      if (!db || navigator.onLine === false) { setSyncStatus("📴 ऑफलाइन (लोकल सेव)"); return { ok: false, offline: true }; }
       try {
-        setSyncStatus("⏳ सेव हो रहा है...");
+        setSyncStatus("⏳ HTML सिंक...");
         try {
           await setDoc(doc(db, "public_media", `railpath_html_${rec.id}`), {
             id: rec.id,
@@ -7250,7 +7276,8 @@
             <p class="text-[11px] text-emerald-600 font-semibold truncate">अनलॉक्ड • केवल Admin के लिए</p>
           </div>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
+        <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+          <span id="admCloudSyncBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap">☁️ सिंक तैयार</span>
           <button id="adminLockNowBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer">🔒 लॉक करें</button>
           <button id="adminPanelChangePinBtn" type="button" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-bold cursor-pointer" title="Admin PIN बदलें">🔑 PIN बदलें</button>
         </div>
@@ -7757,14 +7784,15 @@
       <!-- Tab 6: Backup & Restore -->
       <section id="adminTabBackup" class="hidden bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-4">
         <div>
-          <h3 class="font-bold text-slate-900 text-sm">💾 पूरा डेटा बैकअप एवं रीस्टोर (.json)</h3>
-          <p class="text-xs text-slate-600 mt-1">इसमें आपके सभी अपलोड किए गए PDFs, कस्टम टेस्ट/प्रश्न, होम नोटिस, रिपोर्ट्स, टेस्ट प्रोग्रेस और Syllabus Tracker डेटा शामिल रहता है।</p>
+          <h3 class="font-bold text-slate-900 text-sm">💾 पूरा डेटा बैकअप एवं रीस्टोर (.json / .html)</h3>
+          <p class="text-xs text-slate-600 mt-1">इसमें आपके सभी अपलोड किए गए PDFs, कस्टम टेस्ट/प्रश्न, श्रेणियाँ, होम नोटिस, रिपोर्ट्स, टेस्ट प्रोग्रेस और Syllabus Tracker डेटा शामिल रहता है। HTML बैकअप फ़ाइल को आप सीधे ब्राउज़र में खोलकर भी चला सकते हैं या यहाँ से रीस्टोर कर सकते हैं।</p>
         </div>
         <div class="flex flex-wrap gap-3 items-center">
-          <button id="admExportBackupBtn" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold cursor-pointer">📤 पूरा बैकअप डाउनलोड करें (.json)</button>
+          <button id="admExportBackupBtn" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold cursor-pointer">📤 बैकअप डाउनलोड करें (.json)</button>
+          <button id="admExportHtmlBackupBtn" type="button" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold cursor-pointer">🌐 HTML में बैकअप डाउनलोड करें (.html)</button>
           <label class="px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-bold cursor-pointer">
-            📥 बैकअप फ़ाइल रीस्टोर करें
-            <input id="admImportBackupInput" type="file" accept=".json,application/json" class="hidden" />
+            📥 बैकअप रीस्टोर करें (.json / .html)
+            <input id="admImportBackupInput" type="file" accept=".json,.html,.htm,application/json,text/html" class="hidden" />
           </label>
         </div>
         <p id="admBackupStatus" class="text-xs font-semibold"></p>
@@ -9075,7 +9103,8 @@
       }
       async function saveHtmlSection(rec) {
         await saveHtmlSectionRaw(rec);
-        if (window.syncHtmlSectionToCloud) window.syncHtmlSectionToCloud(rec);
+        if (window.syncHtmlSectionToCloud) return await window.syncHtmlSectionToCloud(rec);
+        return { ok: false, offline: true };
       }
       async function deleteHtmlSectionRaw(id) {
         const db = await openDb();
@@ -9119,7 +9148,8 @@
       }
       async function savePdfRecord(rec) {
         await savePdfRecordRaw(rec);
-        if (window.syncPdfToCloud) window.syncPdfToCloud(rec);
+        if (window.syncPdfToCloud) return await window.syncPdfToCloud(rec);
+        return { ok: false, offline: true };
       }
       async function deletePdfRecordRaw(id) {
         const db = await openDb();
@@ -9553,17 +9583,19 @@
         const subject = sSel?.value || 'Physics';
         const chapterTag = (cInp?.value || '').trim();
         try {
+          showSt('⏳ PDF सेव व क्लाउड सिंक हो रहा है...', false);
           const minOrder = allPdfsCache.reduce((m, x) => typeof x.order === 'number' ? Math.min(m, x.order) : m, 0);
+          let syncRes = null;
           if (file) {
             const title = (tInp?.value || '').trim() || file.name.replace(/\.pdf$/i, '');
-            await savePdfRecord({
+            syncRes = await savePdfRecord({
               id: 'pdf-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
               title, subject, chapterTag, fileName: file.name, size: file.size,
               uploadedAt: Date.now(), order: minOrder - 1, blob: file
             });
           } else {
             const title = (tInp?.value || '').trim() || 'PDF Link';
-            await savePdfRecord({
+            syncRes = await savePdfRecord({
               id: 'pdf-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
               title, subject, chapterTag, fileName: 'PDF Link', size: 0,
               url: pdfUrl, isLink: true,
@@ -9575,7 +9607,8 @@
           if (fInp) fInp.value = '';
           if (uInp) uInp.value = '';
           await loadAndRenderPdfs();
-          showSt('✅ PDF सफलतापूर्वक सेव और पब्लिश हो गया!', false);
+          const syncTxt = (syncRes && syncRes.offline) ? '📴 ऑफलाइन (लोकल सेव)' : (syncRes && syncRes.error ? '⚠️ क्लाउड सिंक त्रुटि (लोकल में सेव)' : '☁️ क्लाउड सिंक: हो गया');
+          showSt(`✅ PDF सफलतापूर्वक सेव हो गया! • ${syncTxt}`, false);
         } catch (err) {
           showSt('अपलोड करने में त्रुटि हुई: ' + (err?.message || 'Storage error'), true);
         }
@@ -9930,7 +9963,8 @@
         admHtmlStatus.textContent = msg;
         admHtmlStatus.className = 'text-xs font-semibold ' + (isErr ? 'text-rose-600' : 'text-emerald-600');
         admHtmlStatus.classList.remove('hidden');
-        setTimeout(() => admHtmlStatus.classList.add('hidden'), 2500);
+        clearTimeout(admHtmlStatus._t);
+        admHtmlStatus._t = setTimeout(() => admHtmlStatus.classList.add('hidden'), 6000);
       }
 
       function renderAdminHtmlList() {
@@ -10183,9 +10217,10 @@
             }
           }
 
+          let htmlSyncRes = null;
           if (totalNativeTests > 0) {
             try { localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (e) {}
-            if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
+            if (window.rpSyncCustomTestsToCloud) htmlSyncRes = await window.rpSyncCustomTestsToCloud(cts);
             if (typeof window.rpRefreshCategoryDropdowns === 'function') window.rpRefreshCategoryDropdowns();
             if (typeof window.renderHome === 'function') window.renderHome();
           }
@@ -10197,12 +10232,14 @@
           if (admHtmlSub) admHtmlSub.value = '';
           admHtmlFile.value = '';
 
+          const badgeSync = document.getElementById('admCloudSyncBadge')?.textContent || '';
+          const syncLabel = (htmlSyncRes && htmlSyncRes.offline) ? '📴 ऑफलाइन (लोकल सेव)' : (htmlSyncRes && htmlSyncRes.error ? '⚠️ सिंक त्रुटि' : (badgeSync.includes('सिंक्ड') || (htmlSyncRes && htmlSyncRes.ok) ? '☁️ क्लाउड सिंक: हो गया' : (badgeSync || '☁️ सिंक स्थिति अपडेट')));
           if (totalNativeTests > 0 && totalIframePages === 0) {
-            showHtmlStatus(`✅ ${files.length} HTML फ़ाइलों से ${totalNativeTests} नेटिव टेस्ट (${totalNativeQs} प्रश्न) जुड़ गए व Cloud Sync हो गए!`, false);
+            showHtmlStatus(`✅ ${files.length} HTML फ़ाइलों से ${totalNativeTests} नेटिव टेस्ट (${totalNativeQs} प्रश्न) जुड़ गए! • ${syncLabel}`, false);
           } else if (totalNativeTests > 0 && totalIframePages > 0) {
-            showHtmlStatus(`✅ ${totalNativeTests} नेटिव टेस्ट (${totalNativeQs} प्रश्न) व ${totalIframePages} HTML सेक्शन जुड़ गए!`, false);
+            showHtmlStatus(`✅ ${totalNativeTests} नेटिव टेस्ट (${totalNativeQs} प्रश्न) व ${totalIframePages} HTML सेक्शन जुड़ गए! • ${syncLabel}`, false);
           } else {
-            showHtmlStatus(`✅ ${totalIframePages} HTML सेक्शन सफलतापूर्वक जुड़ गए!`, false);
+            showHtmlStatus(`✅ ${totalIframePages} HTML सेक्शन सफलतापूर्वक जुड़ गए! • ${syncLabel}`, false);
           }
         } catch (err) {
           showHtmlStatus('अपलोड में त्रुटि: ' + (err?.message || 'Error'), true);
@@ -10489,53 +10526,98 @@
           r.readAsDataURL(blob);
         });
       }
+      async function buildFullBackupPayload() {
+        const pdfs = await getAllPdfs();
+        const htmlSecs = await getAllHtmlSections();
+        const pdfSerialized = [];
+        for (const p of pdfs) {
+          if (p.isLink && p.url) {
+            pdfSerialized.push({
+              id: p.id, title: p.title, subject: p.subject, chapterTag: p.chapterTag || '',
+              fileName: p.fileName || 'PDF Link', size: 0, url: p.url, isLink: true,
+              uploadedAt: p.uploadedAt, order: p.order
+            });
+          } else if (p.blob) {
+            pdfSerialized.push({
+              id: p.id, title: p.title, subject: p.subject, chapterTag: p.chapterTag || '',
+              fileName: p.fileName, size: p.size, uploadedAt: p.uploadedAt, order: p.order,
+              dataUrl: await blobToBase64(p.blob)
+            });
+          }
+        }
+        return {
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          localStorage: {
+            rrb_sci_mock_20_35_v1: localStorage.getItem('rrb_sci_mock_20_35_v1'),
+            'rrb-prep-v2': localStorage.getItem('rrb-prep-v2'),
+            [CUSTOM_DATA_KEY]: localStorage.getItem(CUSTOM_DATA_KEY),
+            [NOTICE_KEY]: localStorage.getItem(NOTICE_KEY),
+            [REPORTS_KEY]: localStorage.getItem(REPORTS_KEY),
+            [PIN_KEY]: localStorage.getItem(PIN_KEY),
+            railpath_custom_syllabus_map_v1: localStorage.getItem('railpath_custom_syllabus_map_v1'),
+            rrb_ntpc_2026_prog_v1: localStorage.getItem('rrb_ntpc_2026_prog_v1'),
+            rp_question_edits_v1: localStorage.getItem('rp_question_edits_v1'),
+            rp_custom_tests_v1: localStorage.getItem('rp_custom_tests_v1'),
+            rp_custom_categories_v1: localStorage.getItem('rp_custom_categories_v1'),
+            rp_category_overrides_v1: localStorage.getItem('rp_category_overrides_v1'),
+            rp_category_order_v1: localStorage.getItem('rp_category_order_v1'),
+            rp_test_overrides_v1: localStorage.getItem('rp_test_overrides_v1'),
+            rp_test_order_v1: localStorage.getItem('rp_test_order_v1'),
+            rp_custom_subjects_v1: localStorage.getItem('rp_custom_subjects_v1'),
+            rp_section_timers_v1: localStorage.getItem('rp_section_timers_v1')
+          },
+          pdfs: pdfSerialized,
+          htmlSections: htmlSecs
+        };
+      }
+
+      async function restoreBackupPayload(data) {
+        if (data.localStorage) {
+          Object.keys(data.localStorage).forEach(k => {
+            if (data.localStorage[k] !== null && data.localStorage[k] !== undefined) {
+              try { localStorage.setItem(k, data.localStorage[k]); } catch (ex) {}
+            }
+          });
+        }
+        if (Array.isArray(data.pdfs)) {
+          for (const p of data.pdfs) {
+            if (p.isLink && p.url) {
+              await savePdfRecord({
+                id: p.id, title: p.title, subject: p.subject, chapterTag: p.chapterTag || '',
+                fileName: p.fileName || 'PDF Link', size: 0, url: p.url, isLink: true,
+                uploadedAt: p.uploadedAt || Date.now(), order: p.order
+              });
+              continue;
+            }
+            if (!p.dataUrl) continue;
+            const res = await fetch(p.dataUrl);
+            const blob = await res.blob();
+            await savePdfRecord({
+              id: p.id, title: p.title, subject: p.subject, chapterTag: p.chapterTag || '',
+              fileName: p.fileName, size: p.size || blob.size, uploadedAt: p.uploadedAt || Date.now(),
+              order: p.order, blob
+            });
+          }
+        }
+        if (Array.isArray(data.htmlSections)) { for (const hs of data.htmlSections) { await saveHtmlSection(hs); } }
+        await loadAndRenderHtmlSections();
+        renderHomeNotice();
+        renderAdminReports();
+        await loadAndRenderPdfs();
+        if (typeof window.rpApplyTestOverridesAndOrder === 'function') window.rpApplyTestOverridesAndOrder();
+        if (typeof window.rpRefreshCategoryDropdowns === 'function') window.rpRefreshCategoryDropdowns();
+        if (typeof window.renderHome === 'function') window.renderHome();
+        if (window.saveProgressToCloud) window.saveProgressToCloud();
+        if (window.syncAllMediaWithCloud) window.syncAllMediaWithCloud();
+      }
+      window.rpRestoreBackupPayload = restoreBackupPayload;
+
       document.getElementById('admExportBackupBtn')?.addEventListener('click', async () => {
         const status = document.getElementById('admBackupStatus');
         try {
-          status.textContent = 'बैकअप तैयार हो रहा है...';
-          const pdfs = await getAllPdfs();
-          const htmlSecs = await getAllHtmlSections();
-          const pdfSerialized = [];
-          for (const p of pdfs) {
-            if (p.isLink && p.url) {
-              pdfSerialized.push({
-                id: p.id, title: p.title, subject: p.subject, chapterTag: p.chapterTag || '',
-                fileName: p.fileName || 'PDF Link', size: 0, url: p.url, isLink: true,
-                uploadedAt: p.uploadedAt, order: p.order
-              });
-            } else if (p.blob) {
-              pdfSerialized.push({
-                id: p.id, title: p.title, subject: p.subject, chapterTag: p.chapterTag || '',
-                fileName: p.fileName, size: p.size, uploadedAt: p.uploadedAt, order: p.order,
-                dataUrl: await blobToBase64(p.blob)
-              });
-            }
-          }
-          const payload = {
-            version: 1,
-            exportedAt: new Date().toISOString(),
-            localStorage: {
-              rrb_sci_mock_20_35_v1: localStorage.getItem('rrb_sci_mock_20_35_v1'),
-              'rrb-prep-v2': localStorage.getItem('rrb-prep-v2'),
-              [CUSTOM_DATA_KEY]: localStorage.getItem(CUSTOM_DATA_KEY),
-              [NOTICE_KEY]: localStorage.getItem(NOTICE_KEY),
-              [REPORTS_KEY]: localStorage.getItem(REPORTS_KEY),
-              [PIN_KEY]: localStorage.getItem(PIN_KEY),
-              railpath_custom_syllabus_map_v1: localStorage.getItem('railpath_custom_syllabus_map_v1'),
-              rrb_ntpc_2026_prog_v1: localStorage.getItem('rrb_ntpc_2026_prog_v1'),
-              rp_question_edits_v1: localStorage.getItem('rp_question_edits_v1'),
-              rp_custom_tests_v1: localStorage.getItem('rp_custom_tests_v1'),
-              rp_custom_categories_v1: localStorage.getItem('rp_custom_categories_v1'),
-              rp_category_overrides_v1: localStorage.getItem('rp_category_overrides_v1'),
-              rp_category_order_v1: localStorage.getItem('rp_category_order_v1'),
-              rp_test_overrides_v1: localStorage.getItem('rp_test_overrides_v1'),
-              rp_test_order_v1: localStorage.getItem('rp_test_order_v1'),
-              rp_custom_subjects_v1: localStorage.getItem('rp_custom_subjects_v1'),
-              rp_section_timers_v1: localStorage.getItem('rp_section_timers_v1')
-            },
-            pdfs: pdfSerialized,
-            htmlSections: htmlSecs
-          };
+          status.textContent = 'JSON बैकअप तैयार हो रहा है...';
+          const payload = await buildFullBackupPayload();
           const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
@@ -10543,9 +10625,76 @@
           a.download = `railpath-backup-${new Date().toISOString().slice(0, 10)}.json`;
           document.body.appendChild(a); a.click(); a.remove();
           setTimeout(() => URL.revokeObjectURL(url), 1500);
-          status.textContent = '✅ पूरा बैकअप डाउनलोड हो गया!';
+          status.textContent = '✅ पूरा JSON बैकअप डाउनलोड हो गया!';
         } catch (err) {
           status.textContent = 'बैकअप में त्रुटि: ' + (err?.message || 'Error');
+        }
+      });
+
+      document.getElementById('admExportHtmlBackupBtn')?.addEventListener('click', async () => {
+        const status = document.getElementById('admBackupStatus');
+        try {
+          status.textContent = 'HTML बैकअप तैयार हो रहा है...';
+          const payload = await buildFullBackupPayload();
+          const clone = document.documentElement.cloneNode(true);
+          ['homeView'].forEach(id => clone.querySelector('#' + id)?.classList.remove('hidden'));
+          ['adminPanelView', 'testView', 'chapterOneLinerView', 'pdfLibraryView', 'syllabusTrackerView', 'admEditTestModal', 'admEditCatModal', 'admMoveFolderModal'].forEach(id => {
+            clone.querySelector('#' + id)?.classList.add('hidden');
+          });
+          clone.querySelector('#rp-html-backup-data')?.remove();
+          clone.querySelector('#rp-html-backup-boot')?.remove();
+
+          const safeJson = JSON.stringify(payload).replace(/<\/script/gi, '<\\/script');
+          const bodyEl = clone.querySelector('body');
+          if (bodyEl) {
+            const dataScript = document.createElement('script');
+            dataScript.id = 'rp-html-backup-data';
+            dataScript.type = 'application/json';
+            dataScript.textContent = safeJson;
+
+            const bootScript = document.createElement('script');
+            bootScript.id = 'rp-html-backup-boot';
+            bootScript.textContent = `(function(){
+              try {
+                var el = document.getElementById('rp-html-backup-data');
+                if (!el) return;
+                var d = JSON.parse(el.textContent || '{}');
+                if (!d || !d.exportedAt) return;
+                if (localStorage.getItem('rp_html_backup_applied') !== d.exportedAt) {
+                  if (d.localStorage) {
+                    Object.keys(d.localStorage).forEach(function(k){
+                      if (d.localStorage[k] !== null && d.localStorage[k] !== undefined) {
+                        try { localStorage.setItem(k, d.localStorage[k]); } catch (e) {}
+                      }
+                    });
+                  }
+                  localStorage.setItem('rp_html_backup_applied', d.exportedAt);
+                  window.addEventListener('DOMContentLoaded', function(){
+                    setTimeout(function(){
+                      if (typeof window.rpRestoreBackupPayload === 'function' && ((d.pdfs && d.pdfs.length) || (d.htmlSections && d.htmlSections.length))) {
+                        window.rpRestoreBackupPayload({ pdfs: d.pdfs || [], htmlSections: d.htmlSections || [] }).catch(function(){});
+                      }
+                    }, 300);
+                  });
+                }
+              } catch (e) {}
+            })();`;
+
+            bodyEl.insertBefore(bootScript, bodyEl.firstChild);
+            bodyEl.insertBefore(dataScript, bodyEl.firstChild);
+          }
+
+          const htmlOut = '<!DOCTYPE html>\n' + clone.outerHTML;
+          const blob = new Blob([htmlOut], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `railpath-backup-${new Date().toISOString().slice(0, 10)}.html`;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          status.textContent = '✅ पूरा HTML बैकअप डाउनलोड हो गया!';
+        } catch (err) {
+          status.textContent = 'HTML बैकअप में त्रुटि: ' + (err?.message || 'Error');
         }
       });
 
@@ -10555,41 +10704,16 @@
         if (!file) return;
         try {
           const text = await file.text();
-          const data = JSON.parse(text);
-          if (data.localStorage) {
-            Object.keys(data.localStorage).forEach(k => {
-              if (data.localStorage[k] !== null && data.localStorage[k] !== undefined) {
-                try { localStorage.setItem(k, data.localStorage[k]); } catch (ex) {}
-              }
-            });
+          let data = null;
+          if (/\.html?$/i.test(file.name) || text.trim().startsWith('<')) {
+            const doc = new DOMParser().parseFromString(text, 'text/html');
+            const scriptEl = doc.getElementById('rp-html-backup-data');
+            if (!scriptEl || !scriptEl.textContent) throw new Error('HTML फ़ाइल में बैकअप डेटा नहीं मिला।');
+            data = JSON.parse(scriptEl.textContent);
+          } else {
+            data = JSON.parse(text);
           }
-          if (Array.isArray(data.pdfs)) {
-            for (const p of data.pdfs) {
-              if (p.isLink && p.url) {
-                await savePdfRecord({
-                  id: p.id, title: p.title, subject: p.subject, chapterTag: p.chapterTag || '',
-                  fileName: p.fileName || 'PDF Link', size: 0, url: p.url, isLink: true,
-                  uploadedAt: p.uploadedAt || Date.now(), order: p.order
-                });
-                continue;
-              }
-              if (!p.dataUrl) continue;
-              const res = await fetch(p.dataUrl);
-              const blob = await res.blob();
-              await savePdfRecord({
-                id: p.id, title: p.title, subject: p.subject, chapterTag: p.chapterTag || '',
-                fileName: p.fileName, size: p.size || blob.size, uploadedAt: p.uploadedAt || Date.now(),
-                order: p.order, blob
-              });
-            }
-          }
-          if (Array.isArray(data.htmlSections)) { for (const hs of data.htmlSections) { await saveHtmlSection(hs); } }
-          await loadAndRenderHtmlSections();
-          renderHomeNotice();
-          renderAdminReports();
-          await loadAndRenderPdfs();
-          if (window.saveProgressToCloud) window.saveProgressToCloud();
-          if (window.syncAllMediaWithCloud) window.syncAllMediaWithCloud();
+          await restoreBackupPayload(data);
           status.textContent = '✅ बैकअप सफलतापूर्वक रीस्टोर हो गया! (प्रोग्रेस के लिए पेज रिफ्रेश करें)';
         } catch (err) {
           status.textContent = 'रीस्टोर करने में त्रुटि: अमान्य बैकअप फ़ाइल।';
@@ -12119,7 +12243,7 @@
         admNewSubjBox?.classList.add('hidden');
       });
 
-      document.getElementById('admCreateTestBtn')?.addEventListener('click', () => {
+      document.getElementById('admCreateTestBtn')?.addEventListener('click', async () => {
         const titleHi = (document.getElementById('admNewTestTitleHi')?.value || '').trim();
         const titleEn = (document.getElementById('admNewTestTitleEn')?.value || '').trim() || titleHi;
         const cat = document.getElementById('admNewTestCat')?.value || 'sm';
@@ -12187,13 +12311,16 @@
         });
 
         try { localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (e) {}
-        if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
+        if (stEl) stEl.textContent = '⏳ टेस्ट सेव व क्लाउड सिंक हो रहा है...';
+        let ctSyncRes = null;
+        if (window.rpSyncCustomTestsToCloud) ctSyncRes = await window.rpSyncCustomTestsToCloud(cts);
 
         const totalQs = createdTests.reduce((s, t) => s + t.questions.length, 0);
+        const ctSyncLbl = (ctSyncRes && ctSyncRes.offline) ? '📴 ऑफलाइन (लोकल सेव)' : (ctSyncRes && ctSyncRes.error ? '⚠️ सिंक त्रुटि' : '☁️ क्लाउड सिंक: हो गया');
         if (stEl) {
           stEl.textContent = createdTests.length > 1
-            ? `✅ ${createdTests.length} अलग-अलग टेस्ट (${totalQs} प्रश्न) सफलतापूर्वक जोड़े व सिंक किए गए!`
-            : `✅ "${createdTests[0].titleHi}" (${totalQs} प्रश्न) सफलतापूर्वक जोड़ा व सिंक किया गया!`;
+            ? `✅ ${createdTests.length} अलग-अलग टेस्ट (${totalQs} प्रश्न) जुड़ गए! • ${ctSyncLbl}`
+            : `✅ "${createdTests[0].titleHi}" (${totalQs} प्रश्न) जुड़ गया! • ${ctSyncLbl}`;
         }
         document.getElementById('admNewTestTitleHi').value = '';
         document.getElementById('admNewTestTitleEn').value = '';
