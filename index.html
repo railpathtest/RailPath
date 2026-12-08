@@ -7144,7 +7144,11 @@
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <h3 class="font-bold text-slate-900 text-sm">➕ नया टेस्ट बनाएँ / बल्क प्रश्न अपलोड (JSON / CSV)</h3>
-            <button type="button" id="admSampleCsvBtn" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer">📋 सैंपल CSV कॉपी करें</button>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" id="admSampleCsvBtn" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer">📋 सैंपल CSV</button>
+              <button type="button" id="admSampleMultiCsvBtn" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold cursor-pointer">📑 मल्टी-टेस्ट CSV</button>
+              <button type="button" id="admSampleMultiJsonBtn" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold cursor-pointer">🧩 मल्टी-टेस्ट JSON</button>
+            </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <input id="admNewTestTitleHi" type="text" placeholder="टेस्ट शीर्षक (हिंदी) — जैसे: आधुनिक भौतिकी सेट-1" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
@@ -7208,13 +7212,22 @@
           </div>
           <div class="flex flex-col sm:flex-row sm:items-center gap-2">
             <input id="admBulkQFileInput" type="file" accept=".json,.csv,text/csv,application/json" class="flex-1 text-xs text-slate-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 cursor-pointer" />
-            <span class="text-[11px] text-slate-500">CSV: question,optA,optB,optC,optD,ans(A/B/C/D),solution</span>
+            <span class="text-[11px] text-slate-500">CSV: question,optA,optB,optC,optD,ans,solution (अलग-अलग टेस्ट के लिए <code class="px-1 bg-slate-100 rounded">test_name</code> कॉलम या सेक्शन हेडर रखें)</span>
           </div>
           <textarea id="admBulkQText" rows="5" placeholder='JSON या CSV प्रश्न यहाँ पेस्ट करें (या ऊपर फ़ाइल चुनें)...' class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono"></textarea>
+          <div id="admBulkPreview" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs text-indigo-900"></div>
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <p id="admNewTestStatus" class="text-xs font-semibold text-emerald-700"></p>
             <button id="admCreateTestBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold cursor-pointer">🚀 टेस्ट सेव व पब्लिश करें</button>
           </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h4 class="font-bold text-slate-800 text-xs sm:text-sm">📁 कस्टम टेस्ट सीरीज़ / श्रेणियाँ (Delete Option)</h4>
+            <span class="text-[11px] text-slate-500">होम पेज पर दिखने वाली कस्टम सीरीज़ यहाँ से हटाएँ</span>
+          </div>
+          <div id="admCustomCatsList" class="divide-y divide-slate-100 text-xs"></div>
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2">
@@ -9911,7 +9924,7 @@
           }
           if (tab === 'print') initPrintTab();
           if (tab === 'users') loadAndRenderLoginUsers();
-          if (tab === 'tests') { renderAdminCustomTestsList(); }
+          if (tab === 'tests') { if (window.rpRefreshCategoryDropdowns) window.rpRefreshCategoryDropdowns(); renderAdminCustomTestsList(); }
           if (tab === 'studylinks') { renderAdminStudyLinks(); }
           document.getElementById('adminTabFeedback')?.classList.toggle('hidden', tab !== 'feedback');
           if (tab === 'feedback') { renderAdminFeedbackInbox(); }
@@ -9922,74 +9935,442 @@
 
       /* ---------- New Admin Features Logic ---------- */
       // A. Bulk CSV / JSON Parser & Custom Test Builder
-      function parseCsvLine(line) {
-        const res = [];
+      function parseCsvRows(text) {
+        const clean = String(text || '').replace(/^\uFEFF/, '');
+        const rows = [];
+        let row = [];
         let cur = '';
         let inQ = false;
-        for (let i = 0; i < line.length; i++) {
-          const ch = line[i];
+        for (let i = 0; i < clean.length; i++) {
+          const ch = clean[i];
           if (ch === '"') {
-            if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+            if (inQ && clean[i + 1] === '"') { cur += '"'; i++; }
             else inQ = !inQ;
           } else if (ch === ',' && !inQ) {
-            res.push(cur.trim()); cur = '';
-          } else cur += ch;
+            row.push(cur.trim());
+            cur = '';
+          } else if ((ch === '\r' || ch === '\n') && !inQ) {
+            if (ch === '\r' && clean[i + 1] === '\n') i++;
+            row.push(cur.trim());
+            rows.push(row);
+            row = [];
+            cur = '';
+          } else {
+            cur += ch;
+          }
         }
-        res.push(cur.trim());
-        return res;
+        if (cur.length > 0 || row.length > 0) {
+          row.push(cur.trim());
+          rows.push(row);
+        }
+        return rows;
       }
 
-      window.rpParseBulkQuestions = function(rawText) {
-        const txt = String(rawText || '').trim();
-        if (!txt) return [];
+      function normalizeAnsIdx(val) {
         const letters = ['A', 'B', 'C', 'D'];
+        if (typeof val === 'number') return Math.max(0, Math.min(3, val));
+        const av = String(val ?? 'A').trim().toUpperCase();
+        const li = letters.indexOf(av);
+        if (li >= 0) return li;
+        const m = av.match(/^(?:OPT(?:ION)?\s*)?([A-D])$/);
+        if (m) return letters.indexOf(m[1]);
+        const num = parseInt(av, 10);
+        if (!isNaN(num)) {
+          if (num >= 1 && num <= 4) return num - 1;
+          return Math.max(0, Math.min(3, num));
+        }
+        return 0;
+      }
+
+      function mapJsonQuestionItem(item) {
+        if (!item || typeof item !== 'object') return { q: '', o: ['', '', '', ''], a: 0, s: '', si: [] };
+        let opts = null;
+        if (Array.isArray(item.o)) opts = item.o;
+        else if (Array.isArray(item.options)) opts = item.options;
+        else if (item.opts && typeof item.opts === 'object' && !Array.isArray(item.opts)) {
+          opts = [item.opts.A ?? item.opts.a ?? '', item.opts.B ?? item.opts.b ?? '', item.opts.C ?? item.opts.c ?? '', item.opts.D ?? item.opts.d ?? ''];
+        } else if (item.options && typeof item.options === 'object' && !Array.isArray(item.options)) {
+          opts = [item.options.A ?? item.options.a ?? '', item.options.B ?? item.options.b ?? '', item.options.C ?? item.options.c ?? '', item.options.D ?? item.options.d ?? ''];
+        } else {
+          opts = [item.optA || item.optionA || item.option1 || '', item.optB || item.optionB || item.option2 || '', item.optC || item.optionC || item.option3 || '', item.optD || item.optionD || item.option4 || ''];
+        }
+        return {
+          q: String(item.q || item.question || item.ques || '').trim(),
+          o: [String(opts[0] || ''), String(opts[1] || ''), String(opts[2] || ''), String(opts[3] || '')],
+          a: normalizeAnsIdx(item.a ?? item.ans ?? item.answer ?? item.correct ?? 'A'),
+          s: String(item.s || item.solution || item.exp || item.explanation || '').trim(),
+          si: []
+        };
+      }
+
+      window.rpParseBulkTests = function(rawText, defaults) {
+        const txt = String(rawText || '').replace(/^\uFEFF/, '').trim();
+        const defTitleHi = (defaults && defaults.titleHi ? String(defaults.titleHi) : '').trim();
+        const defTitleEn = (defaults && defaults.titleEn ? String(defaults.titleEn) : '').trim() || defTitleHi;
+        const defSubj = (defaults && defaults.subject ? String(defaults.subject) : '').trim() || 'Physics';
+        const defMins = Math.max(1, parseInt((defaults && defaults.mins) || '15', 10) || 15);
+        const defCat = (defaults && defaults.category ? String(defaults.category) : '').trim() || 'sm';
+        if (!txt) return [];
+
         if (txt.startsWith('[') || txt.startsWith('{')) {
           const parsed = JSON.parse(txt);
-          const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.questions) ? parsed.questions : []);
-          return arr.map(item => {
-            const opts = Array.isArray(item.o) ? item.o : (Array.isArray(item.options) ? item.options : [item.optA || '', item.optB || '', item.optC || '', item.optD || '']);
-            let ansIdx = 0;
-            if (typeof item.a === 'number') ansIdx = item.a;
-            else if (typeof item.answer === 'number') ansIdx = item.answer;
-            else {
-              const av = String(item.a ?? item.answer ?? 'A').trim().toUpperCase();
-              const li = letters.indexOf(av);
-              ansIdx = li >= 0 ? li : Math.max(0, Math.min(3, parseInt(av, 10) || 0));
+          const getTestTitle = (t, fallback) => String(
+            t.titleHi || t.title_hi || t.title || t.name || t.test_name || t.testName || t.test || t.set || t.shift || t.date || fallback || ''
+          ).trim();
+          const getTestTitleEn = (t, hiTitle) => String(
+            t.titleEn || t.title_en || t.title || t.name || hiTitle || ''
+          ).trim();
+          const getTestQuestions = (t) => Array.isArray(t?.questions) ? t.questions : (Array.isArray(t?.items) ? t.items : (Array.isArray(t?.qs) ? t.qs : null));
+
+          // Case 1: Array of test objects ([{ title/name, questions: [...] }, ...]) or wrapper object ({ tests/sets/shifts/papers/data: [...] })
+          const wrapperArr = !Array.isArray(parsed) && parsed && typeof parsed === 'object'
+            ? (parsed.tests || parsed.sets || parsed.shifts || parsed.papers || parsed.quizzes || (Array.isArray(parsed.data) ? parsed.data : null))
+            : null;
+          const multiArr = (Array.isArray(parsed) && parsed.length && parsed.some(x => getTestQuestions(x) !== null))
+            ? parsed
+            : (Array.isArray(wrapperArr) && wrapperArr.length && wrapperArr.some(x => getTestQuestions(x) !== null) ? wrapperArr : null);
+
+          if (multiArr) {
+            return multiArr.map((t, idx) => {
+              const rawQs = getTestQuestions(t) || [];
+              const qs = rawQs.map(mapJsonQuestionItem).filter(x => x.q);
+              const tHi = getTestTitle(t, defTitleHi || `Test ${idx + 1}`);
+              const tEn = getTestTitleEn(t, tHi);
+              return {
+                titleHi: tHi,
+                titleEn: tEn,
+                subject: String(t.subject || t.subj || defSubj).trim(),
+                mins: Math.max(1, parseInt(t.mins || t.minutes || t.time || (t.timeSec ? Math.round(t.timeSec / 60) : defMins), 10) || defMins),
+                category: String(t.category || t.cat || defCat).trim(),
+                questions: qs
+              };
+            }).filter(t => t.questions.length > 0);
+          }
+
+          // Case 2: Single test object ({ title/name, questions: [...] })
+          if (!Array.isArray(parsed) && parsed && typeof parsed === 'object' && getTestQuestions(parsed)) {
+            const qs = getTestQuestions(parsed).map(mapJsonQuestionItem).filter(x => x.q);
+            const tHi = getTestTitle(parsed, defTitleHi);
+            const tEn = getTestTitleEn(parsed, tHi || defTitleEn);
+            return qs.length ? [{
+              titleHi: tHi,
+              titleEn: tEn,
+              subject: String(parsed.subject || parsed.subj || defSubj).trim(),
+              mins: Math.max(1, parseInt(parsed.mins || parsed.minutes || parsed.time || (parsed.timeSec ? Math.round(parsed.timeSec / 60) : defMins), 10) || defMins),
+              category: String(parsed.category || parsed.cat || defCat).trim(),
+              questions: qs
+            }] : [];
+          }
+
+          // Case 3: Object/Dictionary keyed by test name ({ "Test 1": [...], "Test 2": [...] } or { "Test 1": { questions: [...] } })
+          if (!Array.isArray(parsed) && parsed && typeof parsed === 'object') {
+            const dictTests = [];
+            for (const [k, v] of Object.entries(parsed)) {
+              if (Array.isArray(v)) {
+                const qs = v.map(mapJsonQuestionItem).filter(x => x.q);
+                if (qs.length) {
+                  dictTests.push({ titleHi: k.trim(), titleEn: k.trim(), subject: defSubj, mins: defMins, category: defCat, questions: qs });
+                }
+              } else if (v && typeof v === 'object' && getTestQuestions(v)) {
+                const qs = getTestQuestions(v).map(mapJsonQuestionItem).filter(x => x.q);
+                if (qs.length) {
+                  const tHi = getTestTitle(v, k.trim());
+                  dictTests.push({
+                    titleHi: tHi,
+                    titleEn: getTestTitleEn(v, tHi),
+                    subject: String(v.subject || v.subj || defSubj).trim(),
+                    mins: Math.max(1, parseInt(v.mins || v.minutes || v.time || (v.timeSec ? Math.round(v.timeSec / 60) : defMins), 10) || defMins),
+                    category: String(v.category || v.cat || defCat).trim(),
+                    questions: qs
+                  });
+                }
+              }
             }
-            return {
-              q: String(item.q || item.question || '').trim(),
-              o: [String(opts[0] || ''), String(opts[1] || ''), String(opts[2] || ''), String(opts[3] || '')],
-              a: ansIdx,
-              s: String(item.s || item.solution || item.explanation || '').trim(),
-              si: []
-            };
-          }).filter(x => x.q);
+            if (dictTests.length) return dictTests;
+          }
+
+          // Case 4: Flat array of questions — check if items have test-grouping keys (test_name, test, set, shift, title, etc.)
+          const flatArr = Array.isArray(parsed) ? parsed : (Array.isArray(wrapperArr) ? wrapperArr : []);
+          const pickItemTestName = (it) => String(
+            it?.test_name || it?.testName || it?.test_title || it?.testTitle || it?.test || it?.titleHi || it?.title_hi || it?.title || it?.set || it?.set_name || it?.shift || it?.paper || ''
+          ).trim();
+          const hasTestKeys = flatArr.some(it => pickItemTestName(it) !== '');
+          if (hasTestKeys) {
+            const jGroups = [];
+            const jMap = new Map();
+            let lastJName = '';
+            flatArr.forEach(it => {
+              const qObj = mapJsonQuestionItem(it);
+              if (!qObj.q) return;
+              let tName = pickItemTestName(it) || lastJName || defTitleHi || 'Test 1';
+              if (pickItemTestName(it)) lastJName = pickItemTestName(it);
+              const key = tName.toLowerCase();
+              if (!jMap.has(key)) {
+                const grp = {
+                  titleHi: tName,
+                  titleEn: String(it?.titleEn || it?.title_en || tName).trim(),
+                  subject: String(it?.subject || it?.subj || defSubj).trim(),
+                  mins: Math.max(1, parseInt(it?.mins || it?.minutes || it?.time || defMins, 10) || defMins),
+                  category: String(it?.category || it?.cat || defCat).trim(),
+                  questions: []
+                };
+                jMap.set(key, grp);
+                jGroups.push(grp);
+              }
+              jMap.get(key).questions.push(qObj);
+            });
+            return jGroups.filter(g => g.questions.length > 0);
+          }
+
+          const qs = flatArr.map(mapJsonQuestionItem).filter(x => x.q);
+          return qs.length ? [{
+            titleHi: defTitleHi,
+            titleEn: defTitleEn,
+            subject: defSubj,
+            mins: defMins,
+            category: defCat,
+            questions: qs
+          }] : [];
         }
-        // CSV parsing
-        const lines = txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        const out = [];
-        lines.forEach((line, idx) => {
-          const cols = parseCsvLine(line);
-          if (cols.length < 6) return;
-          if (idx === 0 && /question/i.test(cols[0])) return; // skip header
-          const av = String(cols[5] || 'A').trim().toUpperCase();
-          const li = letters.indexOf(av);
-          const ansIdx = li >= 0 ? li : Math.max(0, Math.min(3, parseInt(av, 10) || 0));
-          out.push({
-            q: cols[0],
-            o: [cols[1] || '', cols[2] || '', cols[3] || '', cols[4] || ''],
-            a: ansIdx,
-            s: cols[6] || '',
+
+        // CSV parsing with multi-test organization support
+        const rows = parseCsvRows(txt);
+        if (!rows.length) return [];
+
+        const normHdr = h => String(h || '').toLowerCase().replace(/[^a-z0-9\u0900-\u097f]+/g, '');
+        let startIdx = 0;
+        let colMap = null;
+
+        // Find first data/header row (skipping leading blank or section-title rows)
+        let firstNonEmptyIdx = rows.findIndex(r => r.filter(c => c !== '').length >= 6);
+        if (firstNonEmptyIdx < 0) firstNonEmptyIdx = rows.findIndex(r => r.some(c => c !== ''));
+        if (firstNonEmptyIdx < 0) return [];
+        const hdrRow = rows[firstNonEmptyIdx];
+        const hdrNorms = hdrRow.map(normHdr);
+
+        const qHdrIdx = hdrNorms.findIndex(h => ['question', 'q', 'ques', 'questiontext', 'प्रश्न'].includes(h));
+        const aHdrIdx = hdrNorms.findIndex(h => ['opta', 'optiona', 'option1', 'opt1', 'a', 'विकल्पa'].includes(h));
+        const bHdrIdx = hdrNorms.findIndex(h => ['optb', 'optionb', 'option2', 'opt2', 'b', 'विकल्पb'].includes(h));
+        const cHdrIdx = hdrNorms.findIndex(h => ['optc', 'optionc', 'option3', 'opt3', 'c', 'विकल्पc'].includes(h));
+        const dHdrIdx = hdrNorms.findIndex(h => ['optd', 'optiond', 'option4', 'opt4', 'd', 'विकल्पd'].includes(h));
+        const ansHdrIdx = hdrNorms.findIndex(h => ['ans', 'answer', 'correct', 'correctans', 'correctoption', 'उत्तर'].includes(h));
+        const solHdrIdx = hdrNorms.findIndex(h => ['solution', 'sol', 'exp', 'explanation', 'detail', 'व्याख्या', 'हल'].includes(h));
+        const testHdrIdx = hdrNorms.findIndex(h => [
+          'test', 'testname', 'testtitle', 'testhi', 'title', 'titlehi',
+          'set', 'setname', 'shift', 'paper', 'quiz', 'टेस्ट', 'टेस्टनाम', 'सेट', 'शिफ्ट'
+        ].includes(h));
+        const testEnHdrIdx = hdrNorms.findIndex(h => ['titleen', 'testen', 'testtitleen'].includes(h));
+        const subjHdrIdx = hdrNorms.findIndex(h => ['subject', 'subj', 'topic', 'विषय'].includes(h));
+        const minsHdrIdx = hdrNorms.findIndex(h => ['time', 'mins', 'minutes', 'duration', 'समय'].includes(h));
+        const catHdrIdx = hdrNorms.findIndex(h => ['category', 'cat', 'श्रेणी'].includes(h));
+
+        if (qHdrIdx >= 0 && (aHdrIdx >= 0 || hdrRow.length >= 6)) {
+          colMap = {
+            q: qHdrIdx,
+            a: aHdrIdx >= 0 ? aHdrIdx : qHdrIdx + 1,
+            b: bHdrIdx >= 0 ? bHdrIdx : qHdrIdx + 2,
+            c: cHdrIdx >= 0 ? cHdrIdx : qHdrIdx + 3,
+            d: dHdrIdx >= 0 ? dHdrIdx : qHdrIdx + 4,
+            ans: ansHdrIdx >= 0 ? ansHdrIdx : qHdrIdx + 5,
+            sol: solHdrIdx >= 0 ? solHdrIdx : qHdrIdx + 6,
+            test: testHdrIdx,
+            testEn: testEnHdrIdx,
+            subj: subjHdrIdx,
+            mins: minsHdrIdx,
+            cat: catHdrIdx
+          };
+          startIdx = 0;
+        } else {
+          // Headerless CSV: detect if col 0 is test name (8+ cols and col 6 looks like A/B/C/D while col 5 doesn't)
+          const sampleRow = hdrRow;
+          const isAnsToken = v => /^[A-D1-4]$/i.test(String(v || '').trim());
+          if (sampleRow.length >= 7 && !isAnsToken(sampleRow[5]) && isAnsToken(sampleRow[6])) {
+            colMap = { test: 0, q: 1, a: 2, b: 3, c: 4, d: 5, ans: 6, sol: 7, testEn: -1, subj: -1, mins: -1, cat: -1 };
+          } else {
+            colMap = { test: -1, q: 0, a: 1, b: 2, c: 3, d: 4, ans: 5, sol: 6, testEn: -1, subj: -1, mins: -1, cat: -1 };
+          }
+          startIdx = firstNonEmptyIdx;
+        }
+
+        const groups = [];
+        const groupByKey = new Map();
+        let activeGroup = null;
+        let lastTestName = '';
+        let lastNonEmptyRowWasBlank = false;
+        let autoSectionCounter = 0;
+
+        const getOrCreateGroup = (name, meta) => {
+          const cleanName = String(name || '').trim();
+          const key = cleanName.toLowerCase();
+          if (key && groupByKey.has(key)) return groupByKey.get(key);
+          const grp = {
+            titleHi: cleanName || defTitleHi,
+            titleEn: (meta && meta.titleEn) ? String(meta.titleEn).trim() : (cleanName || defTitleEn),
+            subject: (meta && meta.subj) ? String(meta.subj).trim() : defSubj,
+            mins: (meta && meta.mins) ? Math.max(1, parseInt(meta.mins, 10) || defMins) : defMins,
+            category: (meta && meta.cat) ? String(meta.cat).trim() : defCat,
+            questions: []
+          };
+          groups.push(grp);
+          if (key) groupByKey.set(key, grp);
+          return grp;
+        };
+
+        for (let i = startIdx; i < rows.length; i++) {
+          const cols = rows[i];
+          const nonEmptyCols = cols.filter(c => c !== '');
+          if (!nonEmptyCols.length) {
+            lastNonEmptyRowWasBlank = true;
+            continue;
+          }
+
+          // Check for section divider / section header row (e.g., "---", "=== Test 2 ===", "# Set 2", or single-cell title row)
+          const firstCell = cols[0] || '';
+          if (nonEmptyCols.length <= 2 && cols.length < 6) {
+            const rawSec = nonEmptyCols.join(' ').replace(/^[#=\-*\s]+|[#=\-*\s]+$/g, '').trim();
+            if (rawSec && !/^(?:question|q|sl|sr|no)$/i.test(rawSec)) {
+              const cleanedSec = rawSec.replace(/^(?:test|set|shift|paper|टेस्ट|सेट)\s*[:\-]\s*/i, m => m);
+              activeGroup = getOrCreateGroup(cleanedSec, {});
+              lastTestName = cleanedSec;
+              lastNonEmptyRowWasBlank = false;
+              continue;
+            } else if (/^[-=]{3,}$/.test(firstCell)) {
+              activeGroup = null;
+              lastNonEmptyRowWasBlank = true;
+              continue;
+            }
+          }
+
+          // Skip header rows inside multi-section CSVs
+          if (qHdrIdx >= 0 && normHdr(cols[colMap.q] || '') === normHdr(hdrRow[qHdrIdx]) && normHdr(cols[colMap.a] || '') === normHdr(hdrRow[colMap.a])) {
+            continue;
+          }
+          if (cols.length < 6) continue;
+
+          const qText = String(cols[colMap.q] || '').trim();
+          if (!qText) continue;
+
+          let tName = '';
+          if (colMap.test >= 0) {
+            tName = String(cols[colMap.test] || '').trim();
+            if (!tName && lastTestName) tName = lastTestName;
+            if (tName) lastTestName = tName;
+          }
+
+          let targetGroup;
+          if (colMap.test >= 0 && tName) {
+            targetGroup = getOrCreateGroup(tName, {
+              titleEn: colMap.testEn >= 0 ? cols[colMap.testEn] : '',
+              subj: colMap.subj >= 0 ? cols[colMap.subj] : '',
+              mins: colMap.mins >= 0 ? cols[colMap.mins] : '',
+              cat: colMap.cat >= 0 ? cols[colMap.cat] : ''
+            });
+          } else if (activeGroup) {
+            targetGroup = activeGroup;
+          } else {
+            if (lastNonEmptyRowWasBlank && groups.length > 0 && !defTitleHi) {
+              autoSectionCounter++;
+              activeGroup = getOrCreateGroup(`Test ${autoSectionCounter + 1}`, {});
+              targetGroup = activeGroup;
+            } else {
+              if (!groups.length) {
+                activeGroup = getOrCreateGroup(defTitleHi, {});
+              } else {
+                activeGroup = groups[0];
+              }
+              targetGroup = activeGroup;
+            }
+          }
+
+          targetGroup.questions.push({
+            q: qText,
+            o: [cols[colMap.a] || '', cols[colMap.b] || '', cols[colMap.c] || '', cols[colMap.d] || ''],
+            a: normalizeAnsIdx(cols[colMap.ans] || 'A'),
+            s: colMap.sol >= 0 ? (cols[colMap.sol] || '') : '',
             si: []
           });
-        });
-        return out.filter(x => x.q);
+          lastNonEmptyRowWasBlank = false;
+        }
+
+        return groups.filter(g => g.questions.length > 0);
       };
+
+      window.rpParseBulkQuestions = function(rawText) {
+        const groups = window.rpParseBulkTests(rawText, {});
+        return groups.reduce((acc, g) => acc.concat(g.questions || []), []);
+      };
+
+      function updateBulkPreview() {
+        const prevEl = document.getElementById('admBulkPreview');
+        const raw = document.getElementById('admBulkQText')?.value || '';
+        if (!prevEl) return;
+        if (!raw.trim()) {
+          prevEl.classList.add('hidden');
+          prevEl.innerHTML = '';
+          return;
+        }
+        try {
+          const groups = window.rpParseBulkTests(raw, {
+            titleHi: (document.getElementById('admNewTestTitleHi')?.value || '').trim(),
+            titleEn: (document.getElementById('admNewTestTitleEn')?.value || '').trim(),
+            subject: document.getElementById('admNewTestSubj')?.value || 'Physics',
+            mins: document.getElementById('admNewTestMins')?.value || '15',
+            category: document.getElementById('admNewTestCat')?.value || 'sm'
+          });
+          if (!groups.length) {
+            prevEl.classList.add('hidden');
+            return;
+          }
+          const totalQ = groups.reduce((s, g) => s + g.questions.length, 0);
+          const listTxt = groups.slice(0, 6).map((g, i) => `${i + 1}. <b>${escHtml(g.titleHi || 'नया टेस्ट')}</b> (${g.questions.length} प्रश्न)`).join(' • ');
+          const moreTxt = groups.length > 6 ? ` • <i>+${groups.length - 6} और</i>` : '';
+          prevEl.innerHTML = `<div>📦 <b>${groups.length} अलग-अलग टेस्ट</b> पहचाने गए (कुल <b>${totalQ} प्रश्न</b>):</div><div class="mt-1 text-[11px]">${listTxt}${moreTxt}</div>`;
+          prevEl.classList.remove('hidden');
+        } catch (e) {
+          prevEl.classList.add('hidden');
+        }
+      }
+
+      document.getElementById('admBulkQText')?.addEventListener('input', updateBulkPreview);
+      document.getElementById('admNewTestTitleHi')?.addEventListener('input', updateBulkPreview);
 
       document.getElementById('admSampleCsvBtn')?.addEventListener('click', () => {
         const sample = 'question,optA,optB,optC,optD,answer,solution\n"बल का SI मात्रक क्या है?","न्यूटन","जूल","वाट","पास्कल","A","बल का SI मात्रक न्यूटन (N) होता है।"\n"जल का रासायनिक सूत्र क्या है?","CO2","H2O","O2","NaCl","B","जल हाइड्रोजन व ऑक्सीजन से मिलकर H2O बनता है।"';
         document.getElementById('admBulkQText').value = sample;
+        updateBulkPreview();
         if (window.showToast) window.showToast('📋 सैंपल CSV बॉक्स में भर दिया गया है!');
+      });
+
+      document.getElementById('admSampleMultiCsvBtn')?.addEventListener('click', () => {
+        const sample = 'test_name,subject,time,question,optA,optB,optC,optD,answer,solution\n"NTPC Shift 1","GK & GS",15,"भारत की राजधानी क्या है?","मुंबई","नई दिल्ली","कोलकाता","चेन्नई","B","भारत की राजधानी नई दिल्ली है।"\n"NTPC Shift 1","GK & GS",15,"बल का SI मात्रक क्या है?","न्यूटन","जूल","वाट","पास्कल","A","बल का SI मात्रक न्यूटन (N) होता है।"\n"NTPC Shift 2","Chemistry",20,"जल का रासायनिक सूत्र क्या है?","CO2","H2O","O2","NaCl","B","जल हाइड्रोजन व ऑक्सीजन से मिलकर H2O बनता है।"';
+        document.getElementById('admBulkQText').value = sample;
+        updateBulkPreview();
+        if (window.showToast) window.showToast('📑 मल्टी-टेस्ट CSV सैंपल बॉक्स में भर दिया गया है!');
+      });
+
+      document.getElementById('admSampleMultiJsonBtn')?.addEventListener('click', () => {
+        const sample = JSON.stringify([
+          {
+            titleHi: "NTPC Shift 1",
+            subject: "GK & GS",
+            mins: 15,
+            questions: [
+              { q: "भारत की राजधानी क्या है?", o: ["मुंबई", "नई दिल्ली", "कोलकाता", "चेन्नई"], a: "B", s: "भारत की राजधानी नई दिल्ली है।" },
+              { q: "बल का SI मात्रक क्या है?", o: ["न्यूटन", "जूल", "वाट", "पास्कल"], a: "A", s: "बल का SI मात्रक न्यूटन (N) होता है।" }
+            ]
+          },
+          {
+            titleHi: "NTPC Shift 2",
+            subject: "Chemistry",
+            mins: 20,
+            questions: [
+              { q: "जल का रासायनिक सूत्र क्या है?", o: ["CO2", "H2O", "O2", "NaCl"], a: "B", s: "जल हाइड्रोजन व ऑक्सीजन से मिलकर H2O बनता है।" }
+            ]
+          }
+        ], null, 2);
+        document.getElementById('admBulkQText').value = sample;
+        updateBulkPreview();
+        if (window.showToast) window.showToast('🧩 मल्टी-टेस्ट JSON सैंपल बॉक्स में भर दिया गया है!');
       });
 
       document.getElementById('admBulkQFileInput')?.addEventListener('change', (e) => {
@@ -9998,6 +10379,7 @@
         const reader = new FileReader();
         reader.onload = () => {
           document.getElementById('admBulkQText').value = String(reader.result || '');
+          updateBulkPreview();
         };
         reader.readAsText(f);
       });
@@ -10077,6 +10459,51 @@
             + customCats.map(c => `<option value="${escHtml(c.id)}">${escHtml(c.icon || '📁')} ${escHtml(c.name)}</option>`).join('');
           if (prev && [...el.options].some(o => o.value === prev)) el.value = prev;
         });
+        const handleDeleteCustomCategory = (cid) => {
+          const allCats = loadCustomCategories();
+          const targetCat = allCats.find(x => x.id === cid);
+          if (!targetCat) return;
+          let cts = [];
+          try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
+          const linkedTests = cts.filter(x => x.category === cid);
+          const msg = linkedTests.length
+            ? `क्या आप "${targetCat.name}" सीरीज़ और इसके अंदर के ${linkedTests.length} कस्टम टेस्ट को हटाना चाहते हैं?`
+            : `क्या आप कस्टम टेस्ट सीरीज़ "${targetCat.name}" को हटाना चाहते हैं?`;
+          if (!window.confirm(msg)) return;
+
+          const nextCats = allCats.filter(x => x.id !== cid);
+          let delCats = [];
+          try { delCats = JSON.parse(localStorage.getItem('rp_custom_categories_deleted_v1') || '[]') || []; } catch (e) {}
+          if (!delCats.includes(cid)) delCats.push(cid);
+
+          let delTestIds = [];
+          try { delTestIds = JSON.parse(localStorage.getItem('rp_custom_tests_deleted_v1') || '[]') || []; } catch (e) {}
+          linkedTests.forEach(lt => {
+            if (lt && lt.id && !delTestIds.includes(lt.id)) delTestIds.push(lt.id);
+          });
+          const nextCts = cts.filter(x => x.category !== cid);
+
+          if (typeof TESTS_DATA !== 'undefined') {
+            for (let i = TESTS_DATA.length - 1; i >= 0; i--) {
+              if (TESTS_DATA[i] && TESTS_DATA[i].category === cid) TESTS_DATA.splice(i, 1);
+            }
+          }
+
+          try {
+            localStorage.setItem('rp_custom_categories_v1', JSON.stringify(nextCats));
+            localStorage.setItem('rp_custom_categories_deleted_v1', JSON.stringify(delCats));
+            localStorage.setItem('rp_custom_tests_v1', JSON.stringify(nextCts));
+            localStorage.setItem('rp_custom_tests_deleted_v1', JSON.stringify(delTestIds));
+          } catch (e) {}
+
+          if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(nextCts, delTestIds, nextCats, delCats);
+          if (typeof state !== 'undefined' && state.categoryFilter === cid) state.categoryFilter = 'sm';
+          window.rpRefreshCategoryDropdowns();
+          renderAdminCustomTestsList();
+          if (typeof window.renderHome === 'function') window.renderHome();
+          if (window.showToast) window.showToast(`🗑️ "${targetCat.name}" हटा दी गई!`);
+        };
+
         const chipsEl = document.getElementById('admCustomCatsChips');
         if (chipsEl) {
           if (!customCats.length) {
@@ -10089,23 +10516,31 @@
               </span>
             `).join('');
             chipsEl.querySelectorAll('.del-custom-cat-btn').forEach(b => {
-              b.addEventListener('click', () => {
-                const cid = b.dataset.delCat;
-                const nextCats = loadCustomCategories().filter(x => x.id !== cid);
-                let delCats = [];
-                try { delCats = JSON.parse(localStorage.getItem('rp_custom_categories_deleted_v1') || '[]') || []; } catch (e) {}
-                if (!delCats.includes(cid)) delCats.push(cid);
-                try {
-                  localStorage.setItem('rp_custom_categories_v1', JSON.stringify(nextCats));
-                  localStorage.setItem('rp_custom_categories_deleted_v1', JSON.stringify(delCats));
-                } catch (e) {}
-                let cts = [];
-                try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
-                if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts, null, nextCats, delCats);
-                if (typeof state !== 'undefined' && state.categoryFilter === cid) state.categoryFilter = 'sm';
-                window.rpRefreshCategoryDropdowns();
-                if (typeof window.renderHome === 'function') window.renderHome();
-              });
+              b.addEventListener('click', () => handleDeleteCustomCategory(b.dataset.delCat));
+            });
+          }
+        }
+
+        const catsListEl = document.getElementById('admCustomCatsList');
+        if (catsListEl) {
+          if (!customCats.length) {
+            catsListEl.innerHTML = '<div class="py-3 text-center text-slate-400">अभी कोई कस्टम टेस्ट सीरीज़ नहीं बनाई गई है।</div>';
+          } else {
+            catsListEl.innerHTML = customCats.map(c => {
+              const cTests = (typeof TESTS_DATA !== 'undefined' ? TESTS_DATA : []).filter(t => t.category === c.id);
+              const cQs = cTests.reduce((s, t) => s + ((t.questions || []).length), 0);
+              return `
+                <div class="py-2.5 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="font-bold text-slate-900 truncate">${escHtml(c.icon || '📁')} ${escHtml(c.name)}</div>
+                    <div class="text-[11px] text-slate-500">${escHtml(c.sub || 'कस्टम टेस्ट सीरीज़')} • ${cTests.length} टेस्ट • ${cQs} प्रश्न</div>
+                  </div>
+                  <button type="button" data-del-cat="${escHtml(c.id)}" class="del-custom-cat-row-btn px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer shrink-0">🗑️ हटाएँ</button>
+                </div>
+              `;
+            }).join('');
+            catsListEl.querySelectorAll('.del-custom-cat-row-btn').forEach(b => {
+              b.addEventListener('click', () => handleDeleteCustomCategory(b.dataset.delCat));
             });
           }
         }
@@ -10220,10 +10655,23 @@
         const stEl = document.getElementById('admNewTestStatus');
         if (cat === '__new__') { if (stEl) stEl.textContent = '⚠️ कृपया पहले नई श्रेणी का नाम लिखकर सेव करें।'; return; }
         if (subj === '__new_subj__') { if (stEl) stEl.textContent = '⚠️ कृपया पहले नया विषय जोड़ें।'; return; }
-        if (!titleHi) { if (stEl) stEl.textContent = '⚠️ कृपया टेस्ट का शीर्षक लिखें।'; return; }
-        let qs = [];
-        try { qs = window.rpParseBulkQuestions(rawBulk); } catch (e) { if (stEl) stEl.textContent = '⚠️ JSON/CSV फॉर्मेट गलत है।'; return; }
-        if (!qs.length) { if (stEl) stEl.textContent = '⚠️ कम से कम 1 वैध प्रश्न दर्ज करें।'; return; }
+
+        let groups = [];
+        try {
+          groups = window.rpParseBulkTests(rawBulk, { titleHi, titleEn, subject: subj, mins, category: cat });
+        } catch (e) {
+          if (stEl) stEl.textContent = '⚠️ JSON/CSV फॉर्मेट गलत है।';
+          return;
+        }
+        if (!groups.length) {
+          if (stEl) stEl.textContent = '⚠️ कम से कम 1 वैध प्रश्न दर्ज करें।';
+          return;
+        }
+        if (groups.length === 1 && !groups[0].titleHi) {
+          if (stEl) stEl.textContent = '⚠️ कृपया टेस्ट का शीर्षक लिखें।';
+          return;
+        }
+
         const subjHiMap = {
           Physics: 'भौतिक विज्ञान',
           Chemistry: 'रसायन विज्ञान',
@@ -10236,25 +10684,46 @@
         };
         let cts = [];
         try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
-        const newTest = {
-          id: 'custom-' + Date.now(),
-          num: 'New',
-          category: cat,
-          subject: subj,
-          subjectHi: subjHiMap[subj] || subj,
-          titleHi,
-          titleEn,
-          timeSec: mins * 60,
-          questions: qs
-        };
-        cts.unshift(newTest);
+
+        const baseTs = Date.now();
+        const createdTests = groups.map((g, idx) => {
+          const tHi = (g.titleHi || titleHi || `Test ${idx + 1}`).trim();
+          const tEn = (g.titleEn || tHi).trim();
+          const tSubj = (g.subject || subj).trim();
+          const tCat = (g.category || cat).trim();
+          const tMins = Math.max(1, parseInt(g.mins || mins, 10) || mins);
+          return {
+            id: `custom-${baseTs}-${idx}`,
+            num: groups.length > 1 ? String(idx + 1) : 'New',
+            category: tCat,
+            subject: tSubj,
+            subjectHi: subjHiMap[tSubj] || tSubj,
+            titleHi: tHi,
+            titleEn: tEn,
+            timeSec: tMins * 60,
+            questions: g.questions
+          };
+        });
+
+        for (let i = createdTests.length - 1; i >= 0; i--) {
+          cts.unshift(createdTests[i]);
+          if (typeof TESTS_DATA !== 'undefined') TESTS_DATA.unshift(createdTests[i]);
+        }
+
         try { localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (e) {}
-        if (typeof TESTS_DATA !== 'undefined') TESTS_DATA.unshift(newTest);
         if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
-        if (stEl) stEl.textContent = `✅ "${titleHi}" (${qs.length} प्रश्न) सफलतापूर्वक जोड़ा व सिंक किया गया!`;
+
+        const totalQs = createdTests.reduce((s, t) => s + t.questions.length, 0);
+        if (stEl) {
+          stEl.textContent = createdTests.length > 1
+            ? `✅ ${createdTests.length} अलग-अलग टेस्ट (${totalQs} प्रश्न) सफलतापूर्वक जोड़े व सिंक किए गए!`
+            : `✅ "${createdTests[0].titleHi}" (${totalQs} प्रश्न) सफलतापूर्वक जोड़ा व सिंक किया गया!`;
+        }
         document.getElementById('admNewTestTitleHi').value = '';
         document.getElementById('admNewTestTitleEn').value = '';
         document.getElementById('admBulkQText').value = '';
+        updateBulkPreview();
+        window.rpRefreshCategoryDropdowns();
         renderAdminCustomTestsList();
         if (typeof window.renderHome === 'function') window.renderHome();
       });
