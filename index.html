@@ -984,9 +984,12 @@
 
         <!-- Exam Categories -->
         <div>
-          <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center justify-between gap-2 mb-3">
             <h2 class="text-base sm:text-lg font-bold text-slate-900">Exam Categories</h2>
-            <span class="text-xs font-semibold text-indigo-600">4 Series • 225 Tests</span>
+            <div class="flex items-center gap-2">
+              <button type="button" id="homeEditArrangeCatsBtn" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-bold text-slate-700 cursor-pointer shadow-xs transition" title="श्रेणियाँ Edit / Arrange करें या विषय Move करें">⚙️ Edit / Arrange</button>
+              <span id="homeCatSeriesBadge" class="text-xs font-semibold text-indigo-600">4 Series • 225 Tests</span>
+            </div>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="categoryTabs">
             <button type="button" data-cat="sm" class="cat-tab text-left p-4 rounded-2xl border-2 border-indigo-600 bg-indigo-50/70 shadow-sm transition cursor-pointer flex items-center justify-between gap-3">
@@ -2314,45 +2317,172 @@
         }
       }
 
-      // Render custom category cards into #categoryTabs
+      // Global helpers for Category Overrides, Ordering, and Unified List
+      if (!window.rpGetBuiltInCategories) {
+        window.rpGetBuiltInCategories = function() {
+          return [
+            { id: 'sm', name: 'Science Magnet Test', short: 'Science Magnet', icon: '🧪', sub: 'अध्याय-वार व्याख्या सहित', subColor: 'text-indigo-600', builtIn: true },
+            { id: 'pyq', name: 'PYQ', short: 'PYQ 2025–26', icon: '📚', sub: 'RRB 2025–26 परीक्षा प्रश्न', subColor: 'text-amber-600', builtIn: true },
+            { id: 'notes', name: 'Class Notes Test', short: 'Class Notes', icon: '📖', sub: '38 अध्याय • 20Q / 15 Min', subColor: 'text-emerald-600', builtIn: true },
+            { id: 'ntpc', name: 'NTPC PYQ', short: 'NTPC PYQ', icon: '🚆', sub: 'CEN 06/2025 • CBT-1', subColor: 'text-sky-600', builtIn: true }
+          ];
+        };
+        window.rpLoadCategoryOverrides = function() {
+          try { return JSON.parse(localStorage.getItem('rp_category_overrides_v1') || '{}') || {}; } catch (e) { return {}; }
+        };
+        window.rpSaveCategoryOverrides = function(ov) {
+          try { localStorage.setItem('rp_category_overrides_v1', JSON.stringify(ov || {})); } catch (e) {}
+        };
+        window.rpLoadCategoryOrder = function() {
+          try { return JSON.parse(localStorage.getItem('rp_category_order_v1') || '[]') || []; } catch (e) { return []; }
+        };
+        window.rpSaveCategoryOrder = function(ord) {
+          try { localStorage.setItem('rp_category_order_v1', JSON.stringify(Array.isArray(ord) ? ord : [])); } catch (e) {}
+        };
+        window.rpGetAllCategoriesOrdered = function() {
+          const ov = window.rpLoadCategoryOverrides();
+          const builtIn = window.rpGetBuiltInCategories().map(b => {
+            const o = ov[b.id] || {};
+            return Object.assign({}, b, {
+              name: (o.name && o.name.trim()) ? o.name.trim() : b.name,
+              short: (o.name && o.name.trim()) ? o.name.trim() : b.short,
+              icon: (o.icon && o.icon.trim()) ? o.icon.trim() : b.icon,
+              sub: (o.sub !== undefined && o.sub !== null) ? String(o.sub) : b.sub
+            });
+          });
+          let customCats = [];
+          try { customCats = JSON.parse(localStorage.getItem('rp_custom_categories_v1') || '[]') || []; } catch (e) {}
+          const customList = customCats.filter(c => c && c.id).map(c => ({
+            id: c.id,
+            name: c.name || 'Custom Series',
+            short: c.name || 'Custom Series',
+            icon: c.icon || '📁',
+            sub: c.sub || 'कस्टम टेस्ट सीरीज़',
+            subColor: 'text-indigo-600',
+            builtIn: false
+          }));
+          const all = builtIn.concat(customList);
+          const ord = window.rpLoadCategoryOrder();
+          if (Array.isArray(ord) && ord.length) {
+            const rank = new Map();
+            ord.forEach((id, i) => rank.set(id, i));
+            all.sort((a, b) => {
+              const ra = rank.has(a.id) ? rank.get(a.id) : 999999;
+              const rb = rank.has(b.id) ? rank.get(b.id) : 999999;
+              return ra - rb;
+            });
+          }
+          return all;
+        };
+      }
+
+      // Render & reorder all category cards into #categoryTabs
       const catTabsContainer = document.getElementById('categoryTabs');
       if (catTabsContainer) {
+        const escC = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const orderedCats = window.rpGetAllCategoriesOrdered();
         catTabsContainer.querySelectorAll('.custom-cat-tab').forEach(el => el.remove());
-        let customCats = [];
-        try { customCats = JSON.parse(localStorage.getItem('rp_custom_categories_v1') || '[]') || []; } catch (e) {}
-        customCats.forEach(cc => {
-          if (!cc || !cc.id) return;
-          const ccTests = TESTS_DATA.filter(t => t.category === cc.id);
-          const ccQs = ccTests.reduce((sum, t) => sum + ((t.questions || []).length), 0);
-          const escC = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.dataset.cat = cc.id;
-          btn.className = 'cat-tab custom-cat-tab text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 shadow-sm transition cursor-pointer flex items-center justify-between gap-3';
-          btn.innerHTML = `
-            <div>
-              <div class="text-xs font-bold text-indigo-600 uppercase tracking-wide">${escC(cc.sub || 'कस्टम टेस्ट सीरीज़')}</div>
-              <div class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">${escC(cc.icon || '📁')} ${escC(cc.name)}</div>
-              <div class="text-xs text-slate-600 mt-0.5">${ccTests.length} टेस्ट • ${ccQs} प्रश्न</div>
-            </div>
-            <span class="px-3 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold shrink-0">${ccTests.length} टेस्ट</span>
-          `;
+
+        const cardMap = new Map();
+        catTabsContainer.querySelectorAll('.cat-tab[data-cat]').forEach(el => {
+          cardMap.set(el.dataset.cat, el);
+        });
+
+        orderedCats.forEach(cat => {
+          const cTests = TESTS_DATA.filter(t => t.category === cat.id);
+          const cQs = cTests.reduce((sum, t) => sum + ((t.questions || []).length), 0);
+          let statsLine = `${cTests.length} टेस्ट • ${cQs.toLocaleString('en-IN')} प्रश्न`;
+          let badgeText = `${cTests.length} टेस्ट`;
+          if (cat.id === 'ntpc') {
+            const ntpcShifts = Array.isArray(window.NTPC_SHIFTS_DATA) ? window.NTPC_SHIFTS_DATA.length : 24;
+            const ntpcQs = ntpcShifts * 100 + cQs;
+            statsLine = cTests.length > 0
+              ? `${ntpcShifts} शिफ्ट + ${cTests.length} टेस्ट • ${ntpcQs.toLocaleString('en-IN')} प्रश्न`
+              : `${ntpcShifts} शिफ्ट • 2,400 प्रश्न • विषय-वार व फुल टेस्ट`;
+            badgeText = cTests.length > 0 ? `${ntpcShifts}+${cTests.length}` : `${ntpcShifts} शिफ्ट`;
+          }
+
+          let btn = cardMap.get(cat.id);
+          if (btn) {
+            btn.innerHTML = `
+              <div>
+                <div class="text-xs font-bold ${cat.subColor || 'text-indigo-600'} uppercase tracking-wide">${escC(cat.sub)}</div>
+                <div class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">${escC(cat.icon)} ${escC(cat.name)}</div>
+                <div class="text-xs text-slate-600 mt-0.5">${escC(statsLine)}</div>
+              </div>
+              <span class="px-3 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold shrink-0">${escC(badgeText)}</span>
+            `;
+          } else {
+            btn = document.createElement('button');
+            btn.type = 'button';
+            btn.dataset.cat = cat.id;
+            btn.className = 'cat-tab custom-cat-tab text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 shadow-sm transition cursor-pointer flex items-center justify-between gap-3';
+            btn.innerHTML = `
+              <div>
+                <div class="text-xs font-bold text-indigo-600 uppercase tracking-wide">${escC(cat.sub || 'कस्टम टेस्ट सीरीज़')}</div>
+                <div class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">${escC(cat.icon || '📁')} ${escC(cat.name)}</div>
+                <div class="text-xs text-slate-600 mt-0.5">${escC(statsLine)}</div>
+              </div>
+              <span class="px-3 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold shrink-0">${escC(badgeText)}</span>
+            `;
+          }
           catTabsContainer.appendChild(btn);
         });
+
+        // Sync Left Sidebar categories (order, names, icons, counts, custom cats)
+        const sidebarNav = document.querySelector('#appSidebar nav');
+        if (sidebarNav) {
+          sidebarNav.querySelectorAll('.custom-sidebar-cat').forEach(el => el.remove());
+          const sideMap = new Map();
+          sidebarNav.querySelectorAll('[data-sidebar-cat]').forEach(el => sideMap.set(el.getAttribute('data-sidebar-cat'), el));
+          const anchorEl = document.getElementById('sidebarRandomBtn');
+          const badgeColors = {
+            sm: 'bg-indigo-100 text-indigo-700',
+            pyq: 'bg-amber-100 text-amber-700',
+            notes: 'bg-emerald-100 text-emerald-700',
+            ntpc: 'bg-sky-100 text-sky-700'
+          };
+          orderedCats.forEach(cat => {
+            const cTests = TESTS_DATA.filter(t => t.category === cat.id);
+            const cnt = cat.id === 'ntpc'
+              ? ((Array.isArray(window.NTPC_SHIFTS_DATA) ? window.NTPC_SHIFTS_DATA.length : 24) + cTests.length)
+              : cTests.length;
+            let sBtn = sideMap.get(cat.id);
+            if (!sBtn) {
+              sBtn = document.createElement('button');
+              sBtn.type = 'button';
+              sBtn.setAttribute('data-sidebar-cat', cat.id);
+              sBtn.className = 'sidebar-link custom-sidebar-cat w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 font-medium text-sm cursor-pointer transition';
+            }
+            const bCol = badgeColors[cat.id] || 'bg-indigo-100 text-indigo-700';
+            sBtn.innerHTML = `
+              <span class="flex items-center gap-2.5 min-w-0"><span class="shrink-0">${escC(cat.icon || '📁')}</span><span class="truncate">${escC(cat.short || cat.name)}</span></span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${bCol} shrink-0">${cnt}</span>
+            `;
+            if (anchorEl) sidebarNav.insertBefore(sBtn, anchorEl);
+            else sidebarNav.appendChild(sBtn);
+          });
+        }
+
         if (!catTabsContainer.dataset.delegated) {
           catTabsContainer.dataset.delegated = '1';
           catTabsContainer.addEventListener('click', (e) => {
             const btn = e.target.closest('.cat-tab');
             if (!btn || !btn.dataset.cat) return;
             state.categoryFilter = btn.dataset.cat;
-            state.subjectFilter = (btn.dataset.cat === 'sm' || btn.dataset.cat === 'pyq' || btn.dataset.cat === 'notes') ? 'Physics' : 'All';
+            const catTestsNow = TESTS_DATA.filter(t => t.category === btn.dataset.cat);
+            if (['sm', 'pyq', 'notes'].includes(btn.dataset.cat) && catTestsNow.some(t => t.subject === 'Physics')) {
+              state.subjectFilter = 'Physics';
+            } else {
+              state.subjectFilter = 'All';
+            }
             renderHome();
           });
         }
         // Update total series & tests label if present
-        const headerBadge = catTabsContainer.previousElementSibling?.querySelector('span');
+        const headerBadge = document.getElementById('homeCatSeriesBadge') || catTabsContainer.previousElementSibling?.querySelector('span');
         if (headerBadge) {
-          const totalSeries = 4 + customCats.length;
+          const totalSeries = orderedCats.length;
           const ntpcCount = Array.isArray(window.NTPC_SHIFTS_DATA) ? window.NTPC_SHIFTS_DATA.length : 24;
           const totalTests = TESTS_DATA.length + ntpcCount;
           headerBadge.textContent = `${totalSeries} Series • ${totalTests} Tests`;
@@ -4027,7 +4157,13 @@
 
         const cat = (completedCatFilter && completedCatFilter !== 'all') ? completedCatFilter : (state.categoryFilter || 'sm');
         const catNames = { sm: '🧪 Science Magnet', pyq: '📚 PYQ 2025–26', notes: '📖 Class Notes', ntpc: '🚆 NTPC PYQ' };
-      try { (JSON.parse(localStorage.getItem('rp_custom_categories_v1') || '[]') || []).forEach(c => { if (c && c.id) catNames[c.id] = (c.icon || '📁') + ' ' + c.name; }); } catch (e) {}
+      try {
+        if (typeof window.rpGetAllCategoriesOrdered === 'function') {
+          window.rpGetAllCategoriesOrdered().forEach(c => { catNames[c.id] = (c.icon || '📁') + ' ' + c.name; });
+        } else {
+          (JSON.parse(localStorage.getItem('rp_custom_categories_v1') || '[]') || []).forEach(c => { if (c && c.id) catNames[c.id] = (c.icon || '📁') + ' ' + c.name; });
+        }
+      } catch (e) {}
         let entries = [];
         let totCount = 0;
 
@@ -4707,7 +4843,11 @@
         if (!cats) { try { cats = JSON.parse(localStorage.getItem('rp_custom_categories_v1') || '[]') || []; } catch (e) { cats = []; } }
         let delCats = Array.isArray(deletedCatIds) ? deletedCatIds : null;
         if (!delCats) { try { delCats = JSON.parse(localStorage.getItem('rp_custom_categories_deleted_v1') || '[]') || []; } catch (e) { delCats = []; } }
-        const payload = { tests: Array.isArray(customTests) ? customTests : [], categories: cats, deletedCatIds: delCats, updatedAt: Date.now() };
+        let catOv = {}; try { catOv = JSON.parse(localStorage.getItem('rp_category_overrides_v1') || '{}') || {}; } catch (e) {}
+        let catOrd = []; try { catOrd = JSON.parse(localStorage.getItem('rp_category_order_v1') || '[]') || []; } catch (e) {}
+        let testOv = {}; try { testOv = JSON.parse(localStorage.getItem('rp_test_overrides_v1') || '{}') || {}; } catch (e) {}
+        let testOrd = []; try { testOrd = JSON.parse(localStorage.getItem('rp_test_order_v1') || '[]') || []; } catch (e) {}
+        const payload = { tests: Array.isArray(customTests) ? customTests : [], categories: cats, deletedCatIds: delCats, categoryOverrides: catOv, categoryOrder: catOrd, testOverrides: testOv, testOrder: testOrd, updatedAt: Date.now() };
         if (Array.isArray(deletedIds)) payload.deletedIds = deletedIds;
         await setDoc(doc(db, "public_media", "railpath_custom_tests"), payload, { merge: true });
       } catch (e) { console.warn("Custom tests cloud sync warning:", e); }
@@ -5005,6 +5145,19 @@
               try { localCats = JSON.parse(localStorage.getItem('rp_custom_categories_v1') || '[]'); } catch (e) {}
               localCats.forEach(c => { if (c && c.id && !delCatSet.has(c.id) && !seenCat.has(c.id)) { mergedCats.push(c); seenCat.add(c.id); } });
               localStorage.setItem('rp_custom_categories_v1', JSON.stringify(mergedCats));
+              if (ctSnap.data().categoryOverrides && typeof ctSnap.data().categoryOverrides === 'object') {
+                localStorage.setItem('rp_category_overrides_v1', JSON.stringify(ctSnap.data().categoryOverrides));
+              }
+              if (Array.isArray(ctSnap.data().categoryOrder) && ctSnap.data().categoryOrder.length) {
+                localStorage.setItem('rp_category_order_v1', JSON.stringify(ctSnap.data().categoryOrder));
+              }
+              if (ctSnap.data().testOverrides && typeof ctSnap.data().testOverrides === 'object') {
+                localStorage.setItem('rp_test_overrides_v1', JSON.stringify(ctSnap.data().testOverrides));
+              }
+              if (Array.isArray(ctSnap.data().testOrder) && ctSnap.data().testOrder.length) {
+                localStorage.setItem('rp_test_order_v1', JSON.stringify(ctSnap.data().testOrder));
+              }
+              if (typeof window.rpApplyTestOverridesAndOrder === 'function') window.rpApplyTestOverridesAndOrder();
               if (typeof window.rpRefreshCategoryDropdowns === 'function') window.rpRefreshCategoryDropdowns();
               if (window.renderHome && !document.getElementById('homeView')?.classList.contains('hidden')) window.renderHome();
             }
@@ -6739,15 +6892,25 @@
         showTestsSection(cat);
       });
 
-      // Sidebar category buttons
-      document.querySelectorAll('[data-sidebar-cat]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const cat = btn.getAttribute('data-sidebar-cat');
-          const tab = document.querySelector(`.cat-tab[data-cat="${cat}"]`);
-          if (tab) tab.click();
-          showTestsSection(cat);
-          closeSidebar();
-        });
+      // Sidebar category buttons (delegated so dynamically added/reordered categories work)
+      document.querySelector('#appSidebar nav')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-sidebar-cat]');
+        if (!btn) return;
+        const cat = btn.getAttribute('data-sidebar-cat');
+        const tab = document.querySelector(`.cat-tab[data-cat="${cat}"]`);
+        if (tab) tab.click();
+        showTestsSection(cat);
+        closeSidebar();
+      });
+      document.getElementById('homeEditArrangeCatsBtn')?.addEventListener('click', () => {
+        if (typeof window.openAdminPanel === 'function') {
+          window.openAdminPanel();
+          setTimeout(() => {
+            const tabBtn = document.querySelector('.admin-tab-btn[data-admin-tab="tests"]');
+            if (tabBtn) tabBtn.click();
+            document.getElementById('admCatManagerCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 120);
+        }
       });
 
       // Home nav & Back to Home button
@@ -7401,11 +7564,23 @@
           </div>
         </div>
 
-        <!-- Folder Rename/Delete + Section Timer & Negative Marking -->
+        <!-- Exam Categories Edit & Arrange Manager -->
+        <div id="admCatManagerCard" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h4 class="font-bold text-slate-800 text-xs sm:text-sm">🗂️ Exam Categories मैनेजमेंट (Edit व Arrange करें)</h4>
+              <p class="text-[11px] text-slate-500">किसी भी श्रेणी का नाम, आइकन या उप-शीर्षक बदलें और ⬆️ / ⬇️ से क्रम (Arrange) सेट करें।</p>
+            </div>
+            <button type="button" id="admCatMgrAddBtn" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold cursor-pointer shrink-0">➕ नई श्रेणी जोड़ें</button>
+          </div>
+          <div id="admAllCatsList" class="divide-y divide-slate-100 text-xs"></div>
+        </div>
+
+        <!-- Folder Rename/Move/Delete + Section Timer & Negative Marking -->
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
           <div class="flex items-center justify-between gap-2 flex-wrap">
-            <h4 class="font-bold text-slate-800 text-xs sm:text-sm">📂 फ़ोल्डर मैनेजमेंट, सेक्शन टाइमर व नेगेटिव मार्किंग</h4>
-            <span class="text-[11px] text-slate-500">किसी भी कैटेगरी के फ़ोल्डर का नाम बदलें, हटाएँ या पूरे सेक्शन का समय/नेगेटिव मार्किंग सेट करें</span>
+            <h4 class="font-bold text-slate-800 text-xs sm:text-sm">📂 विषय / फ़ोल्डर मैनेजमेंट, दूसरी श्रेणी में Move व सेक्शन सेटिंग</h4>
+            <span class="text-[11px] text-slate-500">किसी भी विषय (फ़ोल्डर) को दूसरी श्रेणी में ले जाएँ, नाम बदलें, हटाएँ या सेक्शन का समय/नेगेटिव मार्किंग सेट करें</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <select id="admFolderMgrCat" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium"></select>
@@ -7419,7 +7594,34 @@
               </select>
             </div>
           </div>
-          <div id="admFoldersList" class="divide-y divide-slate-100 text-xs max-h-64 overflow-y-auto"></div>
+          <div id="admFoldersList" class="divide-y divide-slate-100 text-xs max-h-72 overflow-y-auto"></div>
+        </div>
+
+        <!-- Individual Test / Topic List, Reorder & Bulk Move -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h4 class="font-bold text-slate-800 text-xs sm:text-sm">📚 टेस्ट / टॉपिक लिस्ट, क्रम बदलें व Move करें</h4>
+              <p class="text-[11px] text-slate-500">किसी भी एक टॉपिक/टेस्ट को ✏️ Edit से दूसरी श्रेणी या विषय में ले जाएँ, या फ़िल्टर करके एक साथ Move करें।</p>
+            </div>
+            <span id="admAllTestsCount" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">0 टेस्ट</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <select id="admManageCatFilter" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium"></select>
+            <select id="admManageSubjFilter" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium"></select>
+            <input id="admManageSearch" type="search" placeholder="टॉपिक / टेस्ट खोजें..." class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center gap-2">
+            <span class="text-[11px] font-bold text-slate-700">📦 फ़िल्टर किए गए सभी टेस्ट Move करें:</span>
+            <select id="admBulkMoveCat" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium"></select>
+            <select id="admBulkMoveSubj" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium"></select>
+            <button type="button" id="admBulkMoveBtn" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">📦 Move करें</button>
+            <div class="flex items-center gap-1 ml-auto">
+              <input id="admBulkTimeInput" type="number" min="1" placeholder="मिनट" class="w-16 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs" />
+              <button type="button" id="admBulkApplyTimeBtn" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">⏱️ समय</button>
+            </div>
+          </div>
+          <div id="admCustomTestsList" class="divide-y divide-slate-100 text-xs max-h-80 overflow-y-auto"></div>
         </div>
 
       </section>
@@ -7644,58 +7846,132 @@
         <div id="st_list"></div>
       </section>
     </div>
-    <!-- Admin Edit / Move Test Modal -->
-    <div id="admEditTestModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="bg-white w-full max-w-lg rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
-        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-          <h3 class="font-bold text-slate-900 text-sm">✏️ टेस्ट एडिट / Move करें</h3>
-          <button type="button" id="admEditTestCloseBtn" class="text-slate-400 hover:text-slate-700 font-bold text-lg cursor-pointer">×</button>
+    <div id="stToast"></div>
+  </div>
+
+  <!-- Admin Edit / Move Test Modal (Top-level so it works inside Admin Panel) -->
+  <div id="admEditTestModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-bold text-slate-900 text-sm">✏️ टेस्ट / टॉपिक एडिट व Move करें</h3>
+        <button type="button" id="admEditTestCloseBtn" class="text-slate-400 hover:text-slate-700 font-bold text-lg cursor-pointer">×</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs sm:text-sm">
+        <input type="hidden" id="admEditTestId" />
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">टेस्ट शीर्षक (हिंदी)</label>
+          <input id="admEditTestTitleHi" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" />
         </div>
-        <div class="p-4 space-y-3 text-xs sm:text-sm">
-          <input type="hidden" id="admEditTestId" />
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Test Title (English)</label>
+          <input id="admEditTestTitleEn" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">टेस्ट शीर्षक (हिंदी)</label>
-            <input id="admEditTestTitleHi" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" />
+            <label class="block text-xs font-bold text-slate-600 mb-1">कैटेगरी (Move Category)</label>
+            <select id="admEditTestCat" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50"></select>
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Test Title (English)</label>
-            <input id="admEditTestTitleEn" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" />
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">कैटेगरी (Move Category)</label>
-              <select id="admEditTestCat" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50"></select>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">फ़ोल्डर / विषय (Move Folder)</label>
-              <input id="admEditTestSubj" type="text" list="admEditTestSubjList" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" />
-              <datalist id="admEditTestSubjList"></datalist>
-            </div>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">समय (मिनट)</label>
-              <input id="admEditTestMins" type="number" min="1" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">नेगेटिव मार्किंग</label>
-              <select id="admEditTestNeg" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50">
-                <option value="default">डिफ़ॉल्ट (-1/3 या यूज़र सेटिंग)</option>
-                <option value="1/3">चालू (-1/3)</option>
-                <option value="1/4">चालू (-1/4)</option>
-                <option value="off">बंद (0)</option>
-              </select>
-            </div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">फ़ोल्डर / विषय (Move Folder)</label>
+            <input id="admEditTestSubj" type="text" list="admEditTestSubjList" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" />
+            <datalist id="admEditTestSubjList"></datalist>
           </div>
         </div>
-        <div class="px-4 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
-          <button type="button" id="admEditTestCancelBtn" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-bold cursor-pointer">रद्द करें</button>
-          <button type="button" id="admEditTestSaveBtn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">💾 सेव करें</button>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">समय (मिनट)</label>
+            <input id="admEditTestMins" type="number" min="1" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">नेगेटिव मार्किंग</label>
+            <select id="admEditTestNeg" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50">
+              <option value="default">डिफ़ॉल्ट (-1/3 या यूज़र सेटिंग)</option>
+              <option value="1/3">चालू (-1/3)</option>
+              <option value="1/4">चालू (-1/4)</option>
+              <option value="off">बंद (0)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="px-4 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+        <button type="button" id="admEditTestCancelBtn" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-bold cursor-pointer">रद्द करें</button>
+        <button type="button" id="admEditTestSaveBtn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">💾 सेव करें</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Edit Exam Category Modal -->
+  <div id="admEditCatModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-bold text-slate-900 text-sm">✏️ Exam Category एडिट करें</h3>
+        <button type="button" id="admEditCatCloseBtn" class="text-slate-400 hover:text-slate-700 font-bold text-lg cursor-pointer">×</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs sm:text-sm">
+        <input type="hidden" id="admEditCatId" />
+        <div class="grid grid-cols-4 gap-2">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">आइकन</label>
+            <input id="admEditCatIcon" type="text" maxlength="4" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-center" />
+          </div>
+          <div class="col-span-3">
+            <label class="block text-xs font-bold text-slate-600 mb-1">श्रेणी का नाम</label>
+            <input id="admEditCatName" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" />
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-1 text-xs">
+          <span class="text-[11px] text-slate-500 mr-1">आइकन चुनें:</span>
+          <button type="button" class="adm-edit-cat-emoji px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 cursor-pointer">🧪</button>
+          <button type="button" class="adm-edit-cat-emoji px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 cursor-pointer">📚</button>
+          <button type="button" class="adm-edit-cat-emoji px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 cursor-pointer">📖</button>
+          <button type="button" class="adm-edit-cat-emoji px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 cursor-pointer">🚆</button>
+          <button type="button" class="adm-edit-cat-emoji px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 cursor-pointer">📐</button>
+          <button type="button" class="adm-edit-cat-emoji px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 cursor-pointer">🧠</button>
+          <button type="button" class="adm-edit-cat-emoji px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 cursor-pointer">🎯</button>
+          <button type="button" class="adm-edit-cat-emoji px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 cursor-pointer">⚡</button>
+          <button type="button" class="adm-edit-cat-emoji px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 cursor-pointer">📁</button>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">उप-शीर्षक / विवरण</label>
+          <input id="admEditCatSub" type="text" placeholder="जैसे: अध्याय-वार व्याख्या सहित" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" />
+        </div>
+      </div>
+      <div class="px-4 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
+        <button type="button" id="admEditCatResetBtn" class="hidden px-3 py-2 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 text-xs font-bold cursor-pointer">↺ डिफ़ॉल्ट</button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button type="button" id="admEditCatCancelBtn" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-bold cursor-pointer">रद्द करें</button>
+          <button type="button" id="admEditCatSaveBtn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">💾 सेव करें</button>
         </div>
       </div>
     </div>
+  </div>
 
-    <div id="stToast"></div>
+  <!-- Admin Move Subject / Folder to Any Category Modal -->
+  <div id="admMoveFolderModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-bold text-slate-900 text-sm">📦 विषय / फ़ोल्डर को दूसरी श्रेणी में ले जाएँ</h3>
+        <button type="button" id="admMoveFolderCloseBtn" class="text-slate-400 hover:text-slate-700 font-bold text-lg cursor-pointer">×</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs sm:text-sm">
+        <input type="hidden" id="admMoveFolderSrcCat" />
+        <input type="hidden" id="admMoveFolderSrcName" />
+        <div id="admMoveFolderSummary" class="px-3 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900 font-semibold"></div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">लक्ष्य श्रेणी चुनें (Target Category)</label>
+          <select id="admMoveFolderTargetCat" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-medium"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">लक्ष्य विषय / फ़ोल्डर का नाम (वैकल्पिक — बदल या मर्ज कर सकते हैं)</label>
+          <input id="admMoveFolderTargetSubj" type="text" list="admMoveFolderTargetSubjList" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" />
+          <datalist id="admMoveFolderTargetSubjList"></datalist>
+        </div>
+      </div>
+      <div class="px-4 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+        <button type="button" id="admMoveFolderCancelBtn" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-bold cursor-pointer">रद्द करें</button>
+        <button type="button" id="admMoveFolderSaveBtn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">📦 Move करें</button>
+      </div>
+    </div>
   </div>
 
   <!-- Syllabus Tracker Logic -->
@@ -10279,7 +10555,14 @@
               railpath_custom_syllabus_map_v1: localStorage.getItem('railpath_custom_syllabus_map_v1'),
               rrb_ntpc_2026_prog_v1: localStorage.getItem('rrb_ntpc_2026_prog_v1'),
               rp_question_edits_v1: localStorage.getItem('rp_question_edits_v1'),
-              rp_custom_tests_v1: localStorage.getItem('rp_custom_tests_v1')
+              rp_custom_tests_v1: localStorage.getItem('rp_custom_tests_v1'),
+              rp_custom_categories_v1: localStorage.getItem('rp_custom_categories_v1'),
+              rp_category_overrides_v1: localStorage.getItem('rp_category_overrides_v1'),
+              rp_category_order_v1: localStorage.getItem('rp_category_order_v1'),
+              rp_test_overrides_v1: localStorage.getItem('rp_test_overrides_v1'),
+              rp_test_order_v1: localStorage.getItem('rp_test_order_v1'),
+              rp_custom_subjects_v1: localStorage.getItem('rp_custom_subjects_v1'),
+              rp_section_timers_v1: localStorage.getItem('rp_section_timers_v1')
             },
             pdfs: pdfSerialized,
             htmlSections: htmlSecs
@@ -10948,6 +11231,7 @@
                 <div class="text-[11px] text-slate-500">${cnt} टेस्ट${escHtml(timeBadge)}${escHtml(negBadge)}</div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+                <button type="button" data-move-folder="${escHtml(f)}" class="move-folder-btn px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold cursor-pointer" title="इस विषय / फ़ोल्डर को किसी दूसरी श्रेणी में ले जाएँ">📦 दूसरी श्रेणी में Move</button>
                 <button type="button" data-sec-apply="${escHtml(f)}" class="sec-apply-btn px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold cursor-pointer" title="ऊपर भरा समय व नेगेटिव मार्किंग इस फ़ोल्डर पर लागू करें">⏱️ सेटिंग लागू</button>
                 <button type="button" data-ren-folder="${escHtml(f)}" class="ren-folder-btn px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold cursor-pointer">✏️ नाम बदलें</button>
                 <button type="button" data-del-folder="${escHtml(f)}" class="del-folder-btn px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">🗑️ हटाएँ</button>
@@ -10995,6 +11279,15 @@
             renderAdminCustomTestsList();
             if (typeof window.renderHome === 'function') window.renderHome();
             if (window.showToast) window.showToast(`✅ "${f}" के ${updated} टेस्ट पर सेटिंग लागू हो गई!`);
+          });
+        });
+
+        listEl.querySelectorAll('.move-folder-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            const fName = b.dataset.moveFolder;
+            if (typeof window.openMoveFolderModal === 'function') {
+              window.openMoveFolderModal(activeCat, fName);
+            }
           });
         });
 
@@ -11244,18 +11537,21 @@
       }
       window.rpRefreshCategoryDropdowns = function() {
         const customCats = loadCustomCategories();
-        const builtIn = [
-          { id: 'sm', label: '🧪 Science Magnet', short: 'Science Magnet' },
-          { id: 'pyq', label: '📚 PYQ 2025–26', short: 'PYQ 2025–26' },
-          { id: 'notes', label: '📖 Class Notes', short: 'Class Notes' },
-          { id: 'ntpc', label: '🚆 NTPC PYQ', short: 'NTPC PYQ' }
-        ];
+        const allCats = (typeof window.rpGetAllCategoriesOrdered === 'function')
+          ? window.rpGetAllCategoriesOrdered()
+          : [
+              { id: 'sm', name: 'Science Magnet Test', short: 'Science Magnet', icon: '🧪', sub: 'अध्याय-वार व्याख्या सहित', builtIn: true },
+              { id: 'pyq', name: 'PYQ', short: 'PYQ 2025–26', icon: '📚', sub: 'RRB 2025–26 परीक्षा प्रश्न', builtIn: true },
+              { id: 'notes', name: 'Class Notes Test', short: 'Class Notes', icon: '📖', sub: '38 अध्याय • 20Q / 15 Min', builtIn: true },
+              { id: 'ntpc', name: 'NTPC PYQ', short: 'NTPC PYQ', icon: '🚆', sub: 'CEN 06/2025 • CBT-1', builtIn: true }
+            ].concat(customCats.map(c => ({ id: c.id, name: c.name, short: c.name, icon: c.icon || '📁', sub: c.sub || '', builtIn: false })));
+
+        const catOptionsHtml = allCats.map(c => `<option value="${escHtml(c.id)}">${escHtml(c.icon || '📁')} ${escHtml(c.name)}</option>`).join('');
+
         const catSel = document.getElementById('admNewTestCat');
         if (catSel) {
           const prevVal = catSel.value;
-          catSel.innerHTML = builtIn.map(b => `<option value="${b.id}">${b.label}</option>`).join('')
-            + customCats.map(c => `<option value="${escHtml(c.id)}">${escHtml(c.icon || '📁')} ${escHtml(c.name)}</option>`).join('')
-            + '<option value="__new__">➕ नई श्रेणी जोड़ें (Add New Category)...</option>';
+          catSel.innerHTML = catOptionsHtml + '<option value="__new__">➕ नई श्रेणी जोड़ें (Add New Category)...</option>';
           if (prevVal && prevVal !== '__new__' && [...catSel.options].some(o => o.value === prevVal)) {
             catSel.value = prevVal;
           }
@@ -11264,27 +11560,78 @@
           const el = document.getElementById(selId);
           if (!el) return;
           const prev = el.value;
-          el.innerHTML = '<option value="all">सभी श्रेणियाँ</option>'
-            + builtIn.map(b => `<option value="${b.id}">${b.short}</option>`).join('')
-            + customCats.map(c => `<option value="${escHtml(c.id)}">${escHtml(c.icon || '📁')} ${escHtml(c.name)}</option>`).join('');
+          el.innerHTML = '<option value="all">सभी श्रेणियाँ</option>' + catOptionsHtml;
           if (prev && [...el.options].some(o => o.value === prev)) el.value = prev;
         });
         const htmlTargetEl = document.getElementById('admHtmlTargetSelect');
         if (htmlTargetEl) {
           const prevH = htmlTargetEl.value;
-          htmlTargetEl.innerHTML = builtIn.map(b => `<option value="${b.id}">${b.label}</option>`).join('')
-            + customCats.map(c => `<option value="${escHtml(c.id)}">${escHtml(c.icon || '📁')} ${escHtml(c.name)}</option>`).join('')
-            + '<option value="new">🆕 Home Row 3 (केवल Iframe पेज)</option>';
+          htmlTargetEl.innerHTML = catOptionsHtml + '<option value="new">🆕 Home Row 3 (केवल Iframe पेज)</option>';
           if (prevH && [...htmlTargetEl.options].some(o => o.value === prevH)) htmlTargetEl.value = prevH;
         }
-        ['admFolderMgrCat', 'admBulkMoveCat', 'admEditTestCat'].forEach(selId => {
+        ['admFolderMgrCat', 'admBulkMoveCat', 'admEditTestCat', 'admMoveFolderTargetCat'].forEach(selId => {
           const el = document.getElementById(selId);
           if (!el) return;
           const prev = el.value;
-          el.innerHTML = builtIn.map(b => `<option value="${b.id}">${b.label}</option>`).join('')
-            + customCats.map(c => `<option value="${escHtml(c.id)}">${escHtml(c.icon || '📁')} ${escHtml(c.name)}</option>`).join('');
+          el.innerHTML = catOptionsHtml;
           if (prev && [...el.options].some(o => o.value === prev)) el.value = prev;
         });
+
+        // Render unified Exam Categories Manager (Edit + Arrange)
+        const allCatsListEl = document.getElementById('admAllCatsList');
+        if (allCatsListEl) {
+          allCatsListEl.innerHTML = allCats.map((c, idx) => {
+            const cTests = (typeof TESTS_DATA !== 'undefined' ? TESTS_DATA : []).filter(t => t.category === c.id);
+            const cQs = cTests.reduce((s, t) => s + ((t.questions || []).length), 0);
+            const statsTxt = c.id === 'ntpc'
+              ? `${(Array.isArray(window.NTPC_SHIFTS_DATA) ? window.NTPC_SHIFTS_DATA.length : 24)} शिफ्ट + ${cTests.length} टेस्ट`
+              : `${cTests.length} टेस्ट • ${cQs} प्रश्न`;
+            return `
+              <div class="py-2.5 flex items-center justify-between gap-2 flex-wrap">
+                <div class="min-w-0">
+                  <div class="font-bold text-slate-900 truncate">${escHtml(c.icon || '📁')} ${escHtml(c.name)} ${c.builtIn ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">Built-in</span>' : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold">Custom</span>'}</div>
+                  <div class="text-[11px] text-slate-500 truncate">${escHtml(c.sub || 'टेस्ट सीरीज़')} • ${escHtml(statsTxt)}</div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-cat-move="-1" data-cat-id="${escHtml(c.id)}" ${idx === 0 ? 'disabled' : ''} class="move-cat-btn px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 font-bold cursor-pointer" title="ऊपर ले जाएँ">⬆️</button>
+                  <button type="button" data-cat-move="1" data-cat-id="${escHtml(c.id)}" ${idx === allCats.length - 1 ? 'disabled' : ''} class="move-cat-btn px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 font-bold cursor-pointer" title="नीचे ले जाएँ">⬇️</button>
+                  <button type="button" data-edit-cat="${escHtml(c.id)}" class="edit-cat-btn px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold cursor-pointer">✏️ Edit</button>
+                  ${!c.builtIn ? `<button type="button" data-del-cat="${escHtml(c.id)}" class="del-all-cat-btn px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer" title="हटाएँ">🗑️</button>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          allCatsListEl.querySelectorAll('.move-cat-btn').forEach(b => {
+            b.addEventListener('click', () => {
+              const cid = b.dataset.catId;
+              const dir = parseInt(b.dataset.catMove, 10);
+              const ids = allCats.map(x => x.id);
+              const pos = ids.indexOf(cid);
+              const swapPos = pos + dir;
+              if (pos < 0 || swapPos < 0 || swapPos >= ids.length) return;
+              const tmp = ids[pos];
+              ids[pos] = ids[swapPos];
+              ids[swapPos] = tmp;
+              if (typeof window.rpSaveCategoryOrder === 'function') window.rpSaveCategoryOrder(ids);
+              let cts = []; try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
+              if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
+              window.rpRefreshCategoryDropdowns();
+              if (typeof window.renderHome === 'function') window.renderHome();
+              if (window.showToast) window.showToast('✅ श्रेणी का क्रम (Order) अपडेट हो गया!');
+            });
+          });
+
+          allCatsListEl.querySelectorAll('.edit-cat-btn').forEach(b => {
+            b.addEventListener('click', () => {
+              if (typeof window.openEditCategoryModal === 'function') window.openEditCategoryModal(b.dataset.editCat);
+            });
+          });
+
+          allCatsListEl.querySelectorAll('.del-all-cat-btn').forEach(b => {
+            b.addEventListener('click', () => handleDeleteCustomCategory(b.dataset.delCat));
+          });
+        }
         if (typeof refreshManageSubjFilter === 'function') refreshManageSubjFilter();
         if (typeof refreshBulkMoveSubjFilter === 'function') refreshBulkMoveSubjFilter();
         if (typeof renderAdminFoldersManager === 'function') renderAdminFoldersManager();
@@ -11429,6 +11776,180 @@
       }
       window.rpRefreshCategoryDropdowns();
       refreshSubjectDropdown();
+
+      document.getElementById('admCatMgrAddBtn')?.addEventListener('click', () => {
+        const box = document.getElementById('admNewCatBox');
+        if (box) {
+          box.classList.remove('hidden');
+          box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          document.getElementById('admNewCatName')?.focus();
+        }
+      });
+
+      window.openEditCategoryModal = function(catId) {
+        const all = (typeof window.rpGetAllCategoriesOrdered === 'function') ? window.rpGetAllCategoriesOrdered() : [];
+        const cat = all.find(c => c.id === catId);
+        if (!cat) return;
+        document.getElementById('admEditCatId').value = cat.id;
+        document.getElementById('admEditCatIcon').value = cat.icon || '📁';
+        document.getElementById('admEditCatName').value = cat.name || '';
+        document.getElementById('admEditCatSub').value = cat.sub || '';
+        const resetBtn = document.getElementById('admEditCatResetBtn');
+        if (resetBtn) {
+          if (cat.builtIn) resetBtn.classList.remove('hidden');
+          else resetBtn.classList.add('hidden');
+        }
+        document.getElementById('admEditCatModal')?.classList.remove('hidden');
+      };
+      const closeEditCatModal = () => document.getElementById('admEditCatModal')?.classList.add('hidden');
+      document.getElementById('admEditCatCloseBtn')?.addEventListener('click', closeEditCatModal);
+      document.getElementById('admEditCatCancelBtn')?.addEventListener('click', closeEditCatModal);
+      document.querySelectorAll('.adm-edit-cat-emoji').forEach(b => {
+        b.addEventListener('click', () => {
+          const inp = document.getElementById('admEditCatIcon');
+          if (inp) inp.value = b.textContent.trim();
+        });
+      });
+      document.getElementById('admEditCatResetBtn')?.addEventListener('click', () => {
+        const cid = document.getElementById('admEditCatId')?.value;
+        if (!cid) return;
+        const ov = (typeof window.rpLoadCategoryOverrides === 'function') ? window.rpLoadCategoryOverrides() : {};
+        delete ov[cid];
+        if (typeof window.rpSaveCategoryOverrides === 'function') window.rpSaveCategoryOverrides(ov);
+        let cts = []; try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
+        if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
+        closeEditCatModal();
+        window.rpRefreshCategoryDropdowns();
+        if (typeof populateRoutineAutoCategories === 'function') populateRoutineAutoCategories();
+        if (typeof window.renderHome === 'function') window.renderHome();
+        if (window.showToast) window.showToast('↺ श्रेणी डिफ़ॉल्ट पर रीसेट हो गई!');
+      });
+      document.getElementById('admEditCatSaveBtn')?.addEventListener('click', () => {
+        const cid = document.getElementById('admEditCatId')?.value;
+        const icon = (document.getElementById('admEditCatIcon')?.value || '📁').trim() || '📁';
+        const name = (document.getElementById('admEditCatName')?.value || '').trim();
+        const sub = (document.getElementById('admEditCatSub')?.value || '').trim();
+        if (!cid || !name) { alert('कृपया श्रेणी का नाम लिखें।'); return; }
+        const builtIds = ['sm', 'pyq', 'notes', 'ntpc'];
+        if (builtIds.includes(cid)) {
+          const ov = (typeof window.rpLoadCategoryOverrides === 'function') ? window.rpLoadCategoryOverrides() : {};
+          ov[cid] = { icon, name, sub };
+          if (typeof window.rpSaveCategoryOverrides === 'function') window.rpSaveCategoryOverrides(ov);
+        } else {
+          const cats = loadCustomCategories();
+          const target = cats.find(c => c && c.id === cid);
+          if (target) {
+            target.icon = icon;
+            target.name = name;
+            target.sub = sub;
+            try { localStorage.setItem('rp_custom_categories_v1', JSON.stringify(cats)); } catch (e) {}
+          }
+        }
+        let cts = []; try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
+        if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
+        closeEditCatModal();
+        window.rpRefreshCategoryDropdowns();
+        if (typeof populateRoutineAutoCategories === 'function') populateRoutineAutoCategories();
+        if (typeof window.renderHome === 'function') window.renderHome();
+        if (window.showToast) window.showToast(`✅ श्रेणी "${icon} ${name}" अपडेट हो गई!`);
+      });
+
+      window.openMoveFolderModal = function(srcCat, srcSubj) {
+        const testsInFolder = (typeof TESTS_DATA !== 'undefined' ? TESTS_DATA : []).filter(t => t && t.category === srcCat && t.subject === srcSubj);
+        document.getElementById('admMoveFolderSrcCat').value = srcCat;
+        document.getElementById('admMoveFolderSrcName').value = srcSubj;
+        const catName = (typeof getCategoryDisplayName === 'function') ? getCategoryDisplayName(srcCat) : srcCat;
+        const sumEl = document.getElementById('admMoveFolderSummary');
+        if (sumEl) sumEl.textContent = `स्रोत: ${catName} → 📂 ${subjHiMapGlobal[srcSubj] || srcSubj} (${testsInFolder.length} टेस्ट)`;
+        const targetCatSel = document.getElementById('admMoveFolderTargetCat');
+        if (targetCatSel) {
+          const opts = [...targetCatSel.options].map(o => o.value);
+          const other = opts.find(v => v !== srcCat);
+          if (other) targetCatSel.value = other;
+          const dl = document.getElementById('admMoveFolderTargetSubjList');
+          if (dl) {
+            dl.innerHTML = getFoldersForCategory(targetCatSel.value).map(f => `<option value="${escHtml(f)}"></option>`).join('');
+          }
+        }
+        document.getElementById('admMoveFolderTargetSubj').value = srcSubj;
+        document.getElementById('admMoveFolderModal')?.classList.remove('hidden');
+      };
+      const closeMoveFolderModal = () => document.getElementById('admMoveFolderModal')?.classList.add('hidden');
+      document.getElementById('admMoveFolderCloseBtn')?.addEventListener('click', closeMoveFolderModal);
+      document.getElementById('admMoveFolderCancelBtn')?.addEventListener('click', closeMoveFolderModal);
+      document.getElementById('admMoveFolderTargetCat')?.addEventListener('change', (e) => {
+        const dl = document.getElementById('admMoveFolderTargetSubjList');
+        if (dl) {
+          dl.innerHTML = getFoldersForCategory(e.target.value || 'sm').map(f => `<option value="${escHtml(f)}"></option>`).join('');
+        }
+      });
+      document.getElementById('admMoveFolderSaveBtn')?.addEventListener('click', () => {
+        const srcCat = document.getElementById('admMoveFolderSrcCat')?.value;
+        const srcSubj = document.getElementById('admMoveFolderSrcName')?.value;
+        const targetCat = document.getElementById('admMoveFolderTargetCat')?.value;
+        const targetSubj = (document.getElementById('admMoveFolderTargetSubj')?.value || '').trim() || srcSubj;
+        if (!srcCat || !srcSubj || !targetCat || !targetSubj) return;
+        if (srcCat === targetCat && srcSubj === targetSubj) {
+          alert('कृपया कोई अलग लक्ष्य श्रेणी या विषय चुनें।');
+          return;
+        }
+        const ov = loadTestOverrides();
+        let cts = []; try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
+        let movedCount = 0;
+        if (typeof TESTS_DATA !== 'undefined') {
+          TESTS_DATA.forEach(t => {
+            if (t && t.category === srcCat && t.subject === srcSubj) {
+              t.category = targetCat;
+              t.subject = targetSubj;
+              t.subjectHi = subjHiMapGlobal[targetSubj] || targetSubj;
+              ov[t.id] = Object.assign({}, ov[t.id] || {}, { category: targetCat, subject: targetSubj });
+              movedCount++;
+            }
+          });
+        }
+        cts.forEach(ct => {
+          if (ct && ct.category === srcCat && ct.subject === srcSubj) {
+            ct.category = targetCat;
+            ct.subject = targetSubj;
+            ct.subjectHi = subjHiMapGlobal[targetSubj] || targetSubj;
+          }
+        });
+        const subjs = loadCustomSubjects();
+        const nextSubjs = [];
+        let addedTarget = false;
+        subjs.forEach(s => {
+          if (s && typeof s === 'object' && s.cat === srcCat && s.name === srcSubj) {
+            if (!addedTarget) { nextSubjs.push({ cat: targetCat, name: targetSubj }); addedTarget = true; }
+          } else {
+            nextSubjs.push(s);
+          }
+        });
+        if (!addedTarget && !nextSubjs.some(s => s && typeof s === 'object' && s.cat === targetCat && s.name === targetSubj)) {
+          nextSubjs.push({ cat: targetCat, name: targetSubj });
+        }
+        const secMap = loadSectionTimers();
+        const oldSecKey = `${srcCat}::${srcSubj}`;
+        const newSecKey = `${targetCat}::${targetSubj}`;
+        if (secMap[oldSecKey]) {
+          secMap[newSecKey] = secMap[oldSecKey];
+          delete secMap[oldSecKey];
+          saveSectionTimers(secMap);
+        }
+        try {
+          localStorage.setItem('rp_custom_subjects_v1', JSON.stringify(nextSubjs));
+          localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts));
+        } catch (e) {}
+        saveTestOverrides(ov);
+        if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
+        closeMoveFolderModal();
+        window.rpRefreshCategoryDropdowns();
+        refreshSubjectDropdown();
+        renderAdminFoldersManager();
+        refreshManageSubjFilter();
+        renderAdminCustomTestsList();
+        if (typeof window.renderHome === 'function') window.renderHome();
+        if (window.showToast) window.showToast(`📦 "${srcSubj}" (${movedCount} टेस्ट) को नई श्रेणी में Move कर दिया गया!`);
+      });
 
       document.getElementById('admFolderMgrCat')?.addEventListener('change', renderAdminFoldersManager);
       document.getElementById('admManageCatFilter')?.addEventListener('change', () => { refreshManageSubjFilter(); renderAdminCustomTestsList(); });
@@ -12165,6 +12686,10 @@
         return { text: nextTxt, changed };
       }
       function getCategoryDisplayName(catId) {
+        if (typeof window.rpGetAllCategoriesOrdered === 'function') {
+          const found = window.rpGetAllCategoriesOrdered().find(c => c.id === catId);
+          if (found) return (found.icon || '📁') + ' ' + found.name;
+        }
         const built = { sm: '🧪 Science Magnet', pyq: '📚 PYQ', notes: '📖 Class Notes', ntpc: '🚆 NTPC PYQ' };
         if (built[catId]) return built[catId];
         try {
