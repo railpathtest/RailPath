@@ -5006,9 +5006,43 @@
         let testOv = {}; try { testOv = JSON.parse(localStorage.getItem('rp_test_overrides_v1') || '{}') || {}; } catch (e) {}
         let testOrd = []; try { testOrd = JSON.parse(localStorage.getItem('rp_test_order_v1') || '[]') || []; } catch (e) {}
         let subjOrd = {}; try { subjOrd = JSON.parse(localStorage.getItem('rp_subject_order_v1') || '{}') || {}; } catch (e) {}
-        const payload = { tests: Array.isArray(customTests) ? customTests : [], categories: cats, deletedCatIds: delCats, categoryOverrides: catOv, categoryOrder: catOrd, testOverrides: testOv, testOrder: testOrd, subjectOrder: subjOrd, updatedAt: Date.now() };
-        if (Array.isArray(deletedIds)) payload.deletedIds = deletedIds;
-        await setDoc(doc(db, "public_media", "railpath_custom_tests"), payload, { merge: true });
+        const rawTests = Array.isArray(customTests) ? customTests : [];
+        const cleanTests = JSON.parse(JSON.stringify(rawTests));
+        const nowTs = Date.now();
+        const baseMeta = { categories: cats, deletedCatIds: delCats, categoryOverrides: catOv, categoryOrder: catOrd, testOverrides: testOv, testOrder: testOrd, subjectOrder: subjOrd, updatedAt: nowTs };
+        if (Array.isArray(deletedIds)) baseMeta.deletedIds = deletedIds;
+        const cleanMeta = JSON.parse(JSON.stringify(baseMeta));
+        const fullPayload = Object.assign({ tests: cleanTests, testChunkCount: 0 }, cleanMeta);
+        const byteLen = (obj) => {
+          const s = JSON.stringify(obj);
+          return (typeof TextEncoder !== 'undefined') ? new TextEncoder().encode(s).length : s.length * 2;
+        };
+        if (byteLen(fullPayload) <= 700000) {
+          await setDoc(doc(db, "public_media", "railpath_custom_tests"), fullPayload, { merge: true });
+        } else {
+          const chunks = [];
+          let curChunk = [];
+          let curSize = 200;
+          for (const t of cleanTests) {
+            const tSize = byteLen(t) + 2;
+            if (curChunk.length > 0 && curSize + tSize > 420000) {
+              chunks.push(curChunk);
+              curChunk = [];
+              curSize = 200;
+            }
+            curChunk.push(t);
+            curSize += tSize;
+          }
+          if (curChunk.length > 0) chunks.push(curChunk);
+          for (let ci = 0; ci < chunks.length; ci++) {
+            await setDoc(doc(db, "public_media", `railpath_custom_tests_c_${ci}`), {
+              chunkIndex: ci,
+              tests: chunks[ci],
+              updatedAt: nowTs
+            });
+          }
+          await setDoc(doc(db, "public_media", "railpath_custom_tests"), Object.assign({ tests: [], testChunkCount: chunks.length }, cleanMeta), { merge: true });
+        }
         setSyncStatus("☁️ सिंक्ड");
         return { ok: true };
       } catch (e) {
@@ -5386,8 +5420,19 @@
               if (typeof window.rpRefreshCategoryDropdowns === 'function') window.rpRefreshCategoryDropdowns();
               if (window.renderHome && !document.getElementById('homeView')?.classList.contains('hidden')) window.renderHome();
             }
-            if (ctSnap.exists() && Array.isArray(ctSnap.data().tests)) {
-              const cloudTests = ctSnap.data().tests;
+            if (ctSnap.exists() && (Array.isArray(ctSnap.data().tests) || Number(ctSnap.data().testChunkCount || 0) > 0)) {
+              let cloudTests = Array.isArray(ctSnap.data().tests) ? ctSnap.data().tests.slice() : [];
+              const chunkCnt = Number(ctSnap.data().testChunkCount || 0);
+              if (chunkCnt > 0) {
+                const chunkDocs = await Promise.all(
+                  Array.from({ length: chunkCnt }, (_, ci) => getDoc(doc(db, "public_media", `railpath_custom_tests_c_${ci}`)).catch(() => null))
+                );
+                chunkDocs.forEach(cSnap => {
+                  if (cSnap && cSnap.exists() && Array.isArray(cSnap.data().tests)) {
+                    cloudTests = cloudTests.concat(cSnap.data().tests);
+                  }
+                });
+              }
               const delIds = new Set(Array.isArray(ctSnap.data().deletedIds) ? ctSnap.data().deletedIds : []);
               let localDel = [];
               try { localDel = JSON.parse(localStorage.getItem('rp_custom_tests_deleted_v1') || '[]'); } catch (e) {}
@@ -12445,7 +12490,8 @@
         if (window.rpSyncCustomTestsToCloud) ctSyncRes = await window.rpSyncCustomTestsToCloud(cts);
 
         const totalQs = createdTests.reduce((s, t) => s + t.questions.length, 0);
-        const ctSyncLbl = (ctSyncRes && ctSyncRes.offline) ? '📴 ऑफलाइन (लोकल सेव)' : (ctSyncRes && ctSyncRes.error ? '⚠️ सिंक त्रुटि' : '☁️ क्लाउड सिंक: हो गया');
+        const syncErrCode = ctSyncRes && ctSyncRes.error ? (ctSyncRes.error.code || ctSyncRes.error.message || '') : '';
+        const ctSyncLbl = (ctSyncRes && ctSyncRes.offline) ? '📴 ऑफलाइन (लोकल सेव)' : (ctSyncRes && ctSyncRes.error ? `⚠️ सिंक त्रुटि${syncErrCode ? ' (' + syncErrCode + ')' : ''}` : '☁️ क्लाउड सिंक: हो गया');
         if (stEl) {
           stEl.textContent = createdTests.length > 1
             ? `✅ ${createdTests.length} अलग-अलग टेस्ट (${totalQs} प्रश्न) जुड़ गए! • ${ctSyncLbl}`
