@@ -7147,28 +7147,36 @@
         <button type="button" data-admin-tab="backup" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer">💾 बैकअप / रीस्टोर</button>
       </div>
 
-      <!-- Tab 1: Upload HTML Section to Row 3 -->
+      <!-- Tab 1: Upload HTML Section / Native HTML Test -->
       <section id="adminTabHtml" class="space-y-3">
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
             <h3 class="font-bold text-slate-900 text-sm">🌐 HTML फ़ाइल अपलोड करें</h3>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white">NEW</span>
+            <select id="admHtmlModeSelect" class="px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-800 text-[11px] font-bold cursor-pointer">
+              <option value="native_test">🚀 नेटिव टेस्ट की तरह जोड़ें (Test UI, परिणाम, समीक्षा व Cloud Sync)</option>
+              <option value="iframe_page">🌐 केवल HTML पेज व्यूअर (Iframe)</option>
+            </select>
           </div>
-          <p class="text-xs text-slate-500">कोई भी standalone HTML फ़ाइल अपलोड करें और चुनें कि उसे कहाँ दिखाना है (New / Science Magnet Test / PYQ / Class Notes)।</p>
+          <p class="text-xs text-slate-500">HTML टेस्ट फ़ाइल अपलोड करने पर उसके प्रश्न अपने-आप निकलकर बाकी सभी टेस्ट की तरह (Test Interface, परिणाम देखें, समीक्षा पेज और Cloud Sync के साथ) जुड़ जाएँगे।</p>
           <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-            <input id="admHtmlTitle" type="text" placeholder="सेक्शन का नाम (डिफ़ॉल्ट: NEW)" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
-            <input id="admHtmlSub" type="text" placeholder="छोटा विवरण (जैसे: प्रैक्टिस / नोट्स)" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
-            <input id="admHtmlIcon" type="text" maxlength="4" value="🌐" placeholder="आइकन (🌐)" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
+            <input id="admHtmlTitle" type="text" placeholder="टेस्ट / सेक्शन का नाम" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
+            <input id="admHtmlSubj" type="text" placeholder="फ़ोल्डर / विषय (जैसे: Physics, Mixed)" value="Mixed" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
+            <input id="admHtmlMins" type="number" min="1" value="15" placeholder="समय (मिनट)" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
             <select id="admHtmlTargetSelect" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium text-slate-800 cursor-pointer">
-              <option value="new">🆕 Home Row 3 (New Section)</option>
               <option value="sm">🧪 Science Magnet Test</option>
               <option value="pyq">📚 PYQ (2025–26)</option>
               <option value="notes">📖 Class Notes Test</option>
+              <option value="ntpc">🚆 NTPC PYQ</option>
+              <option value="new">🆕 Home Row 3 (केवल Iframe पेज)</option>
             </select>
+          </div>
+          <div id="admHtmlIframeMetaRow" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input id="admHtmlSub" type="text" placeholder="छोटा विवरण (जैसे: प्रैक्टिस / नोट्स)" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
+            <input id="admHtmlIcon" type="text" maxlength="4" value="🌐" placeholder="आइकन (🌐)" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
           </div>
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
             <input id="admHtmlFileInput" type="file" accept=".html,.htm,text/html" class="flex-1 text-xs sm:text-sm text-slate-700 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer" />
-            <button id="admHtmlUploadBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold cursor-pointer shrink-0">➕ HTML सेक्शन जोड़ें</button>
+            <button id="admHtmlUploadBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold cursor-pointer shrink-0">🚀 HTML टेस्ट अपलोड व पब्लिश करें</button>
           </div>
           <p id="admHtmlStatus" class="hidden text-xs font-semibold"></p>
         </div>
@@ -7393,14 +7401,6 @@
           </div>
         </div>
 
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <h4 class="font-bold text-slate-800 text-xs sm:text-sm">📁 कस्टम टेस्ट सीरीज़ / श्रेणियाँ (Delete Option)</h4>
-            <span class="text-[11px] text-slate-500">होम पेज पर दिखने वाली कस्टम सीरीज़ यहाँ से हटाएँ</span>
-          </div>
-          <div id="admCustomCatsList" class="divide-y divide-slate-100 text-xs"></div>
-        </div>
-
         <!-- Folder Rename/Delete + Section Timer & Negative Marking -->
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
           <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -7422,47 +7422,6 @@
           <div id="admFoldersList" class="divide-y divide-slate-100 text-xs max-h-64 overflow-y-auto"></div>
         </div>
 
-        <!-- All Tests Manager: Edit, Move, Reorder, Bulk Time -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <h4 class="font-bold text-slate-800 text-xs sm:text-sm">📝 सभी टेस्ट मैनेज करें (Edit / Move / क्रम बदलें / Bulk Time)</h4>
-            <span id="admAllTestsCount" class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">0 टेस्ट</span>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <select id="admManageCatFilter" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium"></select>
-            <select id="admManageSubjFilter" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium"></select>
-            <input id="admManageSearch" type="search" placeholder="टेस्ट खोजें..." class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
-          </div>
-          <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-2.5 flex flex-wrap items-center gap-2 text-xs">
-            <span class="font-bold text-slate-700">⚡ क्विक बल्क एक्शन:</span>
-            <input id="admBulkTimeInput" type="number" min="1" placeholder="मिनट" class="w-20 px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs" />
-            <button type="button" id="admBulkApplyTimeBtn" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">⏱️ फ़िल्टर किए सभी टेस्ट पर समय लागू करें</button>
-            <select id="admBulkMoveCat" class="px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs"></select>
-            <select id="admBulkMoveSubj" class="px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs"></select>
-            <button type="button" id="admBulkMoveBtn" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">📦 सभी को Move करें</button>
-          </div>
-          <div id="admCustomTestsList" class="divide-y divide-slate-100 text-xs max-h-[420px] overflow-y-auto"></div>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
-          <div>
-            <h3 class="font-bold text-slate-900 text-sm">🔍 प्रश्न खोजें व डायरेक्ट एडिट करें</h3>
-            <p class="text-[11px] text-slate-500">किसी भी टेस्ट या NTPC शिफ्ट का प्रश्न खोजकर तुरंत सुधारें।</p>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <input id="admQSearchInput" type="search" placeholder="प्रश्न का शब्द लिखें (कम से कम 2 अक्षर)..." class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
-            <select id="admQSearchCat" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm">
-              <option value="all">सभी श्रेणियाँ</option>
-              <option value="sm">Science Magnet</option>
-              <option value="pyq">PYQ 2025–26</option>
-              <option value="notes">Class Notes</option>
-              <option value="ntpc">NTPC PYQ</option>
-            </select>
-          </div>
-          <div id="admQSearchResults" class="divide-y divide-slate-100 text-xs max-h-96 overflow-y-auto">
-            <div class="py-4 text-center text-slate-400">खोजने के लिए ऊपर कोई शब्द लिखें।</div>
-          </div>
-        </div>
       </section>
 
       <!-- Tab: Study Material & Video Links -->
@@ -9750,28 +9709,219 @@
         `).join('');
       }
 
+      const admHtmlModeSelect = document.getElementById('admHtmlModeSelect');
+      const admHtmlIframeMetaRow = document.getElementById('admHtmlIframeMetaRow');
+      admHtmlModeSelect?.addEventListener('change', () => {
+        const isIframe = admHtmlModeSelect.value === 'iframe_page';
+        admHtmlIframeMetaRow?.classList.toggle('hidden', !isIframe);
+        const btn = document.getElementById('admHtmlUploadBtn');
+        if (btn) btn.textContent = isIframe ? '➕ HTML सेक्शन जोड़ें' : '🚀 HTML टेस्ट अपलोड व पब्लिश करें';
+      });
+
+      window.rpExtractTestsFromHtml = function(htmlText, defaults) {
+        const raw = String(htmlText || '');
+        const defTitle = (defaults?.title || '').trim();
+        const defSubj = (defaults?.subject || '').trim() || 'Mixed';
+        const defMins = Math.max(1, parseInt(defaults?.mins || '15', 10) || 15);
+        const defCat = (defaults?.category || '').trim() || 'sm';
+        const letters = ['A', 'B', 'C', 'D'];
+        const normAns = (v) => {
+          if (typeof v === 'number') return Math.max(0, Math.min(3, v));
+          const s = String(v ?? 'A').trim().toUpperCase();
+          const li = letters.indexOf(s);
+          if (li >= 0) return li;
+          const m = s.match(/([A-D])/);
+          if (m) return letters.indexOf(m[1]);
+          const n = parseInt(s, 10);
+          return !isNaN(n) ? (n >= 1 && n <= 4 ? n - 1 : Math.max(0, Math.min(3, n))) : 0;
+        };
+        const mapQ = (item) => {
+          if (!item || typeof item !== 'object') return null;
+          let opts = Array.isArray(item.o) ? item.o : (Array.isArray(item.options) ? item.options : null);
+          if (!opts && item.opts && typeof item.opts === 'object') {
+            opts = [item.opts.A ?? item.opts.a ?? '', item.opts.B ?? item.opts.b ?? '', item.opts.C ?? item.opts.c ?? '', item.opts.D ?? item.opts.d ?? ''];
+          }
+          if (!opts) {
+            opts = [item.optA || item.optionA || '', item.optB || item.optionB || '', item.optC || item.optionC || '', item.optD || item.optionD || ''];
+          }
+          const qTxt = String(item.q || item.question || '').trim();
+          if (!qTxt) return null;
+          return {
+            q: qTxt,
+            o: [String(opts[0] || ''), String(opts[1] || ''), String(opts[2] || ''), String(opts[3] || '')],
+            a: normAns(item.a ?? item.ans ?? item.answer ?? 'A'),
+            s: String(item.s || item.solution || item.exp || item.explanation || '').trim(),
+            si: Array.isArray(item.si) ? item.si : []
+          };
+        };
+
+        // 1. Try extracting embedded JSON/JS arrays (TESTS_DATA, NTPC_SHIFTS_DATA, QUESTIONS, or <script type="application/json">)
+        const scriptMatches = [...raw.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)];
+        for (const sm of scriptMatches) {
+          const body = (sm[1] || '').trim();
+          if (!body) continue;
+          // Direct JSON script
+          if (body.startsWith('[') || body.startsWith('{')) {
+            try {
+              const res = typeof window.rpParseBulkTests === 'function' ? window.rpParseBulkTests(body, { titleHi: defTitle, subject: defSubj, mins: defMins, category: defCat }) : [];
+              if (res && res.length) return res;
+            } catch (e) {}
+          }
+          // JS variable assignment with JSON array (e.g. const TESTS_DATA = [...]; or const questions = [...];)
+          const assignRegex = /(?:var|let|const|window\.)\s*([A-Za-z0-9_$.]+)\s*=\s*(\[[\s\S]*?\]);/g;
+          let am;
+          while ((am = assignRegex.exec(body)) !== null) {
+            const arrStr = am[2];
+            if (!arrStr || arrStr.length < 20) continue;
+            if (!/"(?:q|question)"\s*:/.test(arrStr)) continue;
+            try {
+              const parsed = JSON.parse(arrStr);
+              if (Array.isArray(parsed) && parsed.length) {
+                if (Array.isArray(parsed[0]?.questions)) {
+                  const testsOut = parsed.map((t, idx) => {
+                    const qs = (t.questions || []).map(mapQ).filter(Boolean);
+                    const tHi = String(t.titleHi || t.title || t.name || (t.shift_id ? `Shift ${t.shift_id} — ${t.date || ''}` : '') || defTitle || `HTML Test ${idx + 1}`).trim();
+                    return {
+                      titleHi: tHi,
+                      titleEn: String(t.titleEn || tHi).trim(),
+                      subject: String(t.subject || defSubj).trim(),
+                      mins: Math.max(1, parseInt(t.mins || (t.timeSec ? Math.round(t.timeSec / 60) : defMins), 10) || defMins),
+                      category: defCat,
+                      questions: qs
+                    };
+                  }).filter(t => t.questions.length > 0);
+                  if (testsOut.length) return testsOut;
+                } else {
+                  const qs = parsed.map(mapQ).filter(Boolean);
+                  if (qs.length) {
+                    return [{ titleHi: defTitle || 'HTML Test', titleEn: defTitle || 'HTML Test', subject: defSubj, mins: defMins, category: defCat, questions: qs }];
+                  }
+                }
+              }
+            } catch (e) {}
+          }
+        }
+
+        // 2. Parse rendered HTML DOM / text questions (Q1. ... (A) ... (B) ... (C) ... (D) ... Ans: ... Solution: ...)
+        try {
+          const doc = new DOMParser().parseFromString(raw, 'text/html');
+          doc.querySelectorAll('script, style, noscript').forEach(el => el.remove());
+          const htmlTitle = (doc.querySelector('title')?.textContent || doc.querySelector('h1')?.textContent || '').trim();
+          const textLines = (doc.body ? doc.body.innerText || doc.body.textContent || '' : '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+          const qs = [];
+          let cur = null;
+          const flushCur = () => {
+            if (cur && cur.q && cur.o.some(x => x)) {
+              qs.push({ q: cur.q, o: cur.o, a: cur.a, s: cur.s.trim(), si: [] });
+            }
+            cur = null;
+          };
+          for (const line of textLines) {
+            const qMatch = line.match(/^(?:Q\.?\s*\d+|प्रश्न\s*\d+|\d{1,3})\s*[).:\-]\s*(.+)$/i);
+            const optMatch = line.match(/^\(?([A-D])\)?[).:\-]\s*(.+)$/i);
+            const ansMatch = line.match(/^(?:Ans(?:wer)?|Correct(?:\s*Option)?|उत्तर|सही\s*उत्तर)\s*[:\-]\s*\(?([A-D1-4])\)?/i);
+            const solMatch = line.match(/^(?:Sol(?:ution)?|Exp(?:lanation)?|व्याख्या|हल)\s*[:\-]\s*(.+)$/i);
+            if (qMatch && !optMatch) {
+              flushCur();
+              cur = { q: qMatch[1].trim(), o: ['', '', '', ''], a: 0, s: '' };
+            } else if (cur && optMatch) {
+              const oi = letters.indexOf(optMatch[1].toUpperCase());
+              if (oi >= 0) cur.o[oi] = optMatch[2].trim();
+            } else if (cur && ansMatch) {
+              cur.a = normAns(ansMatch[1]);
+            } else if (cur && solMatch) {
+              cur.s += (cur.s ? '\n' : '') + solMatch[1].trim();
+            } else if (cur && cur.s) {
+              cur.s += '\n' + line;
+            }
+          }
+          flushCur();
+          if (qs.length) {
+            const finalTitle = defTitle || htmlTitle || 'HTML Test';
+            return [{ titleHi: finalTitle, titleEn: finalTitle, subject: defSubj, mins: defMins, category: defCat, questions: qs }];
+          }
+        } catch (e) {}
+
+        return [];
+      };
+
       document.getElementById('admHtmlUploadBtn')?.addEventListener('click', async () => {
         if (!isAdminUnlocked) { openPinModal('unlock'); return; }
         const file = admHtmlFile?.files?.[0];
         if (!file) { showHtmlStatus('कृपया पहले एक .html फ़ाइल चुनें।', true); return; }
         try {
           const content = await file.text();
-          const targetCategory = admHtmlTargetSelect?.value || 'new';
+          const mode = document.getElementById('admHtmlModeSelect')?.value || 'native_test';
+          const targetCategory = admHtmlTargetSelect?.value || 'sm';
+          const rawTitle = (admHtmlTitle?.value || '').trim();
+          const baseFileTitle = file.name.replace(/\.(html?|HTML?)$/, '');
+
+          if (mode === 'native_test' && targetCategory !== 'new') {
+            const subj = (document.getElementById('admHtmlSubj')?.value || '').trim() || 'Mixed';
+            const mins = Math.max(1, parseInt(document.getElementById('admHtmlMins')?.value || '15', 10) || 15);
+            const extracted = window.rpExtractTestsFromHtml(content, {
+              title: rawTitle || baseFileTitle,
+              subject: subj,
+              mins,
+              category: targetCategory
+            });
+            if (extracted.length > 0) {
+              const subjHiMap = {
+                Physics: 'भौतिक विज्ञान',
+                Chemistry: 'रसायन विज्ञान',
+                Biology: 'जीव विज्ञान',
+                Maths: 'गणित',
+                Reasoning: 'रीज़निंग',
+                'GK & GS': 'सामान्य ज्ञान',
+                'Current Affairs': 'करेंट अफेयर्स',
+                Mixed: 'फुल टेस्ट'
+              };
+              let cts = [];
+              try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
+              const baseTs = Date.now();
+              const created = extracted.map((g, idx) => ({
+                id: `custom-${baseTs}-${idx}`,
+                num: extracted.length > 1 ? String(idx + 1) : 'New',
+                category: targetCategory,
+                subject: g.subject || subj,
+                subjectHi: subjHiMap[g.subject || subj] || (g.subject || subj),
+                titleHi: g.titleHi || rawTitle || baseFileTitle,
+                titleEn: g.titleEn || g.titleHi || rawTitle || baseFileTitle,
+                timeSec: (g.mins || mins) * 60,
+                questions: g.questions
+              }));
+              created.forEach(ct => {
+                cts.push(ct);
+                if (typeof TESTS_DATA !== 'undefined') TESTS_DATA.push(ct);
+              });
+              try { localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (e) {}
+              if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
+              if (typeof window.rpRefreshCategoryDropdowns === 'function') window.rpRefreshCategoryDropdowns();
+              if (typeof window.renderHome === 'function') window.renderHome();
+              admHtmlTitle.value = ''; admHtmlFile.value = '';
+              const totalQ = created.reduce((s, t) => s + t.questions.length, 0);
+              showHtmlStatus(`✅ HTML से ${created.length} नेटिव टेस्ट (${totalQ} प्रश्न) जुड़ गए व Cloud Sync हो गए!`, false);
+              return;
+            }
+          }
+
           const rec = {
             id: 'html-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-            title: (admHtmlTitle?.value || '').trim() || 'NEW',
+            title: rawTitle || baseFileTitle || 'NEW',
             subtitle: (admHtmlSub?.value || '').trim() || (file.name + ' खोलें'),
             icon: (admHtmlIcon?.value || '').trim() || '🌐',
-            targetCategory,
+            targetCategory: mode === 'native_test' && targetCategory === 'new' ? 'new' : targetCategory,
             fileName: file.name,
             size: file.size,
             htmlContent: content,
             createdAt: Date.now()
           };
           await saveHtmlSection(rec);
-          admHtmlTitle.value = ''; admHtmlSub.value = ''; admHtmlFile.value = '';
+          admHtmlTitle.value = ''; if (admHtmlSub) admHtmlSub.value = ''; admHtmlFile.value = '';
           await loadAndRenderHtmlSections();
-          showHtmlStatus('✅ HTML सेक्शन सफलतापूर्वक जुड़ गया!', false);
+          showHtmlStatus(mode === 'native_test'
+            ? 'ℹ️ HTML में टेस्ट प्रश्न नहीं मिले, इसलिए इसे HTML पेज सेक्शन के रूप में जोड़ा गया।'
+            : '✅ HTML सेक्शन सफलतापूर्वक जुड़ गया!', false);
         } catch (err) {
           showHtmlStatus('अपलोड में त्रुटि: ' + (err?.message || 'Error'), true);
         }
@@ -11082,6 +11232,14 @@
             + customCats.map(c => `<option value="${escHtml(c.id)}">${escHtml(c.icon || '📁')} ${escHtml(c.name)}</option>`).join('');
           if (prev && [...el.options].some(o => o.value === prev)) el.value = prev;
         });
+        const htmlTargetEl = document.getElementById('admHtmlTargetSelect');
+        if (htmlTargetEl) {
+          const prevH = htmlTargetEl.value;
+          htmlTargetEl.innerHTML = builtIn.map(b => `<option value="${b.id}">${b.label}</option>`).join('')
+            + customCats.map(c => `<option value="${escHtml(c.id)}">${escHtml(c.icon || '📁')} ${escHtml(c.name)}</option>`).join('')
+            + '<option value="new">🆕 Home Row 3 (केवल Iframe पेज)</option>';
+          if (prevH && [...htmlTargetEl.options].some(o => o.value === prevH)) htmlTargetEl.value = prevH;
+        }
         ['admFolderMgrCat', 'admBulkMoveCat', 'admEditTestCat'].forEach(selId => {
           const el = document.getElementById(selId);
           if (!el) return;
