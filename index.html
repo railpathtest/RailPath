@@ -757,10 +757,6 @@
             <span class="flex items-center gap-2.5"><span>🎲</span><span>Custom Mix Test</span></span>
             <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-500 text-white">NEW</span>
           </button>
-          <button type="button" id="sidebarOneLinerBtn" class="sidebar-link w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 font-medium text-sm cursor-pointer transition">
-            <span class="flex items-center gap-2.5"><span>📝</span><span>Chapter-wise One-Liner</span></span>
-            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500 text-white">NEW</span>
-          </button>
           <button type="button" id="sidebarPdfBtn" class="sidebar-link w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 font-medium text-sm cursor-pointer transition">
             <span class="flex items-center gap-2.5"><span>📄</span><span>PDF Library</span></span>
             <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-500 text-white">PDF</span>
@@ -781,6 +777,9 @@
           </button>
           <button type="button" id="resetProgressBtn" class="sidebar-link w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-rose-600 hover:bg-rose-50 font-medium text-sm cursor-pointer transition" title="प्रगति रीसेट करें">
             <span>↺</span><span>प्रगति रीसेट करें</span>
+          </button>
+          <button type="button" id="clearCacheDataBtn" class="sidebar-link w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-amber-700 hover:bg-amber-50 font-medium text-sm cursor-pointer transition" title="कैश डेटा डिलीट करें">
+            <span>🧹</span><span>कैश डेटा डिलीट करें</span>
           </button>
         </nav>
 
@@ -1492,6 +1491,22 @@
     </div>
   </div>
 
+  <!-- CLEAR CACHE DATA CONFIRMATION MODAL -->
+  <div id="clearCacheModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl">
+      <h3 class="text-lg font-bold text-slate-800 mb-2">🧹 कैश डेटा डिलीट करें?</h3>
+      <p class="text-sm text-slate-600 mb-3">यह ब्राउज़र कैश, अनुवाद कैश (Translation Cache) और अस्थायी डेटा को साफ़ कर देगा। आपकी टेस्ट प्रगति सुरक्षित रहेगी।</p>
+      <label class="flex items-start gap-2 text-xs text-slate-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5 mb-4 cursor-pointer">
+        <input id="clearCacheIncludeEdits" type="checkbox" class="mt-0.5 w-4 h-4 accent-amber-600 shrink-0" />
+        <span>लोकल एडमिन एडिट्स व ओवरराइड्स (Edits / Overrides) भी हटाएँ और डिफ़ॉल्ट डेटा रीलोड करें</span>
+      </label>
+      <div class="flex justify-end gap-2">
+        <button id="cancelClearCacheBtn" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">नहीं</button>
+        <button id="confirmClearCacheBtn" type="button" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold cursor-pointer">हाँ, डिलीट करें</button>
+      </div>
+    </div>
+  </div>
+
   <!-- RESULT & REVIEW VIEW -->
   <div id="resultView" class="hidden max-w-5xl mx-auto px-4 py-6 sm:py-8">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 mb-6">
@@ -1771,7 +1786,7 @@
       };
     };
     window.rpApplyQuestionEdits = function(editsMap) {
-      if (!editsMap || typeof editsMap !== 'object' || typeof TESTS_DATA === 'undefined' || Object.keys(editsMap).length === 0) return;
+      if (!editsMap || typeof editsMap !== 'object' || typeof TESTS_DATA === 'undefined') return;
       TESTS_DATA.forEach((t) => {
         if (!t._origQuestions) {
           t._origQuestions = (t.questions || []).map((q, idx) => Object.assign({}, q, { _origIdx: idx }));
@@ -1856,6 +1871,37 @@
           s.questions = baseList.filter(q => !q._rpDeleted);
         });
         if (typeof window.rebuildNtpcFlat === 'function') window.rebuildNtpcFlat();
+      }
+      // Also sync activeTest questions if a test/review is currently open
+      if (typeof state !== 'undefined' && state.activeTest && Array.isArray(state.activeTest.questions)) {
+        const at = state.activeTest;
+        const freshTest = TESTS_DATA.find(x => x.id === at.id);
+        if (freshTest && Array.isArray(freshTest.questions) && !at.isRandom) {
+          at.questions = freshTest.questions.map(q => Object.assign({}, q));
+        } else {
+          at.questions.forEach((aq, qi) => {
+            if (!aq) return;
+            if (aq._ntpcShiftId && aq._ntpcQno && editsMap[`ntpc-q::${aq._ntpcShiftId}::${aq._ntpcQno}`]) {
+              const ed = editsMap[`ntpc-q::${aq._ntpcShiftId}::${aq._ntpcQno}`];
+              if (ed && !ed.deleted) {
+                if (typeof ed.q === 'string') aq.q = ed.q;
+                if (Array.isArray(ed.o) && ed.o.length) aq.o = ed.o.slice();
+                if (typeof ed.a === 'number') aq.a = ed.a;
+                if (typeof ed.s === 'string') aq.s = ed.s;
+              }
+            } else {
+              const tid = aq._srcTestId || at.id;
+              const oIdx = (typeof aq._origIdx === 'number') ? aq._origIdx : qi;
+              const ed = editsMap[`${tid}::${oIdx}`];
+              if (ed && !ed.deleted) {
+                if (typeof ed.q === 'string') aq.q = ed.q;
+                if (Array.isArray(ed.o) && ed.o.length) aq.o = ed.o.slice();
+                if (typeof ed.a === 'number') aq.a = ed.a;
+                if (typeof ed.s === 'string') aq.s = ed.s;
+              }
+            }
+          });
+        }
       }
     };
     try {
@@ -2006,6 +2052,47 @@
         localStorage.setItem(RP_TRANS_CACHE_KEY, JSON.stringify(rpTransCache));
       } catch (e) {}
     }
+    window.rpClearTransCache = function() {
+      rpTransCache = {};
+      try { localStorage.removeItem(RP_TRANS_CACHE_KEY); } catch (e) {}
+    };
+    window.rpRefreshAllViews = function() {
+      try {
+        const savedEdits = JSON.parse(localStorage.getItem('rp_question_edits_v1') || '{}');
+        if (typeof window.rpApplyQuestionEdits === 'function') window.rpApplyQuestionEdits(savedEdits);
+      } catch (e) {}
+      try {
+        if (typeof window.rpApplyTestOverridesAndOrder === 'function') window.rpApplyTestOverridesAndOrder();
+      } catch (e) {}
+      const homeEl = document.getElementById('homeView');
+      const wasHomeHidden = homeEl ? homeEl.classList.contains('hidden') : false;
+      const testEl = document.getElementById('testView');
+      const wasTestHidden = testEl ? testEl.classList.contains('hidden') : true;
+      const resultEl = document.getElementById('resultView');
+      const wasResultHidden = resultEl ? resultEl.classList.contains('hidden') : true;
+      const reviewEl = document.getElementById('reviewPageView');
+      const wasReviewHidden = reviewEl ? reviewEl.classList.contains('hidden') : true;
+
+      if (typeof window.renderHome === 'function') {
+        window.renderHome();
+        if (wasHomeHidden && homeEl) homeEl.classList.add('hidden');
+        if (!wasTestHidden && testEl) testEl.classList.remove('hidden');
+        if (!wasResultHidden && resultEl) resultEl.classList.remove('hidden');
+        if (!wasReviewHidden && reviewEl) reviewEl.classList.remove('hidden');
+      }
+      try {
+        if (!wasTestHidden && typeof renderQuestion === 'function') {
+          renderQuestion();
+          if (typeof renderPalette === 'function') renderPalette();
+        }
+        if (!wasReviewHidden && typeof renderReviewList === 'function') {
+          renderReviewList();
+        }
+      } catch (e) {}
+      try {
+        if (typeof window.rpRefreshAdminLists === 'function') window.rpRefreshAdminLists();
+      } catch (e) {}
+    };
 
     function detectTextLang(str) {
       const plain = String(str || '').replace(/<[^>]+>/g, '');
@@ -2322,6 +2409,12 @@
         window.rpSaveCategoryOrder = function(ord) {
           try { localStorage.setItem('rp_category_order_v1', JSON.stringify(Array.isArray(ord) ? ord : [])); } catch (e) {}
         };
+        window.rpLoadSubjectOrder = function() {
+          try { return JSON.parse(localStorage.getItem('rp_subject_order_v1') || '{}') || {}; } catch (e) { return {}; }
+        };
+        window.rpSaveSubjectOrder = function(ordMap) {
+          try { localStorage.setItem('rp_subject_order_v1', JSON.stringify(ordMap && typeof ordMap === 'object' ? ordMap : {})); } catch (e) {}
+        };
         window.rpGetAllCategoriesOrdered = function() {
           const ov = window.rpLoadCategoryOverrides();
           const builtIn = window.rpGetBuiltInCategories().map(b => {
@@ -2529,16 +2622,25 @@
         'Current Affairs': 'करेंट अफेयर्स',
         Mixed: 'फुल टेस्ट'
       };
-      const subjOrder = [];
+      const rawSubjs = [];
       if (['sm', 'pyq', 'notes'].includes(state.categoryFilter)) {
-        defaultScienceOrder.forEach(s => subjOrder.push(s));
-      } else {
-        subjOrder.push('All');
+        defaultScienceOrder.forEach(s => rawSubjs.push(s));
       }
       catTests.forEach(t => {
-        if (t.subject && !subjOrder.includes(t.subject)) subjOrder.push(t.subject);
+        if (t.subject && !rawSubjs.includes(t.subject)) rawSubjs.push(t.subject);
       });
-      if (subjOrder.length > 1 && !subjOrder.includes('All')) subjOrder.unshift('All');
+      const savedSubjOrdMap = (typeof window.rpLoadSubjectOrder === 'function') ? window.rpLoadSubjectOrder() : {};
+      const savedSubjOrd = Array.isArray(savedSubjOrdMap[state.categoryFilter]) ? savedSubjOrdMap[state.categoryFilter] : [];
+      const subjOrder = [];
+      savedSubjOrd.forEach(s => {
+        if (rawSubjs.includes(s) && !subjOrder.includes(s)) subjOrder.push(s);
+      });
+      rawSubjs.forEach(s => {
+        if (!subjOrder.includes(s)) subjOrder.push(s);
+      });
+      if (subjOrder.length > 1 || !['sm', 'pyq', 'notes'].includes(state.categoryFilter)) {
+        subjOrder.unshift('All');
+      }
       if (state.subjectFilter !== 'All' && catTests.length > 0 && !catTests.some(t => t.subject === state.subjectFilter)) {
         state.subjectFilter = 'All';
       }
@@ -3908,6 +4010,59 @@
         renderHome();
       });
 
+      window.rpClearCacheData = async function(includeEdits) {
+        try {
+          if (typeof window.rpClearTransCache === 'function') window.rpClearTransCache();
+          const cacheKeys = [
+            'rp_trans_cache_v1',
+            'rp_client_cache_ver_v1',
+            'rp_seen_app_version_v1',
+            'rp_sw_build_ver',
+            'rp_html_backup_applied',
+            'rp_offline_dirty'
+          ];
+          cacheKeys.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+          if (includeEdits) {
+            [
+              'rp_question_edits_v1',
+              'rp_test_overrides_v1',
+              'rp_category_overrides_v1',
+              'rp_category_order_v1',
+              'rp_test_order_v1',
+              'rp_subject_order_v1'
+            ].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+          }
+          if ('caches' in window) {
+            const names = await caches.keys().catch(() => []);
+            await Promise.all(names.map(n => caches.delete(n).catch(() => {})));
+          }
+          if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+            const regs = await navigator.serviceWorker.getRegistrations().catch(() => []);
+            await Promise.all(regs.map(r => r.unregister().catch(() => {})));
+          }
+        } catch (e) {}
+        if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
+        if (window.showToast) window.showToast('✅ कैश डेटा सफलतापूर्वक डिलीट हो गया!');
+      };
+
+      document.getElementById('clearCacheDataBtn')?.addEventListener('click', () => {
+        document.getElementById('closeSidebarBtn')?.click();
+        const chk = document.getElementById('clearCacheIncludeEdits');
+        if (chk) chk.checked = false;
+        document.getElementById('clearCacheModal')?.classList.remove('hidden');
+      });
+      document.getElementById('cancelClearCacheBtn')?.addEventListener('click', () => {
+        document.getElementById('clearCacheModal')?.classList.add('hidden');
+      });
+      document.getElementById('clearCacheModal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'clearCacheModal') document.getElementById('clearCacheModal')?.classList.add('hidden');
+      });
+      document.getElementById('confirmClearCacheBtn')?.addEventListener('click', async () => {
+        const includeEdits = Boolean(document.getElementById('clearCacheIncludeEdits')?.checked);
+        document.getElementById('clearCacheModal')?.classList.add('hidden');
+        await window.rpClearCacheData(includeEdits);
+      });
+
       document.getElementById('prevBtn').addEventListener('click', () => {
         if (state.currentIdx > 0) {
           state.currentIdx--;
@@ -4850,7 +5005,8 @@
         let catOrd = []; try { catOrd = JSON.parse(localStorage.getItem('rp_category_order_v1') || '[]') || []; } catch (e) {}
         let testOv = {}; try { testOv = JSON.parse(localStorage.getItem('rp_test_overrides_v1') || '{}') || {}; } catch (e) {}
         let testOrd = []; try { testOrd = JSON.parse(localStorage.getItem('rp_test_order_v1') || '[]') || []; } catch (e) {}
-        const payload = { tests: Array.isArray(customTests) ? customTests : [], categories: cats, deletedCatIds: delCats, categoryOverrides: catOv, categoryOrder: catOrd, testOverrides: testOv, testOrder: testOrd, updatedAt: Date.now() };
+        let subjOrd = {}; try { subjOrd = JSON.parse(localStorage.getItem('rp_subject_order_v1') || '{}') || {}; } catch (e) {}
+        const payload = { tests: Array.isArray(customTests) ? customTests : [], categories: cats, deletedCatIds: delCats, categoryOverrides: catOv, categoryOrder: catOrd, testOverrides: testOv, testOrder: testOrd, subjectOrder: subjOrd, updatedAt: Date.now() };
         if (Array.isArray(deletedIds)) payload.deletedIds = deletedIds;
         await setDoc(doc(db, "public_media", "railpath_custom_tests"), payload, { merge: true });
         setSyncStatus("☁️ सिंक्ड");
@@ -5168,6 +5324,9 @@
               if (Array.isArray(ctSnap.data().testOrder) && ctSnap.data().testOrder.length) {
                 localStorage.setItem('rp_test_order_v1', JSON.stringify(ctSnap.data().testOrder));
               }
+              if (ctSnap.data().subjectOrder && typeof ctSnap.data().subjectOrder === 'object') {
+                localStorage.setItem('rp_subject_order_v1', JSON.stringify(ctSnap.data().subjectOrder));
+              }
               if (typeof window.rpApplyTestOverridesAndOrder === 'function') window.rpApplyTestOverridesAndOrder();
               if (typeof window.rpRefreshCategoryDropdowns === 'function') window.rpRefreshCategoryDropdowns();
               if (window.renderHome && !document.getElementById('homeView')?.classList.contains('hidden')) window.renderHome();
@@ -5203,7 +5362,7 @@
                   TESTS_DATA.push(mt);
                 });
                 if (window.rpApplyTestOverridesAndOrder) window.rpApplyTestOverridesAndOrder();
-                if (window.renderHome && !document.getElementById('homeView')?.classList.contains('hidden')) window.renderHome();
+                if (window.rpRefreshAllViews) window.rpRefreshAllViews();
               }
             }
           } catch (ctErr) {}
@@ -5244,9 +5403,17 @@
             if (qEdSnap.exists() && qEdSnap.data().edits) {
               const cloudEdits = qEdSnap.data().edits;
               const localEdits = JSON.parse(localStorage.getItem('rp_question_edits_v1') || '{}');
-              const mergedEdits = Object.assign({}, cloudEdits, localEdits);
+              const mergedEdits = Object.assign({}, cloudEdits);
+              Object.keys(localEdits).forEach(k => {
+                const le = localEdits[k];
+                const ce = cloudEdits[k];
+                if (!ce || ((le && le.updatedAt) || 0) >= ((ce && ce.updatedAt) || 0)) {
+                  mergedEdits[k] = le;
+                }
+              });
               localStorage.setItem('rp_question_edits_v1', JSON.stringify(mergedEdits));
               if (window.rpApplyQuestionEdits) window.rpApplyQuestionEdits(mergedEdits);
+              if (window.rpRefreshAllViews) window.rpRefreshAllViews();
             }
           } catch (qEdErr) {}
           for (const id of pubHtmlIds) {
@@ -7036,46 +7203,6 @@
     })();
   </script>
 
-  <!-- Chapter-wise One-Liner View -->
-  <div id="chapterOneLinerView" class="hidden min-h-screen bg-slate-50">
-    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3">
-      <div class="max-w-4xl mx-auto flex items-center justify-between gap-2 flex-wrap">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <button id="backFromChapterOneLinerBtn" type="button" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer shrink-0">
-            ← वापस
-          </button>
-          <div class="min-w-0">
-            <h2 class="font-bold text-slate-900 text-sm sm:text-base truncate">📝 Chapter-wise One-Liner</h2>
-            <p id="olChapterMeta" class="text-[11px] text-slate-500 truncate"></p>
-          </div>
-        </div>
-        <button id="copyChapterOneLinerBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs cursor-pointer shrink-0">
-          📋 कॉपी करें
-        </button>
-      </div>
-    </header>
-    <main class="max-w-4xl mx-auto px-4 py-4 space-y-3">
-      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-        <select id="olCatSelect" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
-          <option value="notes">📖 Class Notes Test</option>
-          <option value="sm">🧪 Science Magnet Test</option>
-          <option value="pyq">📚 PYQ 2025–26</option>
-          <option value="All">🌐 सभी कैटेगरी</option>
-        </select>
-        <select id="olSubjSelect" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
-          <option value="All">📚 सभी विषय (All)</option>
-          <option value="Physics">भौतिक विज्ञान (Physics)</option>
-          <option value="Chemistry">रसायन विज्ञान (Chemistry)</option>
-          <option value="Biology">जीव विज्ञान (Biology)</option>
-        </select>
-        <select id="olChapterSelect" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"></select>
-        <button id="olSearchBtn" type="button" class="w-full px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs cursor-pointer transition flex items-center justify-center gap-1.5"><span>🔍</span><span>Search</span></button>
-      </div>
-      <div id="olItemsList" class="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 shadow-xs overflow-hidden"></div>
-    </main>
-  </div>
-
-
   <!-- PDF Library View -->
   <div id="pdfLibraryView" class="hidden min-h-screen bg-slate-50">
     <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3">
@@ -7303,7 +7430,10 @@
         <button type="button" data-admin-tab="reports" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer">🚩 रिपोर्ट्स (<span id="adminReportCountBadge">0</span>)</button>
         <button type="button" data-admin-tab="feedback" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer">💬 हेल्प डेस्क (<span id="admFeedbackCountBadge">0</span>)</button>
         <button type="button" data-admin-tab="print" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer">🖨️ प्रिंट / PDF पेपर</button>
-        <button type="button" data-admin-tab="tests" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer">📝 टेस्ट व प्रश्न</button>
+        <button type="button" data-admin-tab="tests" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer">➕ नया टेस्ट बनाएँ</button>
+        <button type="button" data-admin-tab="categories" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer">🗂️ Exam Categories</button>
+        <button type="button" data-admin-tab="folders" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer">📂 विषय / फ़ोल्डर</button>
+        <button type="button" data-admin-tab="testlist" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer">📚 टेस्ट / टॉपिक लिस्ट</button>
         <button type="button" data-admin-tab="studylinks" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer">📚 स्टडी लिंक्स</button>
         <button type="button" data-admin-tab="stats" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer">📊 एनालिटिक्स</button>
         <button type="button" data-admin-tab="settings" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer">⚙️ ऐप व सुरक्षा</button>
@@ -7562,7 +7692,10 @@
           </div>
         </div>
 
-        <!-- Exam Categories Edit & Arrange Manager -->
+      </section>
+
+      <!-- Tab: Exam Categories Edit & Arrange Manager -->
+      <section id="adminTabCategories" class="hidden space-y-4">
         <div id="admCatManagerCard" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div>
@@ -7574,7 +7707,10 @@
           <div id="admAllCatsList" class="divide-y divide-slate-100 text-xs"></div>
         </div>
 
-        <!-- Folder Rename/Move/Delete + Section Timer & Negative Marking -->
+      </section>
+
+      <!-- Tab: Folder Rename/Move/Delete + Section Timer & Negative Marking -->
+      <section id="adminTabFolders" class="hidden space-y-4">
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <h4 class="font-bold text-slate-800 text-xs sm:text-sm">📂 विषय / फ़ोल्डर मैनेजमेंट, दूसरी श्रेणी में Move व सेक्शन सेटिंग</h4>
@@ -7595,7 +7731,10 @@
           <div id="admFoldersList" class="divide-y divide-slate-100 text-xs max-h-72 overflow-y-auto"></div>
         </div>
 
-        <!-- Individual Test / Topic List, Reorder & Bulk Move -->
+      </section>
+
+      <!-- Tab: Individual Test / Topic List, Reorder & Bulk Move -->
+      <section id="adminTabTestList" class="hidden space-y-4">
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div>
@@ -8166,7 +8305,6 @@
         $("homeView")?.classList.add("hidden");
         $("testView")?.classList.add("hidden");
         $("resultView")?.classList.add("hidden");
-        $("chapterOneLinerView")?.classList.add("hidden");
         $("pdfLibraryView")?.classList.add("hidden");
         $("adminPanelView")?.classList.add("hidden");
         $("syllabusTrackerView")?.classList.remove("hidden");
@@ -8460,11 +8598,6 @@
           rearm();
           return;
         }
-        if (isVisible('chapterOneLinerView')) {
-          if (window.closeChapterOneLiner) window.closeChapterOneLiner();
-          rearm();
-          return;
-        }
         if (isVisible('pdfLibraryView')) {
           if (window.closePdfLibrary) window.closePdfLibrary();
           rearm();
@@ -8702,227 +8835,6 @@
     })();
   </script>
 
-  <!-- Chapter-wise One-Liner Logic -->
-  <script>
-    (function() {
-      const view = document.getElementById('chapterOneLinerView');
-      const catSel = document.getElementById('olCatSelect');
-      const subjSel = document.getElementById('olSubjSelect');
-      const chSel = document.getElementById('olChapterSelect');
-      const searchBtn = document.getElementById('olSearchBtn');
-      const listEl = document.getElementById('olItemsList');
-      const metaEl = document.getElementById('olChapterMeta');
-      const copyBtn = document.getElementById('copyChapterOneLinerBtn');
-      const backBtn = document.getElementById('backFromChapterOneLinerBtn');
-
-      let currentPlainText = '';
-      let prevScroll = 0;
-
-      function stripHtml(str) {
-        if (!str) return '';
-        const div = document.createElement('div');
-        div.innerHTML = str;
-        return (div.textContent || div.innerText || '').replace(/\s+/g, ' ').trim();
-      }
-
-      function getChapterBase(t) {
-        const raw = (t.titleHi || t.titleEn || '').trim();
-        return raw.replace(/\s*[—-]\s*टेस्ट\s*\d+$/i, '').replace(/\s*\(Class Notes Set \d+\)$/i, '').trim();
-      }
-
-      function syncOlSubjectsForCat() {
-        if (!catSel || !subjSel) return;
-        const cat = catSel.value;
-        const prev = subjSel.value;
-        const sciOpts = [
-          ['Physics', 'भौतिक विज्ञान (Physics)'],
-          ['Chemistry', 'रसायन विज्ञान (Chemistry)'],
-          ['Biology', 'जीव विज्ञान (Biology)']
-        ];
-        const ntpcOpts = [
-          ['Maths', '📐 गणित (Maths)'],
-          ['Reasoning', '🧠 रीजनिंग (Reasoning)'],
-          ['GK & GS', '🌍 सामान्य ज्ञान (GK & GS)'],
-          ['Computer', '💻 कंप्यूटर (Computer)']
-        ];
-        let opts = [['All', '📚 सभी विषय (All)']];
-        if (cat === 'All') opts = opts.concat(sciOpts);
-        else opts = opts.concat(sciOpts);
-        subjSel.innerHTML = opts.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
-        subjSel.value = opts.some(([v]) => v === prev) ? prev : 'All';
-      }
-
-      function populateChapters() {
-        if (typeof TESTS_DATA === 'undefined' || !chSel) return;
-        if (catSel && catSel.dataset.lastCat !== catSel.value) {
-          catSel.dataset.lastCat = catSel.value;
-          syncOlSubjectsForCat();
-        }
-        const cat = catSel.value;
-        const subj = subjSel.value;
-        const groups = new Map();
-
-        TESTS_DATA.forEach(t => {
-          if (cat !== 'All' && t.category !== cat) return;
-          if (subj !== 'All' && t.subject !== subj) return;
-          const base = getChapterBase(t);
-          const key = `${t.subject}::${base}`;
-          if (!groups.has(key)) groups.set(key, { key, label: base, count: 0 });
-          groups.get(key).count += (t.questions || []).length;
-        });
-        function matchesNtpcOlSubj(q, sVal) {
-          if (sVal === 'All') return true;
-          if (q.sub === sVal) return true;
-          const chStr = String(q.chap || '');
-          if ((sVal === 'Physics' || sVal === 'Chemistry' || sVal === 'Biology') && chStr.includes(sVal)) return true;
-          return false;
-        }
-        if ((cat === 'All' || cat === 'ntpc') && typeof window.getNtpcFlat === 'function') {
-          window.getNtpcFlat().forEach(q => {
-            if (!matchesNtpcOlSubj(q, subj)) return;
-            const ch = (q.chap || q.sub || 'NTPC PYQ').trim();
-            const key = `ntpc::${q.sub}::${ch}`;
-            if (!groups.has(key)) groups.set(key, { key, label: `NTPC: ${ch}`, count: 0 });
-            groups.get(key).count += 1;
-          });
-        }
-
-        const arr = Array.from(groups.values());
-        const totalQ = arr.reduce((sum, g) => sum + g.count, 0);
-        if (arr.length === 0) {
-          chSel.innerHTML = '<option value="">कोई अध्याय नहीं</option>';
-        } else {
-          chSel.innerHTML = `<option value="All">📚 Select All Chapters (${totalQ})</option>` +
-            arr.map(g => `<option value="${g.key.replace(/"/g, '&quot;')}">${g.label} (${g.count})</option>`).join('');
-        }
-        if (listEl) {
-          listEl.innerHTML = '<div class="p-8 text-center text-sm text-slate-500">अध्याय चुनकर <strong>🔍 Search</strong> बटन दबाएँ।</div>';
-        }
-        if (metaEl) metaEl.textContent = 'अध्याय चुनें और Search दबाएँ';
-        currentPlainText = '';
-      }
-
-      function renderOneLiners() {
-        if (typeof TESTS_DATA === 'undefined' || !listEl) return;
-        const cat = catSel.value;
-        const subj = subjSel.value;
-        const chKey = chSel.value;
-        const questions = [];
-        TESTS_DATA.forEach(t => {
-          if (cat !== 'All' && t.category !== cat) return;
-          if (subj !== 'All' && t.subject !== subj) return;
-          const key = `${t.subject}::${getChapterBase(t)}`;
-          if (chKey && chKey !== 'All' && key !== chKey) return;
-          (t.questions || []).forEach(q => questions.push(q));
-        });
-        if ((cat === 'All' || cat === 'ntpc') && typeof window.getNtpcFlat === 'function' && typeof window.convertNtpcQuestion === 'function') {
-          window.getNtpcFlat().forEach(q => {
-            if (subj !== 'All' && q.sub !== subj && !((subj === 'Physics' || subj === 'Chemistry' || subj === 'Biology') && String(q.chap || '').includes(subj))) return;
-            const ch = (q.chap || q.sub || 'NTPC PYQ').trim();
-            const key = `ntpc::${q.sub}::${ch}`;
-            if (chKey && chKey !== 'All' && key !== chKey) return;
-            questions.push(window.convertNtpcQuestion(q));
-          });
-        }
-
-        const filtered = [];
-        const plainLines = [];
-        questions.forEach((q, idx) => {
-          const qTxt = stripHtml(q.q);
-          const ansIdx = (typeof q.a === 'number' && q.o && q.o[q.a] !== undefined) ? q.a : 0;
-          const aTxt = stripHtml((q.o && q.o[ansIdx]) ? q.o[ansIdx] : '');
-          const sHtml = (q.s || '').trim();
-          const sPlain = stripHtml(sHtml);
-          filtered.push({ num: idx + 1, qTxt, aTxt, sHtml });
-          plainLines.push(`${idx + 1}. ${qTxt} — उत्तर: ${aTxt}${sPlain ? '\n   व्याख्या: ' + sPlain : ''}`);
-        });
-
-        const chLabel = chSel.options[chSel.selectedIndex]?.textContent || '';
-        if (metaEl) metaEl.textContent = `${chLabel} • दिखाए गए: ${filtered.length} प्रश्न`;
-        currentPlainText = `${chLabel}\n` + plainLines.join('\n');
-
-        if (filtered.length === 0) {
-          listEl.innerHTML = '<div class="p-8 text-center text-sm text-slate-500">कोई प्रश्न नहीं मिला।</div>';
-          return;
-        }
-
-        listEl.innerHTML = filtered.map(item => `
-          <div class="px-4 py-3.5 text-sm leading-relaxed text-slate-800 transition">
-            <div>
-              <span class="font-bold text-indigo-600 mr-1.5">${item.num}.</span>
-              <span class="font-semibold text-slate-900">${item.qTxt}</span>
-            </div>
-            <div class="mt-2">
-              <span class="inline-block font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg text-xs sm:text-sm">✓ उत्तर: ${item.aTxt}</span>
-            </div>
-            ${item.sHtml ? `
-              <div class="mt-2.5 p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-xs sm:text-sm text-slate-800 leading-relaxed">
-                <div class="font-bold text-amber-800 mb-1">💡 व्याख्या (Solution):</div>
-                <div class="leading-relaxed">${item.sHtml}</div>
-              </div>
-            ` : ''}
-          </div>
-        `).join('');
-        if (typeof window.rpAutoTickDailyRoutine === 'function') window.rpAutoTickDailyRoutine('oneliner_opened', {});
-      }
-
-      window.openChapterOneLiner = function() {
-        prevScroll = window.scrollY || 0;
-        if (catSel) {
-          const testsSec = document.getElementById('testsSection');
-          const inCatView = testsSec && !testsSec.classList.contains('hidden');
-          const cf = (inCatView && typeof state !== 'undefined' && state.categoryFilter) ? state.categoryFilter : 'All';
-          if (Array.from(catSel.options).some(o => o.value === cf)) {
-            catSel.value = cf;
-          }
-        }
-        populateChapters();
-        renderOneLiners();
-        document.getElementById('homeView')?.classList.add('hidden');
-        document.getElementById('testView')?.classList.add('hidden');
-        document.getElementById('resultView')?.classList.add('hidden');
-        document.getElementById('pdfLibraryView')?.classList.add('hidden');
-        document.getElementById('adminPanelView')?.classList.add('hidden');
-        document.getElementById('syllabusTrackerView')?.classList.add('hidden');
-        view?.classList.remove('hidden');
-        window.scrollTo({ top: 0, behavior: 'auto' });
-        if (window.history && (!history.state || !history.state.rpGuard)) {
-          history.pushState({ rpGuard: true }, '');
-        }
-      };
-
-      window.closeChapterOneLiner = function() {
-        view?.classList.add('hidden');
-        document.getElementById('homeView')?.classList.remove('hidden');
-        requestAnimationFrame(() => {
-          setTimeout(() => window.scrollTo({ top: prevScroll, behavior: 'auto' }), 30);
-        });
-      };
-
-      catSel?.addEventListener('change', () => { populateChapters(); renderOneLiners(); });
-      subjSel?.addEventListener('change', () => { populateChapters(); renderOneLiners(); });
-      chSel?.addEventListener('change', renderOneLiners);
-      searchBtn?.addEventListener('click', renderOneLiners);
-      listEl?.addEventListener('click', (e) => {
-        const clamped = e.target.closest('#olItemsList > div')?.querySelector('.ol-clamp-3');
-        if (clamped) clamped.classList.toggle('expanded');
-      });
-      backBtn?.addEventListener('click', window.closeChapterOneLiner);
-
-      copyBtn?.addEventListener('click', () => {
-        if (!currentPlainText || !navigator.clipboard) return;
-        navigator.clipboard.writeText(currentPlainText).then(() => {
-          copyBtn.textContent = '✅ कॉपी हो गया!';
-          setTimeout(() => { copyBtn.textContent = '📋 कॉपी करें'; }, 1800);
-        });
-      });
-
-      document.getElementById('sidebarOneLinerBtn')?.addEventListener('click', () => {
-        document.getElementById('closeSidebarBtn')?.click();
-        window.openChapterOneLiner();
-      });
-    })();
-  </script>
   <!-- PDF Library & Unified Admin Panel Logic -->
   <script>
     (function() {
@@ -10424,9 +10336,26 @@
           const edits = JSON.parse(localStorage.getItem('rp_question_edits_v1') || '{}');
           edits[`${test.id}::${targetIdx}`] = { q: newQ, o: newOpts, a: newAns, s: newSol, updatedAt: Date.now(), isNew: Boolean(isNew) };
           localStorage.setItem('rp_question_edits_v1', JSON.stringify(edits));
+          try {
+            const cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || [];
+            const ct = cts.find(x => x && x.id === test.id);
+            if (ct && Array.isArray(ct.questions)) {
+              if (isNew) {
+                ct.questions.push({ q: newQ, o: newOpts, a: newAns, s: newSol, si: [], m: 'Admin Added' });
+              } else if (ct.questions[targetIdx]) {
+                ct.questions[targetIdx].q = newQ;
+                ct.questions[targetIdx].o = newOpts;
+                ct.questions[targetIdx].a = newAns;
+                ct.questions[targetIdx].s = newSol;
+              }
+              localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts));
+            }
+          } catch (e2) {}
+          if (window.rpClearTransCache) window.rpClearTransCache();
           if (window.rpApplyQuestionEdits) window.rpApplyQuestionEdits(edits);
           if (window.rpSyncQuestionEditsToCloud) window.rpSyncQuestionEditsToCloud(edits);
           if (test.isNtpcCanonical && typeof window.renderNtpcSection === 'function') window.renderNtpcSection();
+          if (window.rpRefreshAllViews) window.rpRefreshAllViews();
         } catch (err) {}
 
         // Mark report as resolved
@@ -10494,9 +10423,10 @@
             const delKey = `${found.test.id}::${found.origIdx}`;
             edits[delKey] = { deleted: true, updatedAt: Date.now() };
             localStorage.setItem('rp_question_edits_v1', JSON.stringify(edits));
+            if (window.rpClearTransCache) window.rpClearTransCache();
             if (window.rpSyncQuestionEditsToCloud) window.rpSyncQuestionEditsToCloud(edits);
             if (window.rpApplyQuestionEdits) window.rpApplyQuestionEdits(edits);
-            if (typeof window.renderHome === 'function' && !document.getElementById('homeView')?.classList.contains('hidden')) window.renderHome();
+            if (window.rpRefreshAllViews) window.rpRefreshAllViews();
           } catch (err) {}
           reports = reports.map(r => r.id === id ? Object.assign({}, r, { resolved: true }) : r);
           saveReports(reports);
@@ -10638,7 +10568,7 @@
           const payload = await buildFullBackupPayload();
           const clone = document.documentElement.cloneNode(true);
           ['homeView'].forEach(id => clone.querySelector('#' + id)?.classList.remove('hidden'));
-          ['adminPanelView', 'testView', 'chapterOneLinerView', 'pdfLibraryView', 'syllabusTrackerView', 'admEditTestModal', 'admEditCatModal', 'admMoveFolderModal'].forEach(id => {
+          ['adminPanelView', 'testView', 'pdfLibraryView', 'syllabusTrackerView', 'admEditTestModal', 'admEditCatModal', 'admMoveFolderModal'].forEach(id => {
             clone.querySelector('#' + id)?.classList.add('hidden');
           });
           clone.querySelector('#rp-html-backup-data')?.remove();
@@ -10735,6 +10665,9 @@
           document.getElementById('adminTabNotice').classList.toggle('hidden', tab !== 'notice');
           document.getElementById('adminTabReports').classList.toggle('hidden', tab !== 'reports');
           document.getElementById('adminTabTests')?.classList.toggle('hidden', tab !== 'tests');
+          document.getElementById('adminTabCategories')?.classList.toggle('hidden', tab !== 'categories');
+          document.getElementById('adminTabFolders')?.classList.toggle('hidden', tab !== 'folders');
+          document.getElementById('adminTabTestList')?.classList.toggle('hidden', tab !== 'testlist');
           document.getElementById('adminTabStudyLinks')?.classList.toggle('hidden', tab !== 'studylinks');
           document.getElementById('adminTabStats')?.classList.toggle('hidden', tab !== 'stats');
           document.getElementById('adminTabSettings')?.classList.toggle('hidden', tab !== 'settings');
@@ -10747,7 +10680,12 @@
           }
           if (tab === 'print') initPrintTab();
           if (tab === 'users') loadAndRenderLoginUsers();
-          if (tab === 'tests') { if (window.rpRefreshCategoryDropdowns) window.rpRefreshCategoryDropdowns(); if (typeof refreshSubjectDropdown === 'function') refreshSubjectDropdown(); renderAdminCustomTestsList(); }
+          if (tab === 'tests' || tab === 'categories' || tab === 'folders' || tab === 'testlist') {
+            if (window.rpRefreshCategoryDropdowns) window.rpRefreshCategoryDropdowns();
+            if (typeof refreshSubjectDropdown === 'function') refreshSubjectDropdown();
+            if (tab === 'folders' && typeof renderAdminFoldersManager === 'function') renderAdminFoldersManager();
+            if (tab === 'testlist' && typeof renderAdminCustomTestsList === 'function') renderAdminCustomTestsList();
+          }
           if (tab === 'studylinks') { renderAdminStudyLinks(); }
           document.getElementById('adminTabFeedback')?.classList.toggle('hidden', tab !== 'feedback');
           if (tab === 'feedback') { renderAdminFeedbackInbox(); }
@@ -11297,6 +11235,14 @@
           if (typeof s === 'string') addF(s);
           else if (s && typeof s === 'object' && s.cat === catId && s.name) addF(s.name);
         });
+        const ordMap = (typeof window.rpLoadSubjectOrder === 'function') ? window.rpLoadSubjectOrder() : {};
+        const savedOrd = Array.isArray(ordMap[catId]) ? ordMap[catId] : [];
+        if (savedOrd.length) {
+          const ordered = [];
+          savedOrd.forEach(name => { if (folders.includes(name) && !ordered.includes(name)) ordered.push(name); });
+          folders.forEach(name => { if (!ordered.includes(name)) ordered.push(name); });
+          return ordered;
+        }
         return folders;
       }
 
@@ -11311,7 +11257,7 @@
           listEl.innerHTML = '<div class="py-3 text-center text-slate-400">इस कैटेगरी में अभी कोई फ़ोल्डर नहीं है।</div>';
           return;
         }
-        listEl.innerHTML = folders.map(f => {
+        listEl.innerHTML = folders.map((f, idx) => {
           const cnt = (typeof TESTS_DATA !== 'undefined' ? TESTS_DATA : []).filter(t => t.category === activeCat && t.subject === f).length;
           const secKey = `${activeCat}::${f}`;
           const secCfg = secMap[secKey] || {};
@@ -11324,6 +11270,8 @@
                 <div class="text-[11px] text-slate-500">${cnt} टेस्ट${escHtml(timeBadge)}${escHtml(negBadge)}</div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+                <button type="button" data-folder-move="-1" data-folder-name="${escHtml(f)}" ${idx === 0 ? 'disabled' : ''} class="move-folder-order-btn px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 font-bold cursor-pointer" title="आगे/ऊपर ले जाएँ">⬆️</button>
+                <button type="button" data-folder-move="1" data-folder-name="${escHtml(f)}" ${idx === folders.length - 1 ? 'disabled' : ''} class="move-folder-order-btn px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 font-bold cursor-pointer" title="पीछे/नीचे ले जाएँ">⬇️</button>
                 <button type="button" data-move-folder="${escHtml(f)}" class="move-folder-btn px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold cursor-pointer" title="इस विषय / फ़ोल्डर को किसी दूसरी श्रेणी में ले जाएँ">📦 दूसरी श्रेणी में Move</button>
                 <button type="button" data-sec-apply="${escHtml(f)}" class="sec-apply-btn px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold cursor-pointer" title="ऊपर भरा समय व नेगेटिव मार्किंग इस फ़ोल्डर पर लागू करें">⏱️ सेटिंग लागू</button>
                 <button type="button" data-ren-folder="${escHtml(f)}" class="ren-folder-btn px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold cursor-pointer">✏️ नाम बदलें</button>
@@ -11332,6 +11280,28 @@
             </div>
           `;
         }).join('');
+
+        listEl.querySelectorAll('.move-folder-order-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            const fname = b.dataset.folderName;
+            const dir = parseInt(b.dataset.folderMove, 10);
+            const curFolders = getFoldersForCategory(activeCat);
+            const pos = curFolders.indexOf(fname);
+            const swapPos = pos + dir;
+            if (pos < 0 || swapPos < 0 || swapPos >= curFolders.length) return;
+            const tmp = curFolders[pos];
+            curFolders[pos] = curFolders[swapPos];
+            curFolders[swapPos] = tmp;
+            const ordMap = (typeof window.rpLoadSubjectOrder === 'function') ? window.rpLoadSubjectOrder() : {};
+            ordMap[activeCat] = curFolders;
+            if (typeof window.rpSaveSubjectOrder === 'function') window.rpSaveSubjectOrder(ordMap);
+            let cts = []; try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
+            if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
+            renderAdminFoldersManager();
+            if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
+            if (window.showToast) window.showToast('✅ विषय / फ़ोल्डर का क्रम अपडेट हो गया!');
+          });
+        });
 
         listEl.querySelectorAll('.sec-apply-btn').forEach(b => {
           b.addEventListener('click', () => {
@@ -11913,7 +11883,7 @@
         closeEditCatModal();
         window.rpRefreshCategoryDropdowns();
         if (typeof populateRoutineAutoCategories === 'function') populateRoutineAutoCategories();
-        if (typeof window.renderHome === 'function') window.renderHome();
+        if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
         if (window.showToast) window.showToast('↺ श्रेणी डिफ़ॉल्ट पर रीसेट हो गई!');
       });
       document.getElementById('admEditCatSaveBtn')?.addEventListener('click', () => {
@@ -11942,7 +11912,7 @@
         closeEditCatModal();
         window.rpRefreshCategoryDropdowns();
         if (typeof populateRoutineAutoCategories === 'function') populateRoutineAutoCategories();
-        if (typeof window.renderHome === 'function') window.renderHome();
+        if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
         if (window.showToast) window.showToast(`✅ श्रेणी "${icon} ${name}" अपडेट हो गई!`);
       });
 
@@ -12153,13 +12123,22 @@
           ct.negMode = negMode;
           try { localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (e) {}
         }
+        if (typeof state !== 'undefined' && state.activeTest && state.activeTest.id === id) {
+          state.activeTest.titleHi = titleHi;
+          state.activeTest.titleEn = titleEn;
+          state.activeTest.category = category;
+          state.activeTest.subject = subject;
+          state.activeTest.subjectHi = t.subjectHi;
+          state.activeTest.timeSec = t.timeSec;
+          state.activeTest.negMode = negMode;
+        }
         if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
         closeEditModal();
         refreshSubjectDropdown();
         renderAdminFoldersManager();
         refreshManageSubjFilter();
         renderAdminCustomTestsList();
-        if (typeof window.renderHome === 'function') window.renderHome();
+        if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
         if (window.showToast) window.showToast('✅ टेस्ट अपडेट व Move सेव हो गया!');
       });
 
@@ -13428,7 +13407,6 @@
         document.getElementById('homeView')?.classList.add('hidden');
         document.getElementById('testView')?.classList.add('hidden');
         document.getElementById('resultView')?.classList.add('hidden');
-        document.getElementById('chapterOneLinerView')?.classList.add('hidden');
         document.getElementById('syllabusTrackerView')?.classList.add('hidden');
         adminView?.classList.add('hidden');
         pdfView?.classList.remove('hidden');
@@ -13453,7 +13431,6 @@
         document.getElementById('homeView')?.classList.add('hidden');
         document.getElementById('testView')?.classList.add('hidden');
         document.getElementById('resultView')?.classList.add('hidden');
-        document.getElementById('chapterOneLinerView')?.classList.add('hidden');
         document.getElementById('syllabusTrackerView')?.classList.add('hidden');
         pdfView?.classList.add('hidden');
         adminView?.classList.remove('hidden');
