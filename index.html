@@ -5299,33 +5299,88 @@
           }
           try {
             const ctSnap = await getDoc(doc(db, "public_media", "railpath_custom_tests"));
-            if (ctSnap.exists() && Array.isArray(ctSnap.data().categories)) {
-              const cloudCats = ctSnap.data().categories;
-              const delCatSet = new Set(Array.isArray(ctSnap.data().deletedCatIds) ? ctSnap.data().deletedCatIds : []);
-              let localDelCats = [];
-              try { localDelCats = JSON.parse(localStorage.getItem('rp_custom_categories_deleted_v1') || '[]'); } catch (e) {}
-              localDelCats.forEach(id => delCatSet.add(id));
-              let mergedCats = [];
-              const seenCat = new Set();
-              cloudCats.forEach(c => { if (c && c.id && !delCatSet.has(c.id) && !seenCat.has(c.id)) { mergedCats.push(c); seenCat.add(c.id); } });
-              let localCats = [];
-              try { localCats = JSON.parse(localStorage.getItem('rp_custom_categories_v1') || '[]'); } catch (e) {}
-              localCats.forEach(c => { if (c && c.id && !delCatSet.has(c.id) && !seenCat.has(c.id)) { mergedCats.push(c); seenCat.add(c.id); } });
-              localStorage.setItem('rp_custom_categories_v1', JSON.stringify(mergedCats));
-              if (ctSnap.data().categoryOverrides && typeof ctSnap.data().categoryOverrides === 'object') {
-                localStorage.setItem('rp_category_overrides_v1', JSON.stringify(ctSnap.data().categoryOverrides));
+            if (ctSnap.exists()) {
+              const ctData = ctSnap.data() || {};
+              const cloudUpdatedAt = Number(ctData.updatedAt || 0);
+              let localMetaDirty = false;
+              if (Array.isArray(ctData.categories)) {
+                const cloudCats = ctData.categories;
+                const delCatSet = new Set(Array.isArray(ctData.deletedCatIds) ? ctData.deletedCatIds : []);
+                let localDelCats = [];
+                try { localDelCats = JSON.parse(localStorage.getItem('rp_custom_categories_deleted_v1') || '[]'); } catch (e) {}
+                localDelCats.forEach(id => delCatSet.add(id));
+                const catMap = new Map();
+                cloudCats.forEach(c => {
+                  if (c && c.id && !delCatSet.has(c.id)) catMap.set(c.id, c);
+                });
+                let localCats = [];
+                try { localCats = JSON.parse(localStorage.getItem('rp_custom_categories_v1') || '[]'); } catch (e) {}
+                localCats.forEach(lc => {
+                  if (!lc || !lc.id || delCatSet.has(lc.id)) return;
+                  const cc = catMap.get(lc.id);
+                  const lTs = Number(lc.updatedAt || 0);
+                  const cTs = Number((cc && cc.updatedAt) || cloudUpdatedAt || 0);
+                  if (!cc || lTs >= cTs) {
+                    catMap.set(lc.id, lc);
+                    if (cc && lTs > cTs) localMetaDirty = true;
+                  }
+                });
+                localStorage.setItem('rp_custom_categories_v1', JSON.stringify(Array.from(catMap.values())));
               }
-              if (Array.isArray(ctSnap.data().categoryOrder) && ctSnap.data().categoryOrder.length) {
-                localStorage.setItem('rp_category_order_v1', JSON.stringify(ctSnap.data().categoryOrder));
+              if (ctData.categoryOverrides && typeof ctData.categoryOverrides === 'object') {
+                const cloudCatOv = ctData.categoryOverrides;
+                let localCatOv = {};
+                try { localCatOv = JSON.parse(localStorage.getItem('rp_category_overrides_v1') || '{}') || {}; } catch (e) {}
+                const localResetTs = Number(localStorage.getItem('rp_cat_overrides_reset_ts_v1') || 0);
+                const mergedCatOv = Object.assign({}, cloudCatOv);
+                Object.keys(localCatOv).forEach(k => {
+                  const le = localCatOv[k];
+                  const ce = cloudCatOv[k];
+                  const lTs = Number((le && le.updatedAt) || 0);
+                  const cTs = Number((ce && ce.updatedAt) || cloudUpdatedAt || 0);
+                  if (!ce || lTs >= cTs) {
+                    mergedCatOv[k] = le;
+                    if (lTs > cTs) localMetaDirty = true;
+                  }
+                });
+                Object.keys(mergedCatOv).forEach(k => {
+                  const ce = cloudCatOv[k];
+                  const cTs = Number((ce && ce.updatedAt) || cloudUpdatedAt || 0);
+                  if (!localCatOv[k] && localResetTs > cTs) {
+                    delete mergedCatOv[k];
+                    localMetaDirty = true;
+                  }
+                });
+                localStorage.setItem('rp_category_overrides_v1', JSON.stringify(mergedCatOv));
               }
-              if (ctSnap.data().testOverrides && typeof ctSnap.data().testOverrides === 'object') {
-                localStorage.setItem('rp_test_overrides_v1', JSON.stringify(ctSnap.data().testOverrides));
+              if (Array.isArray(ctData.categoryOrder) && ctData.categoryOrder.length) {
+                let localOrd = [];
+                try { localOrd = JSON.parse(localStorage.getItem('rp_category_order_v1') || '[]') || []; } catch (e) {}
+                const localOrdTs = Number(localStorage.getItem('rp_cat_order_ts_v1') || 0);
+                if (!localOrd.length || cloudUpdatedAt > localOrdTs) {
+                  localStorage.setItem('rp_category_order_v1', JSON.stringify(ctData.categoryOrder));
+                }
               }
-              if (Array.isArray(ctSnap.data().testOrder) && ctSnap.data().testOrder.length) {
-                localStorage.setItem('rp_test_order_v1', JSON.stringify(ctSnap.data().testOrder));
+              if (ctData.testOverrides && typeof ctData.testOverrides === 'object') {
+                let localTestOv = {};
+                try { localTestOv = JSON.parse(localStorage.getItem('rp_test_overrides_v1') || '{}') || {}; } catch (e) {}
+                const mergedTestOv = Object.assign({}, ctData.testOverrides, localTestOv);
+                localStorage.setItem('rp_test_overrides_v1', JSON.stringify(mergedTestOv));
               }
-              if (ctSnap.data().subjectOrder && typeof ctSnap.data().subjectOrder === 'object') {
-                localStorage.setItem('rp_subject_order_v1', JSON.stringify(ctSnap.data().subjectOrder));
+              if (Array.isArray(ctData.testOrder) && ctData.testOrder.length) {
+                let localTOrd = [];
+                try { localTOrd = JSON.parse(localStorage.getItem('rp_test_order_v1') || '[]') || []; } catch (e) {}
+                if (!localTOrd.length) localStorage.setItem('rp_test_order_v1', JSON.stringify(ctData.testOrder));
+              }
+              if (ctData.subjectOrder && typeof ctData.subjectOrder === 'object') {
+                let localSOrd = {};
+                try { localSOrd = JSON.parse(localStorage.getItem('rp_subject_order_v1') || '{}') || {}; } catch (e) {}
+                localStorage.setItem('rp_subject_order_v1', JSON.stringify(Object.assign({}, ctData.subjectOrder, localSOrd)));
+              }
+              if (localMetaDirty && window.rpSyncCustomTestsToCloud) {
+                let curCts = [];
+                try { curCts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
+                window.rpSyncCustomTestsToCloud(curCts);
               }
               if (typeof window.rpApplyTestOverridesAndOrder === 'function') window.rpApplyTestOverridesAndOrder();
               if (typeof window.rpRefreshCategoryDropdowns === 'function') window.rpRefreshCategoryDropdowns();
@@ -6499,20 +6554,42 @@
       let selectedMixTags = new Set();
       let selectedMixExams = new Set();
 
-      const MIX_CAT_DEFS = [
-        { key: 'sm', label: '🧪 Science Magnet (766)' },
-        { key: 'pyq', label: '📚 RRB PYQ 2026 (1,731)' },
-        { key: 'notes', label: '📖 Class Notes (1,520)' }
-      ];
-      const MIX_SUBJ_DEFS = [
-        { key: 'Physics', label: '⚡ भौतिक विज्ञान (Physics)' },
-        { key: 'Chemistry', label: '🧪 रसायन विज्ञान (Chemistry)' },
-        { key: 'Biology', label: '🧬 जीव विज्ञान (Biology)' },
-        { key: 'Maths', label: '📐 गणित (Maths)' },
-        { key: 'Reasoning', label: '🧠 रीजनिंग (Reasoning)' },
-        { key: 'GK & GS', label: '🌍 सामान्य ज्ञान (GK & GS)' },
-        { key: 'Computer', label: '💻 कंप्यूटर (Computer)' }
-      ];
+      const MIX_SUBJ_LABELS = {
+        Physics: '⚡ भौतिक विज्ञान (Physics)',
+        Chemistry: '🧪 रसायन विज्ञान (Chemistry)',
+        Biology: '🧬 जीव विज्ञान (Biology)',
+        Maths: '📐 गणित (Maths)',
+        Reasoning: '🧠 रीजनिंग (Reasoning)',
+        'GK & GS': '🌍 सामान्य ज्ञान (GK & GS)',
+        Computer: '💻 कंप्यूटर (Computer)',
+        'Current Affairs': '📰 करेंट अफेयर्स (Current Affairs)',
+        Mixed: '🎯 मिश्रित / फुल टेस्ट (Mixed)'
+      };
+      function getMixCatDefs() {
+        const baseCats = (typeof window.rpGetAllCategoriesOrdered === 'function')
+          ? window.rpGetAllCategoriesOrdered()
+          : [
+              { id: 'sm', name: 'Science Magnet', icon: '🧪' },
+              { id: 'pyq', name: 'PYQ', icon: '📚' },
+              { id: 'notes', name: 'Class Notes', icon: '📖' }
+            ];
+        const defs = [];
+        const seen = new Set();
+        baseCats.forEach(c => {
+          if (!c || !c.id || seen.has(c.id)) return;
+          seen.add(c.id);
+          const qCount = TESTS_DATA.filter(t => t.category === c.id).reduce((s, t) => s + ((t.questions || []).length), 0);
+          defs.push({ key: c.id, label: `${c.icon || '📁'} ${c.short || c.name} (${qCount.toLocaleString('en-IN')})` });
+        });
+        TESTS_DATA.forEach(t => {
+          if (t && t.category && !seen.has(t.category)) {
+            seen.add(t.category);
+            const qCount = TESTS_DATA.filter(x => x.category === t.category).reduce((s, x) => s + ((x.questions || []).length), 0);
+            defs.push({ key: t.category, label: `📁 ${t.category} (${qCount.toLocaleString('en-IN')})` });
+          }
+        });
+        return defs;
+      }
       const MIX_EXAM_DEFS = [
         { key: 'Group D', label: '🚂 Group D', re: /GROUP[\s-]*D|ग्रुप[\s-]*डी/i },
         { key: 'NTPC', label: '🚆 NTPC', re: /NTPC|एनटीपीसी/i },
@@ -6583,10 +6660,12 @@
         const infoEl = document.getElementById('mixPoolInfo');
         if (!chipsEl) return;
 
+        const mixCatDefs = getMixCatDefs();
         if (catChipsEl) {
-          catChipsEl.innerHTML = MIX_CAT_DEFS.map(c => {
+          const escM = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+          catChipsEl.innerHTML = mixCatDefs.map(c => {
             const active = selectedMixCats.has(c.key);
-            return `<button type="button" data-mix-cat="${c.key}" class="mix-cat-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${active ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200'}">${c.label}</button>`;
+            return `<button type="button" data-mix-cat="${escM(c.key)}" class="mix-cat-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${active ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200'}">${escM(c.label)}</button>`;
           }).join('');
           catChipsEl.querySelectorAll('.mix-cat-btn').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -6603,20 +6682,19 @@
         const allowNtpc = allowAllCats || selectedMixCats.has('ntpc');
 
         const subjCounts = new Map();
-        MIX_SUBJ_DEFS.forEach(s => subjCounts.set(s.key, 0));
+        Object.keys(MIX_SUBJ_LABELS).forEach(k => subjCounts.set(k, 0));
         TESTS_DATA.forEach(t => {
           if (!allowAllCats && !selectedMixCats.has(t.category)) return;
-          if (subjCounts.has(t.subject)) {
-            subjCounts.set(t.subject, subjCounts.get(t.subject) + (t.questions || []).length);
-          }
+          const subjKey = String(t.subject || 'Mixed').trim() || 'Mixed';
+          subjCounts.set(subjKey, (subjCounts.get(subjKey) || 0) + (t.questions || []).length);
         });
         if (allowNtpc && typeof window.getNtpcFlat === 'function') {
           window.getNtpcFlat().forEach(q => {
-            if (subjCounts.has(q.sub)) subjCounts.set(q.sub, subjCounts.get(q.sub) + 1);
+            if (q.sub) subjCounts.set(q.sub, (subjCounts.get(q.sub) || 0) + 1);
             const ch = String(q.chap || '');
-            if (ch.includes('Physics')) subjCounts.set('Physics', subjCounts.get('Physics') + 1);
-            if (ch.includes('Chemistry')) subjCounts.set('Chemistry', subjCounts.get('Chemistry') + 1);
-            if (ch.includes('Biology')) subjCounts.set('Biology', subjCounts.get('Biology') + 1);
+            if (ch.includes('Physics')) subjCounts.set('Physics', (subjCounts.get('Physics') || 0) + 1);
+            if (ch.includes('Chemistry')) subjCounts.set('Chemistry', (subjCounts.get('Chemistry') || 0) + 1);
+            if (ch.includes('Biology')) subjCounts.set('Biology', (subjCounts.get('Biology') || 0) + 1);
           });
         }
 
@@ -6625,10 +6703,12 @@
         });
 
         if (subjChipsEl) {
-          subjChipsEl.innerHTML = MIX_SUBJ_DEFS.filter(s => (subjCounts.get(s.key) || 0) > 0).map(s => {
-            const cnt = subjCounts.get(s.key) || 0;
-            const active = selectedMixSubjs.has(s.key);
-            return `<button type="button" data-mix-subj="${s.key}" class="mix-subj-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${active ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200'}">${s.label} (${cnt})</button>`;
+          const escM = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+          const subjEntries = Array.from(subjCounts.entries()).filter(([, cnt]) => cnt > 0);
+          subjChipsEl.innerHTML = subjEntries.map(([sk, cnt]) => {
+            const label = MIX_SUBJ_LABELS[sk] || `📘 ${sk}`;
+            const active = selectedMixSubjs.has(sk);
+            return `<button type="button" data-mix-subj="${escM(sk)}" class="mix-subj-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${active ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200'}">${escM(label)} (${cnt})</button>`;
           }).join('');
           subjChipsEl.querySelectorAll('.mix-subj-btn').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -6648,7 +6728,8 @@
 
         TESTS_DATA.forEach(t => {
           if (!allowAllCats && !selectedMixCats.has(t.category)) return;
-          if (selectedMixSubjs.size > 0 && !selectedMixSubjs.has(t.subject)) return;
+          const tSubjNorm = String(t.subject || 'Mixed').trim() || 'Mixed';
+          if (selectedMixSubjs.size > 0 && !selectedMixSubjs.has(tSubjNorm)) return;
           const tag = getMixTagForTest(t);
           (t.questions || []).forEach(q => {
             getQuestionExamKeys(q, false).forEach(ek => {
@@ -6750,7 +6831,7 @@
         const inCatView = testsSec && !testsSec.classList.contains('hidden');
         selectedMixCats.clear();
         selectedMixTags.clear();
-        if (inCatView && typeof state !== 'undefined' && state.categoryFilter && MIX_CAT_DEFS.some(c => c.key === state.categoryFilter)) {
+        if (inCatView && typeof state !== 'undefined' && state.categoryFilter && getMixCatDefs().some(c => c.key === state.categoryFilter)) {
           selectedMixCats.add(state.categoryFilter);
         }
         renderMixTags();
@@ -6765,7 +6846,8 @@
         const pool = [];
         TESTS_DATA.forEach(t => {
           if (!allowAllCats && !selectedMixCats.has(t.category)) return;
-          if (selectedMixSubjs.size > 0 && !selectedMixSubjs.has(t.subject)) return;
+          const tSubjNorm = String(t.subject || 'Mixed').trim() || 'Mixed';
+          if (selectedMixSubjs.size > 0 && !selectedMixSubjs.has(tSubjNorm)) return;
           if (hasTags && !selectedMixTags.has(getMixTagForTest(t))) return;
           t.questions.forEach(q => {
             if (!matchesSelectedExams(q, false)) return;
@@ -10748,24 +10830,53 @@
         let opts = null;
         if (Array.isArray(item.o)) opts = item.o;
         else if (Array.isArray(item.options)) opts = item.options;
+        else if (Array.isArray(item.opts)) opts = item.opts;
+        else if (Array.isArray(item.choices)) opts = item.choices;
         else if (item.opts && typeof item.opts === 'object' && !Array.isArray(item.opts)) {
-          opts = [item.opts.A ?? item.opts.a ?? '', item.opts.B ?? item.opts.b ?? '', item.opts.C ?? item.opts.c ?? '', item.opts.D ?? item.opts.d ?? ''];
+          opts = [
+            item.opts.A ?? item.opts.a ?? item.opts['1'] ?? item.opts['0'] ?? '',
+            item.opts.B ?? item.opts.b ?? item.opts['2'] ?? item.opts['1'] ?? '',
+            item.opts.C ?? item.opts.c ?? item.opts['3'] ?? item.opts['2'] ?? '',
+            item.opts.D ?? item.opts.d ?? item.opts['4'] ?? item.opts['3'] ?? ''
+          ];
         } else if (item.options && typeof item.options === 'object' && !Array.isArray(item.options)) {
-          opts = [item.options.A ?? item.options.a ?? '', item.options.B ?? item.options.b ?? '', item.options.C ?? item.options.c ?? '', item.options.D ?? item.options.d ?? ''];
+          opts = [
+            item.options.A ?? item.options.a ?? item.options['1'] ?? item.options['0'] ?? '',
+            item.options.B ?? item.options.b ?? item.options['2'] ?? item.options['1'] ?? '',
+            item.options.C ?? item.options.c ?? item.options['3'] ?? item.options['2'] ?? '',
+            item.options.D ?? item.options.d ?? item.options['4'] ?? item.options['3'] ?? ''
+          ];
         } else {
-          opts = [item.optA || item.optionA || item.option1 || '', item.optB || item.optionB || item.option2 || '', item.optC || item.optionC || item.option3 || '', item.optD || item.optionD || item.option4 || ''];
+          opts = [
+            item.optA ?? item.opt_a ?? item.optionA ?? item.option_a ?? item.option1 ?? item.option_1 ?? item.a1 ?? '',
+            item.optB ?? item.opt_b ?? item.optionB ?? item.option_b ?? item.option2 ?? item.option_2 ?? item.b1 ?? '',
+            item.optC ?? item.opt_c ?? item.optionC ?? item.option_c ?? item.option3 ?? item.option_3 ?? item.c1 ?? '',
+            item.optD ?? item.opt_d ?? item.optionD ?? item.option_d ?? item.option4 ?? item.option_4 ?? item.d1 ?? ''
+          ];
+        }
+        const cleanOpts = [String(opts[0] ?? ''), String(opts[1] ?? ''), String(opts[2] ?? ''), String(opts[3] ?? '')];
+        const rawAns = item.a ?? item.ans ?? item.answer ?? item.correct ?? item.correct_answer ?? item.correctAnswer ?? item.correct_option ?? item.correctOption ?? item.right_answer ?? item.rightAnswer ?? item.ans_idx ?? item.answerIndex ?? item['उत्तर'] ?? 'A';
+        let ansIdx = normalizeAnsIdx(rawAns);
+        if (typeof rawAns === 'string') {
+          const rawTrim = rawAns.trim();
+          const matchedOptIdx = cleanOpts.findIndex(op => op.trim() && op.trim().toLowerCase() === rawTrim.toLowerCase());
+          if (matchedOptIdx >= 0 && !/^(?:OPT(?:ION)?\s*)?[A-D1-4]$/i.test(rawTrim)) {
+            ansIdx = matchedOptIdx;
+          }
         }
         return {
-          q: String(item.q || item.question || item.ques || '').trim(),
-          o: [String(opts[0] || ''), String(opts[1] || ''), String(opts[2] || ''), String(opts[3] || '')],
-          a: normalizeAnsIdx(item.a ?? item.ans ?? item.answer ?? item.correct ?? 'A'),
-          s: String(item.s || item.solution || item.exp || item.explanation || '').trim(),
-          si: []
+          q: String(item.q || item.question || item.ques || item.question_hi || item.questionHi || item.question_en || item.questionEn || item.questionText || item.question_text || item.text || item.prompt || item['प्रश्न'] || '').trim(),
+          o: cleanOpts,
+          a: ansIdx,
+          s: String(item.s || item.solution || item.sol || item.exp || item.explanation || item.detail || item.details || item.desc || item['व्याख्या'] || item['हल'] || '').trim(),
+          si: Array.isArray(item.si) ? item.si : []
         };
       }
 
       window.rpParseBulkTests = function(rawText, defaults) {
-        const txt = String(rawText || '').replace(/^\uFEFF/, '').trim();
+        let txt = String(rawText || '').replace(/^\uFEFF/, '').trim();
+        const fenceMatch = txt.match(/^```(?:json|csv)?\s*([\s\S]*?)\s*```$/i);
+        if (fenceMatch) txt = fenceMatch[1].trim();
         const defTitleHi = (defaults && defaults.titleHi ? String(defaults.titleHi) : '').trim();
         const defTitleEn = (defaults && defaults.titleEn ? String(defaults.titleEn) : '').trim() || defTitleHi;
         const defSubj = (defaults && defaults.subject ? String(defaults.subject) : '').trim() || 'Physics';
@@ -10774,18 +10885,28 @@
         if (!txt) return [];
 
         if (txt.startsWith('[') || txt.startsWith('{')) {
-          const parsed = JSON.parse(txt);
+          let parsed;
+          try {
+            parsed = JSON.parse(txt);
+          } catch (e1) {
+            const cleanedJson = txt.replace(/,\s*([}\]])/g, '$1');
+            parsed = JSON.parse(cleanedJson);
+          }
           const getTestTitle = (t, fallback) => String(
             t.titleHi || t.title_hi || t.title || t.name || t.test_name || t.testName || t.test || t.set || t.shift || t.date || fallback || ''
           ).trim();
           const getTestTitleEn = (t, hiTitle) => String(
             t.titleEn || t.title_en || t.title || t.name || hiTitle || ''
           ).trim();
-          const getTestQuestions = (t) => Array.isArray(t?.questions) ? t.questions : (Array.isArray(t?.items) ? t.items : (Array.isArray(t?.qs) ? t.qs : null));
+          const getTestQuestions = (t) => {
+            if (!t || typeof t !== 'object') return null;
+            const arr = t.questions || t.items || t.qs || t.mcqs || t.ques || t.questionList || t.question_list || t.records || t.list || (Array.isArray(t.data) ? t.data : null);
+            return Array.isArray(arr) ? arr : null;
+          };
 
           // Case 1: Array of test objects ([{ title/name, questions: [...] }, ...]) or wrapper object ({ tests/sets/shifts/papers/data: [...] })
           const wrapperArr = !Array.isArray(parsed) && parsed && typeof parsed === 'object'
-            ? (parsed.tests || parsed.sets || parsed.shifts || parsed.papers || parsed.quizzes || (Array.isArray(parsed.data) ? parsed.data : null))
+            ? (parsed.tests || parsed.sets || parsed.shifts || parsed.papers || parsed.quizzes || (Array.isArray(parsed.data) ? parsed.data : null) || (parsed.test && typeof parsed.test === 'object' ? [parsed.test] : null) || (parsed.quiz && typeof parsed.quiz === 'object' ? [parsed.quiz] : null))
             : null;
           const multiArr = (Array.isArray(parsed) && parsed.length && parsed.some(x => getTestQuestions(x) !== null))
             ? parsed
@@ -11088,7 +11209,8 @@
           prevEl.innerHTML = `<div>📦 <b>${groups.length} अलग-अलग टेस्ट</b> पहचाने गए (कुल <b>${totalQ} प्रश्न</b>):</div><div class="mt-1 text-[11px]">${listTxt}${moreTxt}</div>`;
           prevEl.classList.remove('hidden');
         } catch (e) {
-          prevEl.classList.add('hidden');
+          prevEl.innerHTML = `<div class="text-rose-700 font-semibold">⚠️ JSON/CSV पार्स त्रुटि: ${escHtml(e && e.message ? e.message : 'अमान्य फॉर्मेट')}</div>`;
+          prevEl.classList.remove('hidden');
         }
       }
 
@@ -11137,12 +11259,18 @@
       document.getElementById('admBulkQFileInput')?.addEventListener('change', (e) => {
         const f = e.target.files && e.target.files[0];
         if (!f) return;
+        window.__rpLastUploadedBulkFileName = String(f.name || '').replace(/\.(json|csv|txt)$/i, '').trim();
         const reader = new FileReader();
         reader.onload = () => {
           document.getElementById('admBulkQText').value = String(reader.result || '');
+          const titleInp = document.getElementById('admNewTestTitleHi');
+          if (titleInp && !titleInp.value.trim() && window.__rpLastUploadedBulkFileName) {
+            titleInp.value = window.__rpLastUploadedBulkFileName;
+          }
           updateBulkPreview();
         };
-        reader.readAsText(f);
+        reader.readAsText(f, 'UTF-8');
+        e.target.value = '';
       });
 
       const subjHiMapGlobal = {
@@ -11676,6 +11804,7 @@
               ids[pos] = ids[swapPos];
               ids[swapPos] = tmp;
               if (typeof window.rpSaveCategoryOrder === 'function') window.rpSaveCategoryOrder(ids);
+              try { localStorage.setItem('rp_cat_order_ts_v1', String(Date.now())); } catch (e) {}
               let cts = []; try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
               if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
               window.rpRefreshCategoryDropdowns();
@@ -11872,30 +12001,32 @@
           if (inp) inp.value = b.textContent.trim();
         });
       });
-      document.getElementById('admEditCatResetBtn')?.addEventListener('click', () => {
+      document.getElementById('admEditCatResetBtn')?.addEventListener('click', async () => {
         const cid = document.getElementById('admEditCatId')?.value;
         if (!cid) return;
         const ov = (typeof window.rpLoadCategoryOverrides === 'function') ? window.rpLoadCategoryOverrides() : {};
         delete ov[cid];
         if (typeof window.rpSaveCategoryOverrides === 'function') window.rpSaveCategoryOverrides(ov);
+        try { localStorage.setItem('rp_cat_overrides_reset_ts_v1', String(Date.now())); } catch (e) {}
         let cts = []; try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
-        if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
         closeEditCatModal();
         window.rpRefreshCategoryDropdowns();
         if (typeof populateRoutineAutoCategories === 'function') populateRoutineAutoCategories();
         if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
         if (window.showToast) window.showToast('↺ श्रेणी डिफ़ॉल्ट पर रीसेट हो गई!');
+        if (window.rpSyncCustomTestsToCloud) await window.rpSyncCustomTestsToCloud(cts);
       });
-      document.getElementById('admEditCatSaveBtn')?.addEventListener('click', () => {
+      document.getElementById('admEditCatSaveBtn')?.addEventListener('click', async () => {
         const cid = document.getElementById('admEditCatId')?.value;
         const icon = (document.getElementById('admEditCatIcon')?.value || '📁').trim() || '📁';
         const name = (document.getElementById('admEditCatName')?.value || '').trim();
         const sub = (document.getElementById('admEditCatSub')?.value || '').trim();
         if (!cid || !name) { alert('कृपया श्रेणी का नाम लिखें।'); return; }
+        const nowTs = Date.now();
         const builtIds = ['sm', 'pyq', 'notes'];
         if (builtIds.includes(cid)) {
           const ov = (typeof window.rpLoadCategoryOverrides === 'function') ? window.rpLoadCategoryOverrides() : {};
-          ov[cid] = { icon, name, sub };
+          ov[cid] = { icon, name, sub, updatedAt: nowTs };
           if (typeof window.rpSaveCategoryOverrides === 'function') window.rpSaveCategoryOverrides(ov);
         } else {
           const cats = loadCustomCategories();
@@ -11904,16 +12035,17 @@
             target.icon = icon;
             target.name = name;
             target.sub = sub;
+            target.updatedAt = nowTs;
             try { localStorage.setItem('rp_custom_categories_v1', JSON.stringify(cats)); } catch (e) {}
           }
         }
         let cts = []; try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
-        if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
         closeEditCatModal();
         window.rpRefreshCategoryDropdowns();
         if (typeof populateRoutineAutoCategories === 'function') populateRoutineAutoCategories();
         if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
         if (window.showToast) window.showToast(`✅ श्रेणी "${icon} ${name}" अपडेट हो गई!`);
+        if (window.rpSyncCustomTestsToCloud) await window.rpSyncCustomTestsToCloud(cts);
       });
 
       window.openMoveFolderModal = function(srcCat, srcSubj) {
@@ -12233,11 +12365,13 @@
         if (cat === '__new__') { if (stEl) stEl.textContent = '⚠️ कृपया पहले नई श्रेणी का नाम लिखकर सेव करें।'; return; }
         if (subj === '__new_subj__') { if (stEl) stEl.textContent = '⚠️ कृपया पहले नया विषय जोड़ें।'; return; }
 
+        const effTitleHi = titleHi || window.__rpLastUploadedBulkFileName || '';
+        const effTitleEn = titleEn || effTitleHi;
         let groups = [];
         try {
-          groups = window.rpParseBulkTests(rawBulk, { titleHi, titleEn, subject: subj, mins, category: cat });
+          groups = window.rpParseBulkTests(rawBulk, { titleHi: effTitleHi, titleEn: effTitleEn, subject: subj, mins, category: cat });
         } catch (e) {
-          if (stEl) stEl.textContent = '⚠️ JSON/CSV फॉर्मेट गलत है।';
+          if (stEl) stEl.textContent = '⚠️ JSON/CSV फॉर्मेट गलत है: ' + (e && e.message ? e.message : '');
           return;
         }
         if (!groups.length) {
@@ -12248,6 +12382,17 @@
           if (stEl) stEl.textContent = '⚠️ कृपया टेस्ट का शीर्षक लिखें।';
           return;
         }
+
+        const resolveValidCategory = (rawCat, fallbackCat) => {
+          const rc = String(rawCat || '').trim();
+          if (!rc) return fallbackCat;
+          const allCats = (typeof window.rpGetAllCategoriesOrdered === 'function') ? window.rpGetAllCategoriesOrdered() : [];
+          const byId = allCats.find(c => String(c.id).toLowerCase() === rc.toLowerCase());
+          if (byId) return byId.id;
+          const byName = allCats.find(c => String(c.name || '').toLowerCase() === rc.toLowerCase() || String(c.short || '').toLowerCase() === rc.toLowerCase());
+          if (byName) return byName.id;
+          return fallbackCat;
+        };
 
         const subjHiMap = {
           Physics: 'भौतिक विज्ञान',
@@ -12264,10 +12409,10 @@
 
         const baseTs = Date.now();
         const createdTests = groups.map((g, idx) => {
-          const tHi = (g.titleHi || titleHi || `Test ${idx + 1}`).trim();
+          const tHi = (g.titleHi || effTitleHi || `Test ${idx + 1}`).trim();
           const tEn = (g.titleEn || tHi).trim();
-          const tSubj = (g.subject || subj).trim();
-          const tCat = (g.category || cat).trim();
+          const tSubj = (g.subject || subj || 'Mixed').trim();
+          const tCat = resolveValidCategory(g.category, cat);
           const tMins = Math.max(1, parseInt(g.mins || mins, 10) || mins);
           const negVal = document.getElementById('admNewTestNeg')?.value || 'default';
           return {
@@ -12289,7 +12434,12 @@
           if (typeof TESTS_DATA !== 'undefined') TESTS_DATA.push(ct);
         });
 
-        try { localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (e) {}
+        window.__rpLastUploadedBulkFileName = '';
+        let lsSavedOk = true;
+        try { localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (e) { lsSavedOk = false; }
+        if (!lsSavedOk && stEl) {
+          stEl.textContent = '⚠️ ब्राउज़र localStorage भर गया है; क्लाउड सिंक का प्रयास हो रहा है...';
+        }
         if (stEl) stEl.textContent = '⏳ टेस्ट सेव व क्लाउड सिंक हो रहा है...';
         let ctSyncRes = null;
         if (window.rpSyncCustomTestsToCloud) ctSyncRes = await window.rpSyncCustomTestsToCloud(cts);
@@ -12776,15 +12926,14 @@
         const sel = document.getElementById('dailyRoutineAutoCat');
         if (!sel) return;
         const prev = sel.value;
-        const built = [
-          { id: 'sm', label: '🧪 Science Magnet' },
-          { id: 'pyq', label: '📚 PYQ 2025–26' },
-          { id: 'notes', label: '📖 Class Notes' }
-        ];
-        let custom = [];
-        try { custom = JSON.parse(localStorage.getItem('rp_custom_categories_v1') || '[]') || []; } catch (e) {}
-        sel.innerHTML = built.map(b => `<option value="${b.id}">${b.label}</option>`).join('')
-          + custom.map(c => `<option value="${escHtml(c.id)}">${escHtml(c.icon || '📁')} ${escHtml(c.name)}</option>`).join('');
+        const allCats = (typeof window.rpGetAllCategoriesOrdered === 'function')
+          ? window.rpGetAllCategoriesOrdered()
+          : [
+              { id: 'sm', icon: '🧪', name: 'Science Magnet' },
+              { id: 'pyq', icon: '📚', name: 'PYQ 2025–26' },
+              { id: 'notes', icon: '📖', name: 'Class Notes' }
+            ];
+        sel.innerHTML = allCats.map(c => `<option value="${escHtml(c.id)}">${escHtml(c.icon || '📁')} ${escHtml(c.name)}</option>`).join('');
         if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
       }
       function loadRoutineState() {
