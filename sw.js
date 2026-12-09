@@ -1,4 +1,4 @@
-// RailPath Network-First Service Worker (2026-12-06-v2)
+// RailPath Network-First Service Worker (v2)
 const CACHE_NAME = 'railpath-cache-v20261206-2';
 const CORE_ASSETS = ['./', './index.html'];
 
