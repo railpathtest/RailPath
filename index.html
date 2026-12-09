@@ -4402,7 +4402,19 @@
         let totCount = 0;
 
         if (cat === 'ntpc') {
-          totCount = 24;
+          const allNtpcTestsList = TESTS_DATA.filter(t => t.category === 'ntpc');
+          totCount = allNtpcTestsList.length || 24;
+          allNtpcTestsList.forEach(t => {
+            const p = state.progress && state.progress[t.id];
+            if (!p) return;
+            const isFull = t.subject === 'NTPC CBT I' || (t.questions && t.questions.length >= 90);
+            entries.push({
+              test: isFull
+                ? Object.assign({}, t, { subject: 'Shift', subjectHi: 'शिफ्ट फुल टेस्ट' })
+                : Object.assign({}, t, { subjectHi: t.subjectHi || t.subject }),
+              prog: p
+            });
+          });
           const ntpcProgData = (typeof window.getNtpcProg === 'function') ? window.getNtpcProg() : { completedShifts: {}, completedMiniSets: {} };
           const ntpcShiftsList = (typeof window.getNtpcShifts === 'function') ? window.getNtpcShifts() : [];
           Object.entries(ntpcProgData.completedShifts || {}).forEach(([sid, info]) => {
@@ -4500,8 +4512,12 @@
         if (sumEl) {
           const catTitle = catNames[cat] || 'टेस्ट';
           if (cat === 'ntpc') {
+            const allNtpcList = TESTS_DATA.filter(t => t.category === 'ntpc');
+            const shTotal = allNtpcList.filter(t => t.subject === 'NTPC CBT I' || (t.questions && t.questions.length >= 90)).length || 24;
+            const miniTotal = Math.max(0, allNtpcList.length - shTotal);
             const shDone = entries.filter(x => x.test.subject === 'Shift').length;
-            sumEl.textContent = `${catTitle}: ${shDone} / 24 शिफ्ट (${entries.length} कुल पूर्ण)`;
+            const miniDone = Math.max(0, entries.length - shDone);
+            sumEl.textContent = `${catTitle}: ${entries.length} / ${allNtpcList.length || 24} टेस्ट पूर्ण (${shDone}/${shTotal} शिफ्ट • ${miniDone}/${miniTotal} मिनी)`;
           } else {
             sumEl.textContent = `${catTitle}: ${entries.length} / ${totCount} टेस्ट पूर्ण`;
           }
@@ -14266,8 +14282,9 @@
         <!-- 3-Column Stats & Reset Row -->
         <div class="grid grid-cols-3 gap-2.5">
           <button type="button" id="ntpcToggleCompletedBtn" class="text-left bg-white rounded-2xl border-2 border-emerald-200 p-3 shadow-xs hover:bg-emerald-50/40 transition cursor-pointer">
-            <div class="text-[11px] font-bold text-emerald-600 truncate">पूर्ण शिफ्ट • देखें...</div>
-            <div class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">${doneFull.length} / ${fullShifts.length || 24}</div>
+            <div class="text-[11px] font-bold text-emerald-600 truncate">पूर्ण टेस्ट • देखें...</div>
+            <div class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">${allDone.length} / ${allNtpc.length}</div>
+            <div class="text-[10px] text-slate-500 font-semibold truncate">${doneFull.length}/${fullShifts.length || 24} शिफ्ट • ${doneMini.length}/${miniTests.length} मिनी</div>
           </button>
           <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-xs">
             <div class="text-[11px] font-bold text-slate-500">सटीकता</div>
@@ -14312,8 +14329,12 @@
     const toggleCompBtn = document.getElementById('ntpcToggleCompletedBtn');
     if (toggleCompBtn) {
       toggleCompBtn.addEventListener('click', () => {
-        ui.showCompleted = !ui.showCompleted;
-        window.renderNtpcSection();
+        if (typeof window.openCompletedModalForCat === 'function') {
+          window.openCompletedModalForCat('ntpc');
+        } else {
+          ui.showCompleted = !ui.showCompleted;
+          window.renderNtpcSection();
+        }
       });
     }
 
