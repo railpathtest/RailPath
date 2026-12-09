@@ -7915,10 +7915,6 @@
           </div>
           <textarea id="admBulkQText" rows="5" placeholder="JSON या CSV प्रश्न यहाँ पेस्ट करें (या ऊपर फ़ाइल चुनें)..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono"></textarea>
           <div id="admBulkPreview" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs text-indigo-900"></div>
-          <label class="flex items-center gap-2 text-xs text-slate-700 font-semibold cursor-pointer select-none">
-            <input id="admAutoSplitMiniChk" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded">
-            <span>📚 फुल टेस्ट (30+ प्रश्न) से विषयवार मिनी टेस्ट (20Q) ऑटो-बनाएँ</span>
-          </label>
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <p id="admNewTestStatus" class="text-xs font-semibold text-emerald-700"></p>
             <button id="admCreateTestBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold cursor-pointer">🚀 टेस्ट सेव व पब्लिश करें</button>
@@ -12831,19 +12827,9 @@
           };
         });
 
-        let autoMiniCreated = [];
-        const autoSplitOn = document.getElementById('admAutoSplitMiniChk')?.checked;
         createdTests.forEach(ct => {
           cts.push(ct);
           if (typeof TESTS_DATA !== 'undefined') TESTS_DATA.push(ct);
-          if (autoSplitOn && ct.questions.length >= 30 && (ct.category === 'ntpc' || ct.subject === 'NTPC CBT I' || ct.subject === 'Mixed')) {
-            const minis = window.rpBuildAutoMiniTestsFromFullTest(ct, cts);
-            minis.forEach(mt => {
-              cts.push(mt);
-              if (typeof TESTS_DATA !== 'undefined') TESTS_DATA.push(mt);
-              autoMiniCreated.push(mt);
-            });
-          }
         });
 
         window.__rpLastUploadedBulkFileName = '';
@@ -12859,11 +12845,10 @@
         const totalQs = createdTests.reduce((s, t) => s + t.questions.length, 0);
         const syncErrCode = ctSyncRes && ctSyncRes.error ? (ctSyncRes.error.code || ctSyncRes.error.message || '') : '';
         const ctSyncLbl = (ctSyncRes && ctSyncRes.offline) ? '📴 ऑफलाइन (लोकल सेव)' : (ctSyncRes && ctSyncRes.error ? `⚠️ सिंक त्रुटि${syncErrCode ? ' (' + syncErrCode + ')' : ''}` : '☁️ क्लाउड सिंक: हो गया');
-        const autoNote = autoMiniCreated.length > 0 ? ` + ${autoMiniCreated.length} विषयवार मिनी टेस्ट (20Q) ऑटो-बने` : '';
         if (stEl) {
           stEl.textContent = createdTests.length > 1
-            ? `✅ ${createdTests.length} अलग-अलग टेस्ट (${totalQs} प्रश्न)${autoNote} जुड़ गए! • ${ctSyncLbl}`
-            : `✅ "${createdTests[0].titleHi}" (${totalQs} प्रश्न)${autoNote} जुड़ गया! • ${ctSyncLbl}`;
+            ? `✅ ${createdTests.length} अलग-अलग टेस्ट (${totalQs} प्रश्न) जुड़ गए! • ${ctSyncLbl}`
+            : `✅ "${createdTests[0].titleHi}" (${totalQs} प्रश्न) जुड़ गया! • ${ctSyncLbl}`;
         }
         document.getElementById('admNewTestTitleHi').value = '';
         document.getElementById('admNewTestTitleEn').value = '';
