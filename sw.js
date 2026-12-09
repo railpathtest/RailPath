@@ -1,5 +1,4 @@
-// RailPath Network-First Service Worker (v2)
-const CACHE_NAME = 'railpath-cache-v20261206-2';
+const CACHE_NAME = 'railpath-cache-2026-12-09-v5';
 const CORE_ASSETS = ['./', './index.html'];
 
 self.addEventListener('install', (event) => {
@@ -11,9 +10,9 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
@@ -23,16 +22,16 @@ self.addEventListener('message', (event) => {
   }
 });
 
+// Network-first for HTML/navigation so new GitHub deployments always load immediately,
+// falling back to cache only when offline.
 self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
   const req = event.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
+  const isNav = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
 
-  // Network-first for HTML / navigation so updates always load immediately when online
-  if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
+  if (isNav) {
     event.respondWith(
-      fetch(new Request(req, { cache: 'no-cache' }))
+      fetch(req, { cache: 'no-store' })
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
@@ -40,22 +39,20 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
+        .catch(() => caches.match(req).then((c) => c || caches.match('./index.html')))
     );
     return;
   }
 
-  // Stale-while-revalidate for other same-origin assets
   event.respondWith(
-    caches.match(req).then((cached) => {
-      const net = fetch(req).then((res) => {
+    fetch(req)
+      .then((res) => {
         if (res && res.ok) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
         }
         return res;
-      }).catch(() => cached);
-      return cached || net;
-    })
+      })
+      .catch(() => caches.match(req))
   );
 });
