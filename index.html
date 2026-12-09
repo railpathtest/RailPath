@@ -7915,6 +7915,10 @@
           </div>
           <textarea id="admBulkQText" rows="5" placeholder="JSON या CSV प्रश्न यहाँ पेस्ट करें (या ऊपर फ़ाइल चुनें)..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono"></textarea>
           <div id="admBulkPreview" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs text-indigo-900"></div>
+          <label class="flex items-center gap-2 text-xs text-slate-700 font-semibold cursor-pointer select-none">
+            <input id="admAutoSplitMiniChk" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded">
+            <span>📚 फुल टेस्ट (30+ प्रश्न) से विषयवार मिनी टेस्ट (20Q) ऑटो-बनाएँ</span>
+          </label>
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <p id="admNewTestStatus" class="text-xs font-semibold text-emerald-700"></p>
             <button id="admCreateTestBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold cursor-pointer">🚀 टेस्ट सेव व पब्लिश करें</button>
@@ -11136,14 +11140,140 @@
             ansIdx = matchedOptIdx;
           }
         }
-        return {
+        const qObj = {
           q: String(item.q || item.question || item.ques || item.question_hi || item.questionHi || item.question_en || item.questionEn || item.questionText || item.question_text || item.text || item.prompt || item['प्रश्न'] || '').trim(),
           o: cleanOpts,
           a: ansIdx,
           s: String(item.s || item.solution || item.sol || item.exp || item.explanation || item.detail || item.details || item.desc || item['व्याख्या'] || item['हल'] || '').trim(),
           si: Array.isArray(item.si) ? item.si : []
         };
+        const rawQSubj = String(item.subject || item.subj || item.section || item['विषय'] || '').trim();
+        const rawQTopic = String(item.topic || item.chapter || item.subTopic || item.sub_topic || item['टॉपिक'] || '').trim();
+        if (rawQSubj) qObj._subj = rawQSubj;
+        if (rawQTopic) qObj._topic = rawQTopic;
+        return qObj;
       }
+
+
+      window.rpBuildAutoMiniTestsFromFullTest = function(fullTest, existingTestsList) {
+        if (!fullTest || !Array.isArray(fullTest.questions) || fullTest.questions.length < 30) return [];
+        const normSubj = (raw) => {
+          const s = String(raw || '').toLowerCase();
+          if (/math|गणित|quant|arith/.test(s)) return 'Maths';
+          if (/reason|रीजनिंग|रीज़निंग|तर्क|mental/.test(s)) return 'Reasoning';
+          if (/comp|कंप्यूटर|computer|it/.test(s)) return 'Computer';
+          if (/gk|gs|general|science|विज्ञान|इतिहास|भूगोल|राजव्यवस्था|अर्थव्यवस्था|static|current|सामान्य/.test(s)) return 'GK & GS';
+          return '';
+        };
+        const classifyQ = (qObj) => {
+          const txt = (String(qObj.q || '') + ' ' + String(qObj.s || '')).toLowerCase();
+          let mainSubj = normSubj(qObj._subj);
+          if (!mainSubj) {
+            if (/(कंप्यूटर|computer|cpu|ram|rom|http|html|url|dns|lan|wan|wi-fi|ms word|ms excel|powerpoint|ctrl\+|alt\+|ऑपरेटिंग सिस्टम|linux|windows|ब्राउज़र|वायरस|फ़ायरवॉल|प्रिंटर|कीबोर्ड|माउस|हार्डवेयर|सॉफ्टवेयर|बाइनरी|बाइट|आउटपुट डिवाइस|इनपुट डिवाइस)/i.test(txt)) {
+              mainSubj = 'Computer';
+            } else if (/(क्रय मूल्य|विक्रय मूल्य|अंकित मूल्य|लाभ|हानि|चक्रवृद्धि ब्याज|साधारण ब्याज|प्रतिशत|औसत|अनुपात|समानुपात|म\.स\.|ल\.स\.|lcm|hcf|रेलगाड़ी|नाव|धारा|नल|टंकी|साझेदारी|क्षेत्रफल|आयतन|परिमाप|त्रिज्या|बेलन|शंकु|गोला|त्रिभुज|त्रिकोणमिति|sin|cos|tan|द्विघात|समीकरण|माध्यिका|बहुलक|प्रायिकता|वर्गमूल|घनमूल|₹|रु\.)/.test(txt) || /\d+\s*[+\-×÷*/]\s*\d+\s*=/.test(txt)) {
+              mainSubj = 'Maths';
+            } else if (/(श्रृंखला|लुप्त संख्या|कूट भाषा|कोडिंग|सादृश्य|विषम चुनें|असंगत|दर्पण प्रतिबिंब|जल प्रतिबिंब|वेन आरेख|न्यायवाक्य|कथन|निष्कर्ष|पूर्वधारणा|रक्त संबंध|पासा|बैठक व्यवस्था|गणितीय संक्रिया|बाएँ|दाएँ|उत्तर की ओर|दक्षिण की ओर)/.test(txt) || /[A-Z]{2,}\s*:\s*[A-Z]{2,}/.test(String(qObj.q || ''))) {
+              mainSubj = 'Reasoning';
+            } else {
+              mainSubj = 'GK & GS';
+            }
+          }
+
+          let topic = String(qObj._topic || '').trim();
+          if (!topic) {
+            if (mainSubj === 'Computer') {
+              if (/(मेमोरी|ram|rom|cpu|हार्डवेयर|प्रिंटर|कीबोर्ड|माउस|इनपुट|आउटपुट|बाइट|बिट)/i.test(txt)) topic = 'कंप्यूटर मेमोरी व हार्डवेयर';
+              else if (/(इंटरनेट|नेटवर्क|lan|wan|http|url|ip|dns|ईमेल|ब्राउज़र|वायरस|साइबर|फ़ायरवॉल)/i.test(txt)) topic = 'इंटरनेट, नेटवर्किंग व साइबर सुरक्षा';
+              else topic = 'सॉफ्टवेयर, OS व MS Office';
+            } else if (mainSubj === 'Maths') {
+              if (/(लाभ|हानि|क्रय मूल्य|विक्रय मूल्य|बट्टा|छूट)/.test(txt)) topic = 'लाभ एवं हानि (Profit & Loss)';
+              else if (/(प्रतिशत|%)/.test(txt)) topic = 'प्रतिशत (Percentage)';
+              else if (/(औसत)/.test(txt)) topic = 'औसत (Average)';
+              else if (/(अनुपात|समानुपात)/.test(txt)) topic = 'अनुपात व समानुपात (Ratio & Proportion)';
+              else if (/(ब्याज|चक्रवृद्धि|साधारण ब्याज)/.test(txt)) topic = 'साधारण व चक्रवृद्धि ब्याज (SI & CI)';
+              else if (/(कार्य|मजदूरी|नल|टंकी)/.test(txt)) topic = 'समय और कार्य (Time & Work)';
+              else if (/(चाल|दूरी|रेलगाड़ी|नाव|धारा)/.test(txt)) topic = 'समय, चाल और दूरी (Time, Speed & Distance)';
+              else if (/(क्षेत्रफल|आयतन|परिमाप|बेलन|शंकु|गोला|घन|घनाभ|त्रिभुज|वृत्त)/.test(txt)) topic = 'क्षेत्रमिति (Mensuration)';
+              else if (/(बीजगणित|समीकरण|द्विघात|त्रिकोणमिति|sin|cos|tan)/.test(txt)) topic = 'बीजगणित व त्रिकोणमिति (Algebra & Trig)';
+              else topic = 'संख्या पद्धति व अन्य (Number System & Misc)';
+            } else if (mainSubj === 'Reasoning') {
+              if (/(श्रृंखला|लुप्त)/.test(txt)) topic = 'Alphabetical & Number Series — अक्षर एवं संख्या श्रृंखला';
+              else if (/(कूट|कोड|कोडिंग)/.test(txt)) topic = 'Coding-Decoding — कोडिंग-डिकोडिंग';
+              else if (/(सादृश्य|समानता)/.test(txt)) topic = 'Analogies — सादृश्य (समानता)';
+              else if (/(विषम|असंगत|वर्गीकरण)/.test(txt)) topic = 'Classification — वर्गीकरण';
+              else if (/(न्यायवाक्य|कथन|निष्कर्ष)/.test(txt)) topic = 'Syllogism — न्यायवाक्य';
+              else if (/(दिशा|बाएँ|दाएँ|उत्तर|दक्षिण)/.test(txt)) topic = 'Directions — दिशा ज्ञान';
+              else if (/(रक्त संबंध|पिता|माता|भाई|बहन|चाचा|मामा)/.test(txt)) topic = 'Relationships — संबंध';
+              else if (/(गणितीय संक्रिया|चिह्न)/.test(txt)) topic = 'Mathematical Operations — गणितीय संक्रियाएँ';
+              else topic = 'Analytical Reasoning — विश्लेषणात्मक तर्क';
+            } else {
+              if (/(कोशिका|रक्त|विटामिन|रोग|हृदय|मस्तिष्क|पादप|जंतु|जीव विज्ञान|हार्मोन|एंजाइम|डीएनए|dna|श्वसन|पाचन)/.test(txt)) topic = 'जीव विज्ञान (Biology)';
+              else if (/(हड़प्पा|सिंधु|मौर्य|गुप्त|मुगल|अकबर|अशोक|गांधी|कांग्रेस|1857|1947|स्वतंत्रता|युद्ध|वंश|इतिहास|वेद|बुद्ध|महावीर)/.test(txt)) topic = 'इतिहास (History)';
+              else if (/(बल|त्वरण|वेग|ऊर्जा|शक्ति|विद्युत|चुंबक|प्रकाश|लेंस|दर्पण|ध्वनि|ऊष्मा|न्यूटन|ओम|मात्रक|तरंग)/.test(txt)) topic = 'भौतिक विज्ञान (Physics)';
+              else if (/(अम्ल|क्षार|लवण|परमाणु|अणु|तत्व|आवर्त सारणी|ऑक्सीजन|हाइड्रोजन|कार्बन|रसायन|धातु|अधातु|ph मान)/.test(txt)) topic = 'रसायन विज्ञान (Chemistry)';
+              else if (/(नदी|पर्वत|पठार|झील|जलवायु|मानसून|महासागर|महाद्वीप|अक्षांश|देशांतर|मिट्टी|मृदा|राष्ट्रीय उद्यान|बांध|भूगोल)/.test(txt)) topic = 'भूगोल (Geography)';
+              else if (/(संविधान|अनुच्छेद|संसद|राष्ट्रपति|प्रधानमंत्री|राज्यपाल|सर्वोच्च न्यायालय|मौलिक अधिकार|नीति निदेशक|पंचायती राज|संशोधन|चुनाव आयोग)/.test(txt)) topic = 'भारतीय राजव्यवस्था (Polity)';
+              else if (/(gdp|जीडीपी|आरबीआई|rbi|बैंक|मुद्रास्फीति|बजट|राजकोषीय|पंचवर्षीय|कर|gst|अर्थव्यवस्था|निर्यात|आयात)/.test(txt)) topic = 'अर्थव्यवस्था (Economy)';
+              else if (/(पुरस्कार|सम्मान|पद्म|भारत रत्न|नोबेल|ऑस्कर|अर्जुन|ज्ञानपीठ)/.test(txt)) topic = '🏆 पुरस्कार एवं सम्मान (Awards & Honours)';
+              else if (/(खेल|ओलंपिक|क्रिकेट|हॉकी|फुटबॉल|बैडमिंटन|शतरंज|खिलाड़ी|विश्व कप|ट्रॉफी)/.test(txt)) topic = '🏅 खेलकूद (Sports & Games)';
+              else if (/(नृत्य|संगीत|त्योहार|उत्सव|मेला|मंदिर|कला|शास्त्रीय|लोक नृत्य|वाद्य यंत्र)/.test(txt)) topic = '🎭 कला, नृत्य, संगीत व त्योहार (Art & Culture)';
+              else if (/(पुस्तक|लेखक|उपन्यास|रचना)/.test(txt)) topic = '📚 पुस्तकें एवं लेखक (Books & Authors)';
+              else if (/(अंतरराष्ट्रीय|संयुक्त राष्ट्र|un|unesco|who|wto|brics|g20|saarc|asean|सम्मेलन|मुख्यालय)/.test(txt)) topic = '🌐 अंतरराष्ट्रीय संगठन व सम्मेलन (Orgs & Summits)';
+              else if (/(isro|इसरो|drdo|उपग्रह|मिसाइल|अंतरिक्ष|रक्षा|रॉकेट|चंद्रयान|आदित्य)/.test(txt)) topic = '🚀 विज्ञान, अंतरिक्ष व रक्षा (Space & Defence)';
+              else if (/(दिवस|थीम|मनाया जाता है)/.test(txt)) topic = '📅 महत्वपूर्ण दिवस व थीम (Important Days)';
+              else if (/(योजना|अभियान|नियुक्ति|नियुक्त|2024|2025|2026|करेंट)/.test(txt)) topic = '📰 योजनाएँ, नियुक्तियाँ व करेंट अफेयर्स';
+              else topic = '🎯 विविध स्टैटिक GK (Miscellaneous)';
+            }
+          }
+          return { mainSubj, topic };
+        };
+
+        const buckets = new Map();
+        fullTest.questions.forEach(q => {
+          const { mainSubj, topic } = classifyQ(q);
+          const key = mainSubj + '||' + topic;
+          if (!buckets.has(key)) buckets.set(key, { mainSubj, topic, qs: [] });
+          buckets.get(key).qs.push(q);
+        });
+
+        const subjHiLocal = { Maths: 'गणित', Reasoning: 'रीज़निंग', 'GK & GS': 'सामान्य ज्ञान', Computer: 'Computer' };
+        const tsBase = Date.now();
+        const resultMini = [];
+        let counter = 0;
+
+        buckets.forEach(({ mainSubj, topic, qs }) => {
+          // Find max existing Set number for this (mainSubj, topic) in ntpc
+          let maxSet = 0;
+          (existingTestsList || []).forEach(et => {
+            if (et && et.category === 'ntpc' && et.subject === mainSubj && String(et.titleHi || '').startsWith(topic + ' — Set ')) {
+              const mSet = String(et.titleHi).match(/Set\s*(\d+)\s*$/i);
+              if (mSet) maxSet = Math.max(maxSet, parseInt(mSet[1], 10) || 0);
+            }
+          });
+
+          for (let i = 0; i < qs.length; i += 20) {
+            const chunk = qs.slice(i, i + 20);
+            maxSet += 1;
+            counter += 1;
+            const minsPerQ = mainSubj === 'Maths' ? 1.5 : (mainSubj === 'Reasoning' ? 1.0 : 0.75);
+            const mins = Math.max(5, Math.ceil(chunk.length * minsPerQ));
+            resultMini.push({
+              id: `ntpc-auto-${tsBase}-${counter}`,
+              num: String(maxSet),
+              category: 'ntpc',
+              subject: mainSubj,
+              subjectHi: subjHiLocal[mainSubj] || mainSubj,
+              titleHi: `${topic} — Set ${maxSet}`,
+              titleEn: `${topic} — Set ${maxSet}`,
+              timeSec: mins * 60,
+              negMode: fullTest.negMode || 'default',
+              questions: chunk
+            });
+          }
+        });
+        return resultMini;
+      };
 
       window.rpParseBulkTests = function(rawText, defaults) {
         let txt = String(rawText || '').replace(/^\uFEFF/, '').trim();
@@ -12701,9 +12831,19 @@
           };
         });
 
+        let autoMiniCreated = [];
+        const autoSplitOn = document.getElementById('admAutoSplitMiniChk')?.checked;
         createdTests.forEach(ct => {
           cts.push(ct);
           if (typeof TESTS_DATA !== 'undefined') TESTS_DATA.push(ct);
+          if (autoSplitOn && ct.questions.length >= 30 && (ct.category === 'ntpc' || ct.subject === 'NTPC CBT I' || ct.subject === 'Mixed')) {
+            const minis = window.rpBuildAutoMiniTestsFromFullTest(ct, cts);
+            minis.forEach(mt => {
+              cts.push(mt);
+              if (typeof TESTS_DATA !== 'undefined') TESTS_DATA.push(mt);
+              autoMiniCreated.push(mt);
+            });
+          }
         });
 
         window.__rpLastUploadedBulkFileName = '';
@@ -12719,10 +12859,11 @@
         const totalQs = createdTests.reduce((s, t) => s + t.questions.length, 0);
         const syncErrCode = ctSyncRes && ctSyncRes.error ? (ctSyncRes.error.code || ctSyncRes.error.message || '') : '';
         const ctSyncLbl = (ctSyncRes && ctSyncRes.offline) ? '📴 ऑफलाइन (लोकल सेव)' : (ctSyncRes && ctSyncRes.error ? `⚠️ सिंक त्रुटि${syncErrCode ? ' (' + syncErrCode + ')' : ''}` : '☁️ क्लाउड सिंक: हो गया');
+        const autoNote = autoMiniCreated.length > 0 ? ` + ${autoMiniCreated.length} विषयवार मिनी टेस्ट (20Q) ऑटो-बने` : '';
         if (stEl) {
           stEl.textContent = createdTests.length > 1
-            ? `✅ ${createdTests.length} अलग-अलग टेस्ट (${totalQs} प्रश्न) जुड़ गए! • ${ctSyncLbl}`
-            : `✅ "${createdTests[0].titleHi}" (${totalQs} प्रश्न) जुड़ गया! • ${ctSyncLbl}`;
+            ? `✅ ${createdTests.length} अलग-अलग टेस्ट (${totalQs} प्रश्न)${autoNote} जुड़ गए! • ${ctSyncLbl}`
+            : `✅ "${createdTests[0].titleHi}" (${totalQs} प्रश्न)${autoNote} जुड़ गया! • ${ctSyncLbl}`;
         }
         document.getElementById('admNewTestTitleHi').value = '';
         document.getElementById('admNewTestTitleEn').value = '';
