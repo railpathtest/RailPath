@@ -8795,8 +8795,13 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         if (overview) overview.classList.add('hidden');
         if (testsSection) testsSection.classList.remove('hidden');
         if (backHomeBtn) backHomeBtn.classList.remove('hidden');
-        if (activeHeading && catTitles[cat]) activeHeading.textContent = catTitles[cat];
-        if (topbarTitle) topbarTitle.textContent = shortTitles[cat] || 'Practice Tests';
+        const _allCats = (typeof window.rpGetAllCategoriesOrdered === 'function') ? window.rpGetAllCategoriesOrdered() : [];
+        const _catObj = _allCats.find(c => c.id === cat);
+        if (activeHeading) {
+          if (catTitles[cat]) activeHeading.textContent = catTitles[cat];
+          else if (_catObj) activeHeading.textContent = `${_catObj.icon || '📁'} ${_catObj.name}${_catObj.sub ? ' • ' + _catObj.sub : ''}`;
+        }
+        if (topbarTitle) topbarTitle.textContent = shortTitles[cat] || (_catObj ? (_catObj.short || _catObj.name) : 'Practice Tests');
         const sideBtn = document.querySelector(`[data-sidebar-cat="${cat}"]`);
         if (sideBtn) setActiveSidebar(sideBtn);
         if (cat === 'ntpc' && typeof window.openNtpcMode === 'function') window.openNtpcMode('dates');
