@@ -12470,6 +12470,42 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       }
 
       async function restoreBackupPayload(data) {
+        if (data && Array.isArray(data.tests) && data.tests.length && data.tests[0].questions && !Array.isArray(data.TESTS_DATA)) {
+          const converted = data.tests.map(t => ({
+            id: 'techgrade3-test-' + t.test_number,
+            num: t.test_number,
+            subject: data.exam || 'RRB TechGrade-III',
+            subjectHi: data.exam || 'RRB TechGrade-III',
+            titleHi: t.test_name || ('RRB TechGrade-III Test-' + t.test_number),
+            titleEn: t.test_name || ('RRB TechGrade-III Test-' + t.test_number),
+            timeSec: (t.time_limit_minutes || 120) * 60,
+            category: 'cat_techgrade_iii',
+            negMode: '1/3',
+            questions: (t.questions || []).map(q => ({
+              q: q.question || '',
+              o: [q.options?.A || '', q.options?.B || '', q.options?.C || '', q.options?.D || ''],
+              a: ['A', 'B', 'C', 'D'].indexOf(q.correct_option),
+              s: q.solution || '',
+              m: data.exam || 'RRB TechGrade-III',
+              si: q.image || ''
+            }))
+          }));
+          converted.forEach(ct => {
+            const idx = TESTS_DATA.findIndex(x => x.id === ct.id);
+            if (idx === -1) TESTS_DATA.push(ct);
+            else TESTS_DATA[idx] = ct;
+          });
+          try {
+            const cats = JSON.parse(localStorage.getItem('rp_custom_categories_v1') || '[]') || [];
+            if (!cats.some(c => c && c.id === 'cat_techgrade_iii')) {
+              cats.push({ id: 'cat_techgrade_iii', name: data.exam || 'RRB TechGrade-III', icon: '🔧', sub: converted.length + ' Mock Tests' });
+              localStorage.setItem('rp_custom_categories_v1', JSON.stringify(cats));
+            }
+          } catch (e) {}
+          if (window.__rpSaveExtDb) await window.__rpSaveExtDb({ TESTS_DATA });
+          if (window.__rpRefreshAllUi) window.__rpRefreshAllUi();
+          return;
+        }
         if (data && Array.isArray(data.TESTS_DATA) && !arguments[1]) {
           await window.__rpApplyExternalTestsJson(data, true);
           return;
@@ -12479,6 +12515,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         }
         if (data.localStorage) {
           Object.keys(data.localStorage).forEach(k => {
+            if (k === 'rp_custom_tests_v1') return;
             if (data.localStorage[k] !== null && data.localStorage[k] !== undefined) {
               try { localStorage.setItem(k, data.localStorage[k]); } catch (ex) {}
             }
