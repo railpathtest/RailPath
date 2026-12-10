@@ -3291,15 +3291,68 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 </div>
 <script>
     const TESTS_DATA = [];
-    window.__rpApplyExternalTestsJson = async function(payload) {
+    (function() {
+      const CACHE_DB = 'railpath_ext_cache_v1';
+      const CACHE_STORE = 'json_store';
+      function openExtDb() {
+        return new Promise((res, rej) => {
+          const req = indexedDB.open(CACHE_DB, 1);
+          req.onupgradeneeded = () => req.result.createObjectStore(CACHE_STORE);
+          req.onsuccess = () => res(req.result);
+          req.onerror = () => rej(req.error);
+        });
+      }
+      window.__rpSaveExtCache = async function(payload) {
+        try {
+          const db = await openExtDb();
+          await new Promise((res, rej) => {
+            const tx = db.transaction(CACHE_STORE, 'readwrite');
+            tx.objectStore(CACHE_STORE).put(payload, 'all_tests');
+            tx.oncomplete = res;
+            tx.onerror = rej;
+          });
+        } catch (e) {}
+      };
+      window.__rpLoadExtCache = async function() {
+        try {
+          const db = await openExtDb();
+          return await new Promise((res) => {
+            const tx = db.transaction(CACHE_STORE, 'readonly');
+            const req = tx.objectStore(CACHE_STORE).get('all_tests');
+            req.onsuccess = () => res(req.result || null);
+            req.onerror = () => res(null);
+          });
+        } catch (e) { return null; }
+      };
+    })();
+    window.__rpApplyExternalTestsJson = async function(payload, skipSaveCache) {
       if (!payload || typeof payload !== 'object') return false;
+      if (!skipSaveCache && window.__rpSaveExtCache) {
+        await window.__rpSaveExtCache(payload);
+      }
       if (Array.isArray(payload.TESTS_DATA) && payload.TESTS_DATA.length) {
-        TESTS_DATA.length = 0;
-        TESTS_DATA.push(...payload.TESTS_DATA);
-        try { localStorage.setItem('rp_ext_tests_count', String(TESTS_DATA.length)); } catch (e) {}
+        const seen = new Set(TESTS_DATA.map(x => x.id));
+        payload.TESTS_DATA.forEach(t => { if (t && !seen.has(t.id)) { TESTS_DATA.push(t); seen.add(t.id); } });
+      }
+      const b = payload.backup || payload;
+      if (b && b.localStorage && b.localStorage.rp_custom_tests_v1) {
+        try {
+          const ct = JSON.parse(b.localStorage.rp_custom_tests_v1);
+          if (Array.isArray(ct)) {
+            window.__rpBackupCustomTests = ct;
+            const seen = new Set(TESTS_DATA.map(x => x.id));
+            ct.forEach(t => { if (t && !seen.has(t.id)) { TESTS_DATA.push(t); seen.add(t.id); } });
+          }
+        } catch (e) {}
       }
       if (payload.backup && typeof restoreBackupPayload === 'function') {
-        await restoreBackupPayload(payload.backup);
+        await restoreBackupPayload(payload.backup, true);
+      }
+      if (typeof window.rpApplyQuestionEdits === 'function') {
+        try { window.rpApplyQuestionEdits(); } catch (e) {}
+      }
+      if (typeof refreshAppUI === 'function') {
+        try { refreshAppUI(); } catch (e) {}
       }
       return true;
     };
@@ -8795,13 +8848,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         if (overview) overview.classList.add('hidden');
         if (testsSection) testsSection.classList.remove('hidden');
         if (backHomeBtn) backHomeBtn.classList.remove('hidden');
-        const _allCats = (typeof window.rpGetAllCategoriesOrdered === 'function') ? window.rpGetAllCategoriesOrdered() : [];
-        const _catObj = _allCats.find(c => c.id === cat);
-        if (activeHeading) {
-          if (catTitles[cat]) activeHeading.textContent = catTitles[cat];
-          else if (_catObj) activeHeading.textContent = `${_catObj.icon || '📁'} ${_catObj.name}${_catObj.sub ? ' • ' + _catObj.sub : ''}`;
-        }
-        if (topbarTitle) topbarTitle.textContent = shortTitles[cat] || (_catObj ? (_catObj.short || _catObj.name) : 'Practice Tests');
+        if (activeHeading && catTitles[cat]) activeHeading.textContent = catTitles[cat];
+        if (topbarTitle) topbarTitle.textContent = shortTitles[cat] || 'Practice Tests';
         const sideBtn = document.querySelector(`[data-sidebar-cat="${cat}"]`);
         if (sideBtn) setActiveSidebar(sideBtn);
         if (cat === 'ntpc' && typeof window.openNtpcMode === 'function') window.openNtpcMode('dates');
@@ -12395,16 +12443,17 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         };
       }
 
-      async function restoreBackupPayload(data) {
-        if (data && Array.isArray(data.TESTS_DATA)) {
-          TESTS_DATA.length = 0;
-          TESTS_DATA.push(...data.TESTS_DATA);
-          if (data.backup) data = data.backup;
+      async function restoreBackupPayload(data, __skipExt) {
+        if (data && !__skipExt && (Array.isArray(data.TESTS_DATA) || (data.backup && data.backup.localStorage && data.backup.localStorage.rp_custom_tests_v1))) {
+          if (window.__rpApplyExternalTestsJson) {
+            await window.__rpApplyExternalTestsJson(data, false);
+            return;
+          }
         }
         if (data.localStorage) {
           Object.keys(data.localStorage).forEach(k => {
             if (data.localStorage[k] !== null && data.localStorage[k] !== undefined) {
-              try { localStorage.setItem(k, data.localStorage[k]); } catch (ex) {}
+              try { if (k === 'rp_custom_tests_v1' && String(data.localStorage[k]).length > 3000000) { try { window.__rpBackupCustomTests = JSON.parse(data.localStorage[k]); } catch(e){} } else { localStorage.setItem(k, data.localStorage[k]); } } catch (ex) {}
             }
           });
         }
@@ -15459,7 +15508,29 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           </div>
           <div class="questions">${qBlocks}</div>
           ${ansKeyBlock}
-        </body></html>`;
+        
+<script>
+(async function(){
+  try {
+    if (window.__rpLoadExtCache) {
+      const cached = await window.__rpLoadExtCache();
+      if (cached && window.__rpApplyExternalTestsJson) {
+        await window.__rpApplyExternalTestsJson(cached, true);
+      }
+    }
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      const res = await fetch('./railpath_all_tests.json');
+      if (res && res.ok) {
+        const d = await res.json();
+        if (d && window.__rpApplyExternalTestsJson) {
+          await window.__rpApplyExternalTestsJson(d, false);
+        }
+      }
+    }
+  } catch (e) {}
+})();
+</script>
+</body></html>`;
         return { test, htmlDoc };
       }
 
@@ -16237,21 +16308,4 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
   };
 })();
 </script>
-<iframe aria-hidden="true" frameborder="0" hspace="0" id="I0_1796801891756" marginheight="0" marginwidth="0" name="I0_1796801891756" ng-non-bindable="" scrolling="no" src="https://rrb-test-2bac3.firebaseapp.com/__/auth/iframe?apiKey=AIzaSyAy2FPH6myW7kVl7TMiIE6vF0DAg-pz4xg&amp;appName=%5BDEFAULT%5D&amp;v=11.0.2&amp;eid=p&amp;usegapi=1&amp;jsh=m%3B%2F_%2Fscs%2Fabc-static%2F_%2Fjs%2Fk%3Dgapi.lb.en.smUXTMp7CeY.O%2Fd%3D1%2Frs%3DAHpOoo_-UMASGI-dbLvJPxfO6N46l3l46A%2Fm%3D__features__#id=I0_1796801891756&amp;_gfid=I0_1796801891756&amp;parent=https%3A%2F%2Frailpathtest.github.io&amp;pfname=&amp;rpctoken=35979291" style="position: absolute; top: -100px; width: 1px; height: 1px;" tabindex="-1" vspace="0" width="100%"></iframe>
-<script>
-(function(){
-  if (location.protocol === 'http:' || location.protocol === 'https:') {
-    fetch('./railpath_all_tests.json')
-      .then(r => r.ok ? r.json() : null)
-      .then(async d => {
-        if (d && window.__rpApplyExternalTestsJson) {
-          await window.__rpApplyExternalTestsJson(d);
-          if (typeof renderHome === 'function') renderHome();
-          else if (typeof init === 'function') init();
-        }
-      })
-      .catch(() => {});
-  }
-})();
-</script>
-</body></html>
+<iframe aria-hidden="true" frameborder="0" hspace="0" id="I0_1796801891756" marginheight="0" marginwidth="0" name="I0_1796801891756" ng-non-bindable="" scrolling="no" src="https://rrb-test-2bac3.firebaseapp.com/__/auth/iframe?apiKey=AIzaSyAy2FPH6myW7kVl7TMiIE6vF0DAg-pz4xg&amp;appName=%5BDEFAULT%5D&amp;v=11.0.2&amp;eid=p&amp;usegapi=1&amp;jsh=m%3B%2F_%2Fscs%2Fabc-static%2F_%2Fjs%2Fk%3Dgapi.lb.en.smUXTMp7CeY.O%2Fd%3D1%2Frs%3DAHpOoo_-UMASGI-dbLvJPxfO6N46l3l46A%2Fm%3D__features__#id=I0_1796801891756&amp;_gfid=I0_1796801891756&amp;parent=https%3A%2F%2Frailpathtest.github.io&amp;pfname=&amp;rpctoken=35979291" style="position: absolute; top: -100px; width: 1px; height: 1px;" tabindex="-1" vspace="0" width="100%"></iframe></body></html>
