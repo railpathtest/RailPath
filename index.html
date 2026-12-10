@@ -3291,16 +3291,92 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 </div>
 <script>
     const TESTS_DATA = [];
-    window.__rpApplyExternalTestsJson = async function(payload) {
+    window.__rpSaveExtDb = function(payload) {
+      return new Promise((resolve) => {
+        try {
+          const req = indexedDB.open('railpath_ext_db_v1', 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('ext')) db.createObjectStore('ext');
+          };
+          req.onsuccess = (e) => {
+            const db = e.target.result;
+            const tx = db.transaction('ext', 'readwrite');
+            tx.objectStore('ext').put(payload, 'all_tests');
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          };
+          req.onerror = () => resolve(false);
+        } catch (err) { resolve(false); }
+      });
+    };
+    window.__rpLoadExtDb = function() {
+      return new Promise((resolve) => {
+        try {
+          const req = indexedDB.open('railpath_ext_db_v1', 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('ext')) db.createObjectStore('ext');
+          };
+          req.onsuccess = (e) => {
+            const db = e.target.result;
+            const tx = db.transaction('ext', 'readonly');
+            const g = tx.objectStore('ext').get('all_tests');
+            g.onsuccess = () => resolve(g.result || null);
+            g.onerror = () => resolve(null);
+          };
+          req.onerror = () => resolve(null);
+        } catch (err) { resolve(null); }
+      });
+    };
+    window.__rpMergeCustomTestsIntoData = function(customList) {
+      if (!Array.isArray(customList)) return;
+      window.__rpBackupCustomTests = customList;
+      customList.forEach(ct => {
+        const idx = TESTS_DATA.findIndex(x => x.id === ct.id);
+        if (idx === -1) TESTS_DATA.push(ct);
+        else TESTS_DATA[idx] = ct;
+      });
+    };
+    window.__rpRefreshAllUi = function() {
+      try {
+        if (window.rpApplyQuestionEdits) {
+          window.rpApplyQuestionEdits(JSON.parse(localStorage.getItem('rp_question_edits_v1') || '{}'));
+        }
+        if (window.rpApplyTestOverridesAndOrder) window.rpApplyTestOverridesAndOrder();
+      } catch (e) {}
+      if (typeof renderHome === 'function') renderHome();
+      if (typeof renderSidebar === 'function') renderSidebar();
+      if (typeof renderAnalytics === 'function') renderAnalytics();
+    };
+    window.__rpApplyExternalTestsJson = async function(payload, persistToIdb = true) {
       if (!payload || typeof payload !== 'object') return false;
       if (Array.isArray(payload.TESTS_DATA) && payload.TESTS_DATA.length) {
         TESTS_DATA.length = 0;
         TESTS_DATA.push(...payload.TESTS_DATA);
-        try { localStorage.setItem('rp_ext_tests_count', String(TESTS_DATA.length)); } catch (e) {}
       }
-      if (payload.backup && typeof restoreBackupPayload === 'function') {
-        await restoreBackupPayload(payload.backup);
+      if (payload.backup) {
+        const b = payload.backup;
+        if (b.localStorage) {
+          Object.keys(b.localStorage).forEach(k => {
+            if (b.localStorage[k] === null || b.localStorage[k] === undefined) return;
+            if (k === 'rp_custom_tests_v1') {
+              try {
+                const parsed = JSON.parse(b.localStorage[k]);
+                window.__rpMergeCustomTestsIntoData(parsed);
+              } catch (e) {}
+            }
+            try { localStorage.setItem(k, b.localStorage[k]); } catch (ex) {}
+          });
+        }
+        if (typeof restoreBackupPayload === 'function') {
+          await restoreBackupPayload(b, true);
+        }
       }
+      if (persistToIdb && window.__rpSaveExtDb) {
+        await window.__rpSaveExtDb(payload);
+      }
+      window.__rpRefreshAllUi();
       return true;
     };
     const STORAGE_KEY = 'rrb_sci_mock_20_35_v1';
@@ -4117,13 +4193,15 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           let statsLine = `${cTests.length} टेस्ट • ${cQs.toLocaleString('en-IN')} प्रश्न`;
           let badgeText = `${cTests.length} टेस्ट`;
           if (cat.id === 'ntpc') {
-            const fullCount = cTests.filter(t => t.subject === 'NTPC CBT I' || (t.questions && t.questions.length >= 90)).length || 24;
-            statsLine = `${fullCount} शिफ्ट • 2,400 प्रश्न • विषय-वार व फुल टेस्ट`;
+            const fullShifts = cTests.filter(t => t.subject === 'NTPC CBT I' || (t.questions && t.questions.length >= 90));
+            const fullCount = fullShifts.length;
+            const fullQs = fullShifts.reduce((sum, t) => sum + ((t.questions || []).length), 0);
+            statsLine = `${fullCount} शिफ्ट • ${fullQs.toLocaleString('en-IN')} प्रश्न • विषय-वार व फुल टेस्ट`;
             badgeText = `${fullCount} शिफ्ट`;
           } else if (cat.id === 'cat_1796801930580') {
             const fullShifts = cTests.filter(t => t.subject === 'Mixed' || (t.questions && t.questions.length >= 70));
-            const fullCount = fullShifts.length || 9;
-            const fullQs = fullShifts.reduce((sum, t) => sum + ((t.questions || []).length), 0) || 675;
+            const fullCount = fullShifts.length;
+            const fullQs = fullShifts.reduce((sum, t) => sum + ((t.questions || []).length), 0);
             statsLine = `${fullCount} शिफ्ट • ${fullQs.toLocaleString('en-IN')} प्रश्न • विषय-वार व फुल टेस्ट`;
             badgeText = `${fullCount} शिफ्ट`;
           }
@@ -12391,10 +12469,14 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       }
 
       async function restoreBackupPayload(data) {
-        if (data && Array.isArray(data.TESTS_DATA)) {
-          TESTS_DATA.length = 0;
-          TESTS_DATA.push(...data.TESTS_DATA);
-          if (data.backup) data = data.backup;
+        if (data && Array.isArray(data.TESTS_DATA) && !arguments[1]) {
+          await window.__rpApplyExternalTestsJson(data, true);
+          return;
+        }
+        if (data && data.localStorage && data.localStorage.rp_custom_tests_v1) {
+          try {
+            window.__rpMergeCustomTestsIntoData(JSON.parse(data.localStorage.rp_custom_tests_v1));
+          } catch (e) {}
         }
         if (data.localStorage) {
           Object.keys(data.localStorage).forEach(k => {
@@ -15454,7 +15536,30 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           </div>
           <div class="questions">${qBlocks}</div>
           ${ansKeyBlock}
-        </body></html>`;
+        
+<script>
+(async function(){
+  try {
+    if (window.__rpLoadExtDb) {
+      const cached = await window.__rpLoadExtDb();
+      if (cached && window.__rpApplyExternalTestsJson) {
+        await window.__rpApplyExternalTestsJson(cached, false);
+      }
+    }
+  } catch (e) {}
+  if (location.protocol === 'http:' || location.protocol === 'https:') {
+    fetch('./railpath_all_tests.json')
+      .then(r => r.ok ? r.json() : null)
+      .then(async d => {
+        if (d && window.__rpApplyExternalTestsJson) {
+          await window.__rpApplyExternalTestsJson(d, true);
+        }
+      })
+      .catch(() => {});
+  }
+})();
+</script>
+</body></html>`;
         return { test, htmlDoc };
       }
 
@@ -16232,21 +16337,4 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
   };
 })();
 </script>
-<iframe aria-hidden="true" frameborder="0" hspace="0" id="I0_1796801891756" marginheight="0" marginwidth="0" name="I0_1796801891756" ng-non-bindable="" scrolling="no" src="https://rrb-test-2bac3.firebaseapp.com/__/auth/iframe?apiKey=AIzaSyAy2FPH6myW7kVl7TMiIE6vF0DAg-pz4xg&amp;appName=%5BDEFAULT%5D&amp;v=11.0.2&amp;eid=p&amp;usegapi=1&amp;jsh=m%3B%2F_%2Fscs%2Fabc-static%2F_%2Fjs%2Fk%3Dgapi.lb.en.smUXTMp7CeY.O%2Fd%3D1%2Frs%3DAHpOoo_-UMASGI-dbLvJPxfO6N46l3l46A%2Fm%3D__features__#id=I0_1796801891756&amp;_gfid=I0_1796801891756&amp;parent=https%3A%2F%2Frailpathtest.github.io&amp;pfname=&amp;rpctoken=35979291" style="position: absolute; top: -100px; width: 1px; height: 1px;" tabindex="-1" vspace="0" width="100%"></iframe>
-<script>
-(function(){
-  if (location.protocol === 'http:' || location.protocol === 'https:') {
-    fetch('./railpath_all_tests.json')
-      .then(r => r.ok ? r.json() : null)
-      .then(async d => {
-        if (d && window.__rpApplyExternalTestsJson) {
-          await window.__rpApplyExternalTestsJson(d);
-          if (typeof renderHome === 'function') renderHome();
-          else if (typeof init === 'function') init();
-        }
-      })
-      .catch(() => {});
-  }
-})();
-</script>
-</body></html>
+<iframe aria-hidden="true" frameborder="0" hspace="0" id="I0_1796801891756" marginheight="0" marginwidth="0" name="I0_1796801891756" ng-non-bindable="" scrolling="no" src="https://rrb-test-2bac3.firebaseapp.com/__/auth/iframe?apiKey=AIzaSyAy2FPH6myW7kVl7TMiIE6vF0DAg-pz4xg&amp;appName=%5BDEFAULT%5D&amp;v=11.0.2&amp;eid=p&amp;usegapi=1&amp;jsh=m%3B%2F_%2Fscs%2Fabc-static%2F_%2Fjs%2Fk%3Dgapi.lb.en.smUXTMp7CeY.O%2Fd%3D1%2Frs%3DAHpOoo_-UMASGI-dbLvJPxfO6N46l3l46A%2Fm%3D__features__#id=I0_1796801891756&amp;_gfid=I0_1796801891756&amp;parent=https%3A%2F%2Frailpathtest.github.io&amp;pfname=&amp;rpctoken=35979291" style="position: absolute; top: -100px; width: 1px; height: 1px;" tabindex="-1" vspace="0" width="100%"></iframe></body></html>
