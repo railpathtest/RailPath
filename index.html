@@ -3908,7 +3908,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 
     function rpPrepTransItem(htmlStr, targetLang) {
       const raw = String(htmlStr || '').trim();
-      if (!raw) return { raw, skip: true, result: raw };
+      if (!raw || targetLang !== 'en') return { raw, skip: true, result: raw };
       const srcLang = detectTextLang(raw);
       if (srcLang === targetLang) return { raw, skip: true, result: raw };
       const cKey = targetLang + '::' + raw.slice(0, 180) + '::' + raw.length;
@@ -3995,6 +3995,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     }
 
     async function rpTranslateBatch(htmlList, targetLang) {
+      if (targetLang !== 'en') return (htmlList || []).map(h => String(h || ''));
       const preps = (htmlList || []).map(h => rpPrepTransItem(h, targetLang));
       const todoIdxs = [];
       preps.forEach((p, idx) => { if (!p.skip) todoIdxs.push(idx); });
@@ -5080,7 +5081,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         : (state.marked[idx] ? 'रिव्यू हटाएँ' : 'रिव्यू');
 
       const targetLang = state.testLang || 'hi';
-      const needsTr = detectTextLang(q.q) !== targetLang || (q.o || []).some(o => detectTextLang(o) !== targetLang) || (showFeedback && q.s && detectTextLang(q.s) !== targetLang);
+      const needsTr = targetLang === 'en' && (detectTextLang(q.q) !== targetLang || (q.o || []).some(o => detectTextLang(o) !== targetLang) || (showFeedback && q.s && detectTextLang(q.s) !== targetLang));
       if (needsTr) {
         const reqToken = `${t.id}_${idx}_${targetLang}_${Date.now()}`;
         state._langReqToken = reqToken;
@@ -5827,7 +5828,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       updateTestLangUI();
       if (q) {
         const targetLang = state.testLang || 'hi';
-        const needsRevTr = detectTextLang(q.q) !== targetLang || (q.o || []).some(o => detectTextLang(o) !== targetLang) || (q.s && detectTextLang(q.s) !== targetLang);
+        const needsRevTr = targetLang === 'en' && (detectTextLang(q.q) !== targetLang || (q.o || []).some(o => detectTextLang(o) !== targetLang) || (q.s && detectTextLang(q.s) !== targetLang));
         if (needsRevTr) {
           const revToken = `rev_${origIdx}_${targetLang}_${Date.now()}`;
           state._revLangToken = revToken;
