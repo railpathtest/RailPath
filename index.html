@@ -9136,7 +9136,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 
       const catTitles = {
         sm: '🧪 Science Magnet Test (35 टेस्ट)',
-        pyq: '📚 PYQ 2025–26 (90 टेस्ट)',
+        pyq: '📚 PYQ 2025–26 (88 टेस्ट)',
         notes: '📖 Class Notes Test (76 टेस्ट)',
         ntpc: '🚆 NTPC PYQ • 24 शिफ्ट (CEN 06/2025)',
         cat_1796801930580: '📁 ALP PYQ • 9 शिफ्ट (CEN 1/2026)'
@@ -16102,6 +16102,122 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
   }
 
 
+  const PHYSICS_CHAPTERS = [
+    'मात्रक एवं मापन (Unit & Measurement)',
+    'गति (Motion)',
+    'बल एवं गति के नियम (Force & Laws of Motion)',
+    'गुरुत्वाकर्षण (Gravitation)',
+    'कार्य, ऊर्जा एवं शक्ति (Work, Energy & Power)',
+    'ध्वनि (Sound)',
+    'प्रकाश का परावर्तन (Reflection of Light)',
+    'प्रकाश का अपवर्तन (Refraction of Light)',
+    'मानव नेत्र (Human Eye)',
+    'प्रिज्म (Prism)',
+    'विद्युत (Electricity)',
+    'विद्युत धारा का चुंबकीय प्रभाव (Magnetic Effect of Electric Current)',
+    'पृथ्वी एक तंत्र के रूप में (Earth as a System)'
+  ];
+
+  const CHEMISTRY_CHAPTERS = [
+    'पदार्थ (Matter)',
+    'पदार्थ का वर्गीकरण (Classification of Matter)',
+    'परमाणु एवं अणु (Atom & Molecule)',
+    'परमाणु संरचना (Atomic Structure)',
+    'रासायनिक अभिक्रिया (Chemical Reactions)',
+    'अम्ल, क्षारक एवं लवण (Acid, Base & Salt)',
+    'धातु एवं अधातु (Metals & Non-metals)',
+    'कार्बन एवं इसके यौगिक (Carbon & its Compound)'
+  ];
+
+  const BIOLOGY_CHAPTERS = [
+    'कोशिका (Cell)',
+    'उत्तक (Tissue)',
+    'जीवों का वर्गीकरण (Classification of Organisms)',
+    'वनस्पति विज्ञान (Botany)',
+    'पोषण (Nutrition)',
+    'पाचन तंत्र (Digestive System)',
+    'श्वसन तंत्र (Respiratory System)',
+    'रक्त (Blood)',
+    'परिसंचरण तंत्र (Circulatory System)',
+    'उत्सर्जन तंत्र (Excretory System)',
+    'कंकाल तंत्र (Skeletal System)',
+    'तंत्रिका तंत्र (Nervous System)',
+    'अंतःस्रावी तंत्र (Endocrine System)',
+    'जीवों में प्रजनन (Reproduction in Organism)',
+    'आनुवंशिकी (Heredity)',
+    'पर्यावरण (Environment)',
+    'खाद्य संसाधनों में सुधार (Improvement in Food Resources)'
+  ];
+
+  const ALL_SCIENCE_CHAPTERS = [...PHYSICS_CHAPTERS, ...CHEMISTRY_CHAPTERS, ...BIOLOGY_CHAPTERS];
+
+  function getScienceSubCat(titleHi) {
+    const t = String(titleHi || '').trim();
+    if (PHYSICS_CHAPTERS.includes(t)) return 'physics';
+    if (CHEMISTRY_CHAPTERS.includes(t)) return 'chemistry';
+    if (BIOLOGY_CHAPTERS.includes(t)) return 'biology';
+    const tl = t.toLowerCase();
+    if (/physics|मात्रक|गति|बल|गुरुत्व|कार्य|ध्वनि|परावर्तन|अपवर्तन|नेत्र|प्रिज्म|विद्युत|चुंबकीय|पृथ्वी/.test(tl)) return 'physics';
+    if (/chemistry|पदार्थ|परमाणु|अणु|अभिक्रिया|अम्ल|क्षार|लवण|धातु|कार्बन/.test(tl)) return 'chemistry';
+    return 'biology';
+  }
+
+  function mapScienceChapter(rawSub, rawTop, qObj) {
+    const qChap = String((qObj && qObj.chapter) || '').trim();
+    if (ALL_SCIENCE_CHAPTERS.includes(qChap)) return qChap;
+    const rt = String(rawTop || '').trim();
+    if (ALL_SCIENCE_CHAPTERS.includes(rt)) return rt;
+    const foundByEn = ALL_SCIENCE_CHAPTERS.find(ch => {
+      const m = ch.match(/\(([^()]+)\)/);
+      return m && rt && m[1].toLowerCase() === rt.toLowerCase();
+    });
+    if (foundByEn) return foundByEn;
+    const ql = String((qObj && qObj.q) || '').replace(/<[^>]+>/g, ' ').toLowerCase();
+    if (/^Phys/i.test(rawSub) || rawSub === 'भौतिक विज्ञान (Physics)') {
+      if (/मात्रक|इकाई|si|विमा|मापन/.test(ql)) return 'मात्रक एवं मापन (Unit & Measurement)';
+      if (/त्वरण|वेग|चाल|विस्थापन|दूरी-समय|प्रक्षेप्य/.test(ql)) return 'गति (Motion)';
+      if (/बल|संवेग|जड़त्व|न्यूटन|घर्षण/.test(ql)) return 'बल एवं गति के नियम (Force & Laws of Motion)';
+      if (/गुरुत्व|द्रव्यमान|भार|पलायन|केप्लर|आर्किमिडीज|उत्प्लावन/.test(ql)) return 'गुरुत्वाकर्षण (Gravitation)';
+      if (/कार्य|ऊर्जा|शक्ति|जूल|वाट|गतिज|स्थितिज/.test(ql)) return 'कार्य, ऊर्जा एवं शक्ति (Work, Energy & Power)';
+      if (/ध्वनि|आवृत्ति|तरंग|प्रतिध्वनि|सोनार|डेसीबल/.test(ql)) return 'ध्वनि (Sound)';
+      if (/परावर्तन|समतल दर्पण|अवतल दर्पण|उत्तल दर्पण/.test(ql)) return 'प्रकाश का परावर्तन (Reflection of Light)';
+      if (/अपवर्तन|लेंस|अपवर्तनांक|स्नेल|पूर्ण आंतरिक/.test(ql)) return 'प्रकाश का अपवर्तन (Refraction of Light)';
+      if (/नेत्र|निकट दृष्टि|दूर दृष्टि|रेटिना|कॉर्निया|जरा-दूर/.test(ql)) return 'मानव नेत्र (Human Eye)';
+      if (/प्रिज्म|विक्षेपण|इंद्रधनुष|प्रकीर्णन/.test(ql)) return 'प्रिज्म (Prism)';
+      if (/चुंबक|चुंबकीय|फ्लेमिंग|विद्युत चुंबक|प्रेरण|मोटर|जनित्र/.test(ql)) return 'विद्युत धारा का चुंबकीय प्रभाव (Magnetic Effect of Electric Current)';
+      if (/विद्युत|प्रतिरोध|वोल्ट|एम्पियर|ओम|परिपथ|धारा/.test(ql)) return 'विद्युत (Electricity)';
+      if (/पृथ्वी|ग्रीनहाउस|ओजोन|सौर|ज्वार/.test(ql)) return 'पृथ्वी एक तंत्र के रूप में (Earth as a System)';
+      return 'मात्रक एवं मापन (Unit & Measurement)';
+    }
+    if (/^Chem/i.test(rawSub) || rawSub === 'रसायन विज्ञान (Chemistry)') {
+      if (/आवर्त सारणी|वर्गीकरण|मिश्रण|यौगिक|तत्व|विलयन|कोलॉइड/.test(ql)) return 'पदार्थ का वर्गीकरण (Classification of Matter)';
+      if (/परमाणु भार|मोल|अणु|परमाणुकता|एवोगैड्रो/.test(ql)) return 'परमाणु एवं अणु (Atom & Molecule)';
+      if (/इलेक्ट्रॉन|प्रोटॉन|न्यूट्रॉन|समस्थानिक|समभारिक|कक्षक|संयोजकता/.test(ql)) return 'परमाणु संरचना (Atomic Structure)';
+      if (/अभिक्रिया|ऑक्सीकरण|अपचयन|उत्प्रेरक|संतुलित/.test(ql)) return 'रासायनिक अभिक्रिया (Chemical Reactions)';
+      if (/अम्ल|क्षार|लवण|ph|लिटमस|उदासीनीकरण/.test(ql)) return 'अम्ल, क्षारक एवं लवण (Acid, Base & Salt)';
+      if (/धातु|अधातु|अयस्क|मिश्र धातु|जंग|सोडियम|लोहा|तांबा/.test(ql)) return 'धातु एवं अधातु (Metals & Non-metals)';
+      if (/कार्बन|हाइड्रोकार्बन|एल्केन|एल्कीन|इथेनॉल|बहुलक|हीरा|ग्रेफाइट/.test(ql)) return 'कार्बन एवं इसके यौगिक (Carbon & its Compound)';
+      return 'पदार्थ (Matter)';
+    }
+    if (/ऊतक|जाइलम|फ्लोएम|एपिथीलियम/.test(ql)) return 'उत्तक (Tissue)';
+    if (/वर्गीकरण|जगत|मोनेरा|प्रोटिस्टा|कवक|शैवाल|ब्रायोफाइटा|स्तनधारी|आर्थ्रोपोडा/.test(ql)) return 'जीवों का वर्गीकरण (Classification of Organisms)';
+    if (/पादप|पौधे|प्रकाश संश्लेषण|जड़|तना|पत्ती|पुष्प|परागण/.test(ql)) return 'वनस्पति विज्ञान (Botany)';
+    if (/विटामिन|पोषण|प्रोटीन|कार्बोहाइड्रेट|वसा|खनिज/.test(ql)) return 'पोषण (Nutrition)';
+    if (/पाचन|आमाशय|यकृत|अग्न्याशय|एंजाइम|आंत|लार/.test(ql)) return 'पाचन तंत्र (Digestive System)';
+    if (/श्वसन|फेफड़े|ग्लूकोज|ऑक्सीश्वसन/.test(ql)) return 'श्वसन तंत्र (Respiratory System)';
+    if (/रक्त|हीमोग्लोबिन|प्लाज्मा|प्लेटलेट्स|आरबीसी|डब्ल्यूबीसी|ब्लड ग्रुप/.test(ql)) return 'रक्त (Blood)';
+    if (/हृदय|धमनी|शिरा|परिसंचरण|रक्तचाप/.test(ql)) return 'परिसंचरण तंत्र (Circulatory System)';
+    if (/वृक्क|किडनी|नेफ्रॉन|उत्सर्जन|यूरिया/.test(ql)) return 'उत्सर्जन तंत्र (Excretory System)';
+    if (/कंकाल|हड्डी|अस्थि|उपास्थि|जोड़/.test(ql)) return 'कंकाल तंत्र (Skeletal System)';
+    if (/मस्तिष्क|तंत्रिका|न्यूरॉन|मेरुरज्जु/.test(ql)) return 'तंत्रिका तंत्र (Nervous System)';
+    if (/हार्मोन|ग्रंथि|पीयूष|थायरॉयड|इंसुलिन|अंतःस्रावी/.test(ql)) return 'अंतःस्रावी तंत्र (Endocrine System)';
+    if (/प्रजनन|निषेचन|युग्मनज|परागकण|लैंगिक/.test(ql)) return 'जीवों में प्रजनन (Reproduction in Organism)';
+    if (/आनुवंशिकी|डीएनए|जीन|गुणसूत्र|मेंडल/.test(ql)) return 'आनुवंशिकी (Heredity)';
+    if (/पर्यावरण|पारिस्थितिकी|खाद्य श्रृंखला|प्रदूषण|जैव विविधता/.test(ql)) return 'पर्यावरण (Environment)';
+    if (/फसल|खाद|उर्वरक|पशुपालन|मत्स्य|मधुमक्खी/.test(ql)) return 'खाद्य संसाधनों में सुधार (Improvement in Food Resources)';
+    return 'कोशिका (Cell)';
+  }
+
   const MASTER_CHAPTERS = {
     Maths: [
       'लाभ एवं हानि (Profit & Loss)',
@@ -16141,11 +16257,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       'Similarities & Differences',
       'Syllogism'
     ],
-    Science: [
-      'भौतिक विज्ञान (Physics)',
-      'रसायन विज्ञान (Chemistry)',
-      'जीव विज्ञान (Biology)'
-    ],
+    Science: ALL_SCIENCE_CHAPTERS,
     'GK & GS': [
       'इतिहास (History)',
       'भूगोल (Geography)',
@@ -16162,6 +16274,12 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       '🎯 विविध स्टैटिक GK (Miscellaneous)'
     ]
   };
+
+  const SCIENCE_SUBS = [
+    { id: 'physics', icon: '⚡', label: 'भौतिक विज्ञान (Physics)' },
+    { id: 'chemistry', icon: '🧪', label: 'रसायन विज्ञान (Chemistry)' },
+    { id: 'biology', icon: '🧬', label: 'जीव विज्ञान (Biology)' }
+  ];
 
   const MATH_SUBS = [
     { id: 'arithmetic', icon: '🧮', label: 'अंकगणित (Arithmetic)' },
@@ -16392,14 +16510,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             addQ('Maths', MATH_MAP[rawTop] || rawTop || 'संख्या पद्धति (Number System)', q);
           } else if (/^Reason/i.test(rawSub)) {
             addQ('Reasoning', REAS_MAP[rawTop] || rawTop || 'Analytical Reasoning', q);
-          } else if (/^Phys/i.test(rawSub)) {
-            addQ('Science', 'भौतिक विज्ञान (Physics)', q);
-          } else if (/^Chem/i.test(rawSub)) {
-            addQ('Science', 'रसायन विज्ञान (Chemistry)', q);
-          } else if (/^Bio/i.test(rawSub) || rawTop === 'General Science & Life Science (Class 10)') {
-            addQ('Science', 'जीव विज्ञान (Biology)', q);
-          } else if (/^Science/i.test(rawSub)) {
-            addQ('Science', rawTop || 'जीव विज्ञान (Biology)', q);
+          } else if (/^Phys/i.test(rawSub) || /^Chem/i.test(rawSub) || /^Bio/i.test(rawSub) || /^Science/i.test(rawSub) || rawTop === 'General Science & Life Science (Class 10)') {
+            addQ('Science', mapScienceChapter(rawSub, rawTop, q), q);
           } else if (/^Comp/i.test(rawSub) && catId === 'ntpc') {
             addQ('Computer', 'कंप्यूटर का परिचय (Computer Basics)', q);
           } else if (/^Current/i.test(rawSub)) {
@@ -16407,14 +16519,14 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           } else if (rawTop === 'Static GK' || !rawTop) {
             const gkTopic = classifyStaticGk(q);
             if (gkTopic === 'भौतिक विज्ञान (Physics)' || gkTopic === 'रसायन विज्ञान (Chemistry)' || gkTopic === 'जीव विज्ञान (Biology)') {
-              addQ('Science', gkTopic, q);
+              addQ('Science', mapScienceChapter(gkTopic, rawTop, q), q);
             } else {
               addQ('GK & GS', gkTopic, q);
             }
           } else {
             const mappedGk = GK_MAP[rawTop] || '🎯 विविध स्टैटिक GK (Miscellaneous)';
             if (mappedGk === 'भौतिक विज्ञान (Physics)' || mappedGk === 'रसायन विज्ञान (Chemistry)' || mappedGk === 'जीव विज्ञान (Biology)') {
-              addQ('Science', mappedGk, q);
+              addQ('Science', mapScienceChapter(mappedGk, rawTop, q), q);
             } else {
               addQ('GK & GS', mappedGk, q);
             }
@@ -16473,7 +16585,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     window._catUiStates = window._catUiStates || {};
     const curCat = (typeof state !== 'undefined' && state.categoryFilter) ? state.categoryFilter : 'ntpc';
     const activeCatKey = curCat;
-    if (!window._catUiStates[activeCatKey]) window._catUiStates[activeCatKey] = { mode: 'full', subj: 'Maths', mathSub: 'arithmetic', gkSub: 'history', showCompleted: false };
+    if (!window._catUiStates[activeCatKey]) window._catUiStates[activeCatKey] = { mode: 'full', subj: 'Maths', mathSub: 'arithmetic', scienceSub: 'physics', gkSub: 'history', showCompleted: false };
     const ui = window._catUiStates[activeCatKey];
     const activeCat = activeCatKey;
     const isAlpCat = (activeCat === 'cat_1796801930580');
@@ -16639,6 +16751,31 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         subjTests = subjTests.filter(t => getMathSubCat(t.titleHi) === ui.mathSub);
       }
 
+      if (ui.subj === 'Science') {
+        const sciCounts = { physics: 0, chemistry: 0, biology: 0 };
+        subjTests.forEach(t => {
+          const sc = getScienceSubCat(t.titleHi);
+          sciCounts[sc] = (sciCounts[sc] || 0) + (t.questions || []).length;
+        });
+        if (!SCIENCE_SUBS.some(ss => ss.id === ui.scienceSub)) ui.scienceSub = 'physics';
+
+        gkSubTabsHtml = `
+          <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+            ${SCIENCE_SUBS.map(ss => {
+              const active = ui.scienceSub === ss.id;
+              return `
+                <button type="button" data-ntpc-sciencesub="${escN(ss.id)}" class="shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${active ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}">
+                  <span>${ss.icon}</span>
+                  <span>${escN(ss.label)} (${sciCounts[ss.id] || 0})</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+        subjTests = subjTests.filter(t => getScienceSubCat(t.titleHi) === ui.scienceSub);
+      }
+
       if (ui.subj === 'GK & GS') {
         const gkCounts = {};
         GK_SUBS.forEach(gs => gkCounts[gs.id] = 0);
@@ -16677,6 +16814,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       if (!qFilter && MASTER_CHAPTERS[ui.subj]) {
         MASTER_CHAPTERS[ui.subj].forEach(ch => {
           if (ui.subj === 'Maths' && getMathSubCat(ch) !== ui.mathSub) return;
+          if (ui.subj === 'Science' && getScienceSubCat(ch) !== ui.scienceSub) return;
           if (ui.subj === 'GK & GS' && getGkSubCat(ch) !== ui.gkSub) return;
           topicMap.set(ch, { topic: ch, items: [] });
         });
@@ -16907,6 +17045,13 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     cont.querySelectorAll('[data-ntpc-mathsub]').forEach(btn => {
       btn.addEventListener('click', () => {
         ui.mathSub = btn.getAttribute('data-ntpc-mathsub');
+        window.renderNtpcSection();
+      });
+    });
+
+    cont.querySelectorAll('[data-ntpc-sciencesub]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ui.scienceSub = btn.getAttribute('data-ntpc-sciencesub');
         window.renderNtpcSection();
       });
     });
