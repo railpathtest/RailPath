@@ -3523,6 +3523,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       showAnalytics: false,
       pausedTest: null,
       pausedTests: {},
+      submittedPausedAt: {},
+      _testSubmitted: false,
       testLang: (function(){ try { return localStorage.getItem('rp_test_lang_v1') || 'hi'; } catch(e){ return 'hi'; } })(),
       reviewFilter: 'all',
       reviewSubFilter: 'all',
@@ -3675,6 +3677,9 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             if (typeof parsed.negativeMarking === 'boolean') {
               state.negativeMarking = parsed.negativeMarking;
             }
+            if (parsed.submittedPausedAt && typeof parsed.submittedPausedAt === 'object') {
+              state.submittedPausedAt = parsed.submittedPausedAt;
+            }
             if (parsed.pausedTests && typeof parsed.pausedTests === 'object') {
               state.pausedTests = parsed.pausedTests;
             }
@@ -3734,10 +3739,14 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     };
 
     function isPausedSnapshotStale(p) {
-      if (!p || typeof p !== 'object' || !p.id || p.practiceMode) return false;
+      if (!p || typeof p !== 'object' || !p.id) return false;
+      const updTs = Number(p.updatedAt || 0);
+      const pk = getPausedKey(p.id, Boolean(p.practiceMode));
+      const subTs = (state.submittedPausedAt && Number(state.submittedPausedAt[pk] || 0)) || 0;
+      if (subTs > 0 && updTs <= subTs) return true;
+      if (p.practiceMode) return false;
       const compTs = window.rpGetCompletedTimestamp(p.id);
       if (compTs <= 0) return false;
-      const updTs = Number(p.updatedAt || 0);
       return updTs <= compTs;
     }
 
@@ -3783,7 +3792,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           progress: state.progress,
           negativeMarking: state.negativeMarking,
           pausedTest: state.pausedTest,
-          pausedTests: state.pausedTests || {}
+          pausedTests: state.pausedTests || {},
+          submittedPausedAt: state.submittedPausedAt || {}
         }));
         if (!skipCloud) localStorage.setItem('rp_offline_dirty', String(Date.now()));
       } catch (e) {}
@@ -3793,7 +3803,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     }
 
     // --- Bilingual Question Switch (HI <-> EN) ---
-    const RP_TRANS_CACHE_KEY = 'rp_trans_cache_v1';
+    const RP_TRANS_CACHE_KEY = 'rp_trans_cache_v3';
+    try { localStorage.removeItem('rp_trans_cache_v1'); localStorage.removeItem('rp_trans_cache_v2'); } catch (e) {}
     let rpTransCache = {};
     try { rpTransCache = JSON.parse(localStorage.getItem(RP_TRANS_CACHE_KEY) || '{}') || {}; } catch (e) {}
     function saveRpTransCache() {
@@ -3893,6 +3904,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       return out;
     }
 
+    const RP_PROTECTED_MATH_UNIT_RE = /(?:\b(?:sin|cos|tan|cot|sec|cosec|csc|sinh|cosh|tanh|arcsin|arccos|arctan|log|ln|exp|lim|mod|lcm|hcf|gcd)\b(?:\s*[²³⁰¹⁴⁵⁶⁷⁸⁹]|\s*\^\s*[-+]?\d+)?|(?:\b\d+(?:\.\d+)?\s*)?\b(?:km|m|cm|mm|dm|nm|μm|um|ft|yd|mi|l|ml|dl|kl|g|kg|gm|mg|N|J|W|C|rad|deg)\s*\/\s*(?:h|hr|hrs|s|sec|secs|min|mins|m|cm|km|m²|m³|cm²|cm³|L|mol|kg|g|day|yr)\b(?:[²³]|\s*\^\s*[-+]?\d+)?|\b(?:km|cm|mm|dm|nm|μm|um|ft|yd|mi|ml|dl|kl|kg|gm|mg|mcg|ug|kN|kJ|kW|MW|GW|Hz|kHz|MHz|GHz|kV|mV|mA|μA|kΩ|MΩ|Pa|kPa|MPa|cal|kcal|mol|eV|keV|MeV|rad|deg|rpm|rps|mph|kmph|sec|secs|min|mins|hr|hrs)\b(?:[²³]|\s*\^\s*[-+]?\d+)?|\b\d+(?:\.\d+)?\s*(?:in|l|m|g|s|h|A|V|W|N|J|C)\b(?:[²³]|\s*\^\s*[-+]?\d+)?|\b(?:sq|cu)\.?\s*(?:cm|m|km|ft|in|yd|mi)\b)/gi;
+
     function rpPrepTransItem(htmlStr, targetLang) {
       const raw = String(htmlStr || '').trim();
       if (!raw) return { raw, skip: true, result: raw };
@@ -3908,6 +3921,33 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       });
       safe = safe.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
       if (!safe) return { raw, skip: true, result: raw };
+      if (targetLang === 'hi') {
+        const plainNoTok = safe.replace(/\[\[RPTOK\d+\]\]/g, '').trim();
+        if (!plainNoTok) return { raw, skip: true, result: raw };
+        const strippedMathUnits = plainNoTok.replace(RP_PROTECTED_MATH_UNIT_RE, '').trim();
+        // Skip pure codes, letter-series, trig/math expressions, or unit values (e.g. "cos 45°", "18 km/h", "20 m/sec", "15 ft/hr", "TMN 55")
+        if (!/[a-z]{2,}/.test(strippedMathUnits)) {
+          const allCapsPhrase = /^(?:NONE OF THESE|ALL OF THE ABOVE|BOTH [A-Z0-9]+ AND [A-Z0-9]+|NEITHER|DATA INADEQUATE|CANNOT BE DETERMINED)$/i.test(plainNoTok);
+          if (!allCapsPhrase) return { raw, skip: true, result: raw };
+        }
+        // Protect math/trig functions and units inside mixed English sentences
+        safe = safe.replace(RP_PROTECTED_MATH_UNIT_RE, (m) => {
+          const id = `[[RPTOK${tokens.length}]]`;
+          tokens.push(m);
+          return id;
+        });
+        // Protect uppercase letter codes, alphanumeric series, and single-letter labels from Hindi transliteration
+        safe = safe.replace(/\b(?:[A-Z]{2,}[0-9]*|[A-Z][0-9]+|[A-Z](?=\s*[\(,\.\-:;\/=\+\*\?]|\s+(?:and|or|to|from|is|are|was|were|sits|sitting|faces|facing|left|right|between|next|opposite|brother|sister|father|mother|son|daughter|wife|husband|of|in|at|on|than|&)\b)|[A-HJ-Z])\b/g, (m, offset, full) => {
+          if (m === 'I') {
+            const after = full.slice(offset + 1);
+            if (/^\s+(?:am|was|were|have|had|will|would|can|could|shall|should|do|did|don't|didn't|think|know)\b/i.test(after)) return m;
+          }
+          if (/^\[\[RPTOK\d+\]\]$/.test(m)) return m;
+          const id = `[[RPTOK${tokens.length}]]`;
+          tokens.push(m);
+          return id;
+        });
+      }
       return { raw, skip: false, cKey, tokens, safe, srcLang };
     }
 
@@ -4671,6 +4711,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         clearInterval(state.timerId);
         state.timerId = null;
       }
+      state._testSubmitted = false;
       state.activeTest = testObj;
       state.practiceMode = Boolean(isPractice);
       const n = testObj.questions.length;
@@ -4773,7 +4814,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     }
 
     function autoSaveActiveTest(skipCloud = true) {
-      if (!state.activeTest) return;
+      if (!state.activeTest || state._testSubmitted) return;
       const tv = document.getElementById('testView');
       if (!tv || tv.classList.contains('hidden')) return;
       const snap = buildPausedSnapshot();
@@ -4818,6 +4859,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     function resumeSavedPausedTest(ptOverride) {
       const pt = ptOverride || state.pausedTest;
       if (!pt) return;
+      state._testSubmitted = false;
       let testObj = null;
       if (pt.isNtpc && pt.ntpcShiftId && !Array.isArray(pt.randomQuestions) && Array.isArray(window.NTPC_SHIFTS_DATA)) {
         const sh = window.NTPC_SHIFTS_DATA.find(x => Number(x.shift_id) === Number(pt.ntpcShiftId));
@@ -5346,6 +5388,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     }
 
     function finishTest() {
+      state._testSubmitted = true;
       if (state.timerId) {
         clearInterval(state.timerId);
         state.timerId = null;
@@ -5371,6 +5414,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       const timeTaken = state.totalTime - Math.max(0, state.timeLeft);
 
       const pKey = getPausedKey(t.id, state.practiceMode);
+      if (!state.submittedPausedAt || typeof state.submittedPausedAt !== 'object') {
+        state.submittedPausedAt = {};
+      }
+      state.submittedPausedAt[pKey] = Date.now();
       let pausedCleared = false;
       if (state.pausedTests && state.pausedTests[pKey]) {
         delete state.pausedTests[pKey];
@@ -5390,7 +5437,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         state.pausedTest = remKeys.length > 0 ? state.pausedTests[remKeys[remKeys.length - 1]] : null;
         pausedCleared = true;
       }
-      if (pausedCleared) saveProgress(Boolean(t.isNtpc && !state.practiceMode));
+      saveProgress(false);
+      if (typeof window.updatePausedBannerUI === 'function') {
+        window.updatePausedBannerUI();
+      }
       if (t.isNtpc && !state.practiceMode && typeof window.recordNtpcResult === 'function') {
         window.recordNtpcResult(t, correct, wrong, skipped, accuracy, rawScore, state.answers, timeTaken, state.qTimes);
       }
@@ -7651,6 +7701,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           negativeMarking: state.negativeMarking,
           pausedTest: compactSinglePaused,
           pausedTests: compactPaused,
+          submittedPausedAt: state.submittedPausedAt || {},
           ntpcProgress: np,
           appSettings: getAppSettingsForCloud(),
           updatedAt: Date.now()
@@ -7782,6 +7833,15 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             }
           });
           state.progress = mProg;
+          if (sData.submittedPausedAt && typeof sData.submittedPausedAt === 'object') {
+            const mSub = Object.assign({}, state.submittedPausedAt || {});
+            Object.keys(sData.submittedPausedAt).forEach(sk => {
+              const cv = Number(sData.submittedPausedAt[sk] || 0);
+              const lv = Number(mSub[sk] || 0);
+              if (cv > lv) mSub[sk] = cv;
+            });
+            state.submittedPausedAt = mSub;
+          }
           if (sData.pausedTests && typeof sData.pausedTests === 'object') {
             const cleanedCloudPaused = {};
             Object.keys(sData.pausedTests).forEach(pk => {
@@ -7921,6 +7981,15 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             }
           });
           state.progress = merged;
+          if (data.submittedPausedAt && typeof data.submittedPausedAt === 'object') {
+            const mSub = Object.assign({}, state.submittedPausedAt || {});
+            Object.keys(data.submittedPausedAt).forEach(sk => {
+              const cv = Number(data.submittedPausedAt[sk] || 0);
+              const lv = Number(mSub[sk] || 0);
+              if (cv > lv) mSub[sk] = cv;
+            });
+            state.submittedPausedAt = mSub;
+          }
           if (data.pausedTests && typeof data.pausedTests === 'object') {
             const cleanedCloudPaused = {};
             Object.keys(data.pausedTests).forEach(pk => {
