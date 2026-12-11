@@ -3672,12 +3672,9 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             if (parsed.pausedTests && typeof parsed.pausedTests === 'object') {
               state.pausedTests = parsed.pausedTests;
             }
-            Object.keys(state.pausedTests || {}).forEach(k => {
-              if (state.pausedTests[k] && state.pausedTests[k].practiceMode) delete state.pausedTests[k];
-            });
-            if (parsed.pausedTest && typeof parsed.pausedTest === 'object' && !parsed.pausedTest.practiceMode) {
+            if (parsed.pausedTest && typeof parsed.pausedTest === 'object') {
               state.pausedTest = parsed.pausedTest;
-              const pk = `${parsed.pausedTest.id}::exam`;
+              const pk = getPausedKey(parsed.pausedTest.id, parsed.pausedTest.practiceMode);
               if (!state.pausedTests[pk]) state.pausedTests[pk] = parsed.pausedTest;
             } else {
               const rem = Object.values(state.pausedTests || {});
@@ -3743,14 +3740,14 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       if (state.pausedTests && typeof state.pausedTests === 'object') {
         Object.keys(state.pausedTests).forEach(pk => {
           const p = state.pausedTests[pk];
-          if (!p || p.practiceMode || isPausedSnapshotStale(p)) {
+          if (!p || isPausedSnapshotStale(p)) {
             delete state.pausedTests[pk];
             changed = true;
           }
         });
       }
-      if (state.pausedTest && (state.pausedTest.practiceMode || isPausedSnapshotStale(state.pausedTest))) {
-        const rem = Object.values(state.pausedTests || {}).filter(p => p && !p.practiceMode);
+      if (state.pausedTest && isPausedSnapshotStale(state.pausedTest)) {
+        const rem = Object.values(state.pausedTests || {}).filter(p => Boolean(p));
         state.pausedTest = rem.length ? rem[rem.length - 1] : null;
         changed = true;
       }
@@ -3758,7 +3755,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     };
 
     window.getPausedTestInfo = function(id, isPractice) {
-      if (!id || isPractice) return null;
+      if (!id) return null;
       const pk = getPausedKey(id, isPractice);
       let found = null;
       if (state.pausedTests && state.pausedTests[pk]) {
@@ -4067,13 +4064,13 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       const list = [];
       const seen = new Set();
       Object.values(state.pausedTests || {}).forEach(p => {
-        if (!p || p.practiceMode || p.bannerDismissed || isPausedSnapshotStale(p)) return;
+        if (!p || p.bannerDismissed || isPausedSnapshotStale(p)) return;
         if (getPausedCategory(p) === cat) {
           list.push(p);
           seen.add(p.id);
         }
       });
-      if (state.pausedTest && !state.pausedTest.practiceMode && !state.pausedTest.bannerDismissed && !isPausedSnapshotStale(state.pausedTest)) {
+      if (state.pausedTest && !state.pausedTest.bannerDismissed && !isPausedSnapshotStale(state.pausedTest)) {
         if (getPausedCategory(state.pausedTest) === cat && !seen.has(state.pausedTest.id)) {
           list.push(state.pausedTest);
         }
@@ -4677,7 +4674,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     }
 
     function autoSaveActiveTest(skipCloud = true) {
-      if (!state.activeTest || state.practiceMode) return;
+      if (!state.activeTest) return;
       const tv = document.getElementById('testView');
       if (!tv || tv.classList.contains('hidden')) return;
       const snap = buildPausedSnapshot();
@@ -7683,7 +7680,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             const cleanedCloudPaused = {};
             Object.keys(sData.pausedTests).forEach(pk => {
               const p = sData.pausedTests[pk];
-              if (!p || p.practiceMode) return;
+              if (!p) return;
               cleanedCloudPaused[pk] = (p.isNtpc && p.ntpcShiftId) ? Object.assign({}, p, { randomQuestions: null }) : p;
             });
             state.pausedTests = Object.assign({}, cleanedCloudPaused, state.pausedTests || {});
@@ -7822,7 +7819,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             const cleanedCloudPaused = {};
             Object.keys(data.pausedTests).forEach(pk => {
               const p = data.pausedTests[pk];
-              if (!p || p.practiceMode) return;
+              if (!p) return;
               cleanedCloudPaused[pk] = (p.isNtpc && p.ntpcShiftId) ? Object.assign({}, p, { randomQuestions: null }) : p;
             });
             state.pausedTests = Object.assign({}, cleanedCloudPaused, state.pausedTests || {});
