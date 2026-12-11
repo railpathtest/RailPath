@@ -403,14 +403,16 @@
     /* Responsive Explanation SVGs */
     #solText svg, #revList svg, .rp-exp-svg svg {
       width: 100% !important;
-      max-width: 440px !important;
-      max-height: 240px !important;
+      max-width: 520px !important;
+      max-height: 360px !important;
       height: auto !important;
+      padding: 4px !important;
     }
     @media (max-width: 639px) {
       #solText svg, #revList svg, .rp-exp-svg svg {
         max-width: 100% !important;
-        max-height: 230px !important;
+        max-height: 340px !important;
+        padding: 4px !important;
       }
     }
   </style>
@@ -4859,7 +4861,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       }
       }
 
-      document.getElementById('qText').innerHTML = q.q;
+      document.getElementById('qText').innerHTML = String(q.q || '').replace(/\[Image:\s*(https?:\/\/[^\]\s]+)\s*\]/gi, '<div class="mt-2"><img src="$1" alt="Question Image" loading="lazy" style="max-width:100%;height:auto;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;padding:4px;display:block;"/></div>');
 
       const letters = ['A', 'B', 'C', 'D', 'E'];
       const optContainer = document.getElementById('optionsList');
@@ -8512,7 +8514,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         const allowNtpc = allowAllCats || selectedMixCats.has('ntpc');
 
         function getMixQuestionSubj(q, t) {
-          const qs = String((q && (q.subject || q.sub)) || '').trim();
+          let qs = String((q && (q.subject || q.sub)) || '').trim();
+          if (qs === 'General Awareness' || qs === 'GK' || qs === 'GS') qs = 'GK & GS';
           if (qs && qs !== 'General') return qs;
           const qm = String((q && q.m) || '').trim();
           if (qm.includes('|')) {
@@ -8543,75 +8546,12 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           if (/^ntpc\s+/i.test(s) || /^alp\s+/i.test(s) || /^rrb\s+techgrade/i.test(s)) return false;
           return true;
         }
-        const CHAPTER_ORDER_RULES = [
-          // Maths: Arithmetic first (1..99)
-          [1, /संख्या पद्धति|number system/i],
-          [2, /ल\.स\.|म\.स\.|लघुत्तम|महत्तम|lcm|hcf/i],
-          [3, /सरलीकरण|simplification/i],
-          [4, /घातांक|करणी|indices|surds/i],
-          [5, /भिन्न|दशमलव|fraction|decimal/i],
-          [6, /औसत|average/i],
-          [7, /अनुपात|समानुपात|ratio|proportion/i],
-          [8, /साझेदारी|partnership/i],
-          [9, /आयु|ages/i],
-          [10, /मिश्रण|पृथ्थीकरण|mixture|alligation/i],
-          [11, /प्रतिशत|percentage/i],
-          [12, /लाभ|हानि|बट्टा|profit|loss|discount/i],
-          [13, /साधारण ब्याज|simple interest/i],
-          [14, /चक्रवृद्धि ब्याज|compound interest/i],
-          [15, /समय एवं कार्य|कार्य एवं समय|नल एवं टंकी|time\s*&?\s*work|pipe|cistern/i],
-          [16, /समय,? चाल|रेलगाड़ी|नाव|धारा|speed|distance|train|boat/i],
-          [17, /गणितीय संक्रिया|mathematical operation/i],
-          // Maths: Advance Maths next (101..199)
-          [101, /बीजगणित|द्विघात|बहुपद|समीकरण|algebra|quadratic|polynomial/i],
-          [102, /ज्यामिति|geometry/i],
-          [103, /निर्देशांक|coordinate/i],
-          [104, /क्षेत्रमिति|mensuration/i],
-          [105, /त्रिकोणमिति|ऊँचाई|trigonometry|height/i],
-          [106, /सांख्यिकी|statistics/i],
-          [107, /प्रायिकता|क्रमचय|संचय|probability|permutation|combination/i],
-          [108, /आँकड़ा|आँकड़ों|data interpretation/i],
-          // Reasoning (201..299)
-          [201, /सादृश्यता|analogy/i],
-          [202, /वर्गीकरण|classification|odd one/i],
-          [203, /श्रृंखला|series/i],
-          [204, /कोडिंग|डिकोडिंग|coding|decoding/i],
-          [205, /रक्त संबंध|blood relation/i],
-          [206, /दिशा|दूरी|direction/i],
-          [207, /क्रम|बैठक|ranking|seating|order/i],
-          [208, /वेन आरेख|venn/i],
-          [209, /न्याय निगमन|syllogism/i],
-          [210, /कथन|निष्कर्ष|तर्क|statement|conclusion|assumption/i],
-          [211, /कैलेंडर|घड़ी|calendar|clock/i],
-          [212, /पासा|घन|dice|cube/i],
-          [213, /दर्पण|जल|आकृति|mirror|water|figure/i],
-          // Physics (301..399)
-          [301, /मात्रक|मापन|unit|measurement/i],
-          [302, /गति|बल|न्यूटन|motion|force|newton|gravitation|गुरुत्वाकर्षण/i],
-          [303, /कार्य|ऊर्जा|शक्ति|work|energy|power/i],
-          [304, /ध्वनि|तरंग|sound|wave/i],
-          [305, /ऊष्मा|ताप|heat|thermo/i],
-          [306, /प्रकाश|लेंस|दर्पण|light|optics|lens/i],
-          [307, /विद्युत|चुंबक|electric|magnet|current|ohm/i],
-          // Chemistry (401..499)
-          [401, /पदार्थ|परमाणु|अणु|matter|atom|molecule/i],
-          [402, /आवर्त सारणी|तत्व|periodic|element/i],
-          [403, /अम्ल|क्षार|लवण|acid|base|salt|ph/i],
-          [404, /धातु|अधातु|मिश्रधातु|metal|alloy/i],
-          [405, /कार्बन|रसायन|रासायनिक|carbon|organic|chemical/i],
-          // Biology (501..599)
-          [501, /कोशिका|ऊतक|cell|tissue|osmosis/i],
-          [502, /वर्गीकरण|पादप|जंतु|kingdom|plant|animal/i],
-          [503, /पाचन|श्वसन|परिसंचरण|उत्सर्जन|तंत्रिका|digest|respirat|circulat|nervous|human/i],
-          [504, /विटामिन|पोषण|रोग|vitamin|nutrition|disease/i],
-          [505, /आनुवंशिकी|पर्यावरण|पारिस्थितिकी|genetic|ecology|environment/i]
-        ];
+        const OFFICIAL_SYLLABUS_ORDER = ["सरलीकरण (Simplification)", "दशमलव एवं भिन्न (Decimal & Fraction)", "समांतर एवं गुणोत्तर श्रेणी (AP GP)", "प्रतिशत (Percentage)", "वेन आरेख (Venn Diagram)", "लाभ एवं हानि (Profit & Loss)", "साधारण एवं चक्रवृद्धि ब्याज (Simple & Compound Interest)", "अनुपात एवं समानुपात (Ratio & Proportion)", "साझेदारी (Partnership)", "मिश्रण एवं एलीगेशन (Mixture & Alligation)", "आयु (Age)", "औसत (Average)", "समय एवं कार्य (Time & Work)", "नल एवं टंकी (Pipe & Cistern)", "समय, चाल एवं दूरी (Time Speed & Distance)", "रेलगाड़ी (Train)", "नाव एवं धारा (Boat & Stream)", "दौड़ (Race)", "क्रमचय एवं संचय (Permutation & Combination)", "प्रायिकता (Probability)", "संख्या पद्धति (Number System)", "ल.स. एवं म.स. (LCM & HCF)", "क्षेत्रमिति (2D) (Mensuration (2D))", "क्षेत्रमिति (3D) (Mensuration (3D))", "बीजगणित (Algebra)", "त्रिकोणमिति (Trigonometry)", "प्रतिलोम त्रिकोणमिति (Inverse Trigonometry)", "ऊँचाई एवं दूरी (Height & Distance)", "ज्यामिति (Geometry)", "निर्देशांक ज्यामिति (Co-ordinate Geometry)", "प्रारंभिक सांख्यिकी (Elementary Statistics)", "मात्रक एवं मापन (Unit & Measurement)", "गति (Motion)", "बल एवं गति के नियम (Force & Laws of Motion)", "गुरुत्वाकर्षण (Gravitation)", "कार्य, ऊर्जा एवं शक्ति (Work, Energy & Power)", "प्रकाश का परावर्तन (Reflection of Light)", "प्रकाश का अपवर्तन (Refraction of Light)", "मानव नेत्र (Human Eye)", "ध्वनि (Sound)", "विद्युत (Electricity)", "विद्युत धारा का चुंबकीय प्रभाव (Magnetic Effect of Electric Current)", "प्रिज्म (Prism)", "पृथ्वी एक तंत्र के रूप में (Earth as a System)", "पदार्थ (Matter)", "पदार्थ का वर्गीकरण (Classification of Matter)", "परमाणु एवं अणु (Atom & Molecule)", "परमाणु संरचना (Atomic Structure)", "रासायनिक अभिक्रिया (Chemical Reactions)", "अम्ल, क्षारक एवं लवण (Acid, Base & Salt)", "धातु एवं अधातु (Metals & Non-metals)", "कार्बन एवं इसके यौगिक (Carbon & its Compound)", "पोषण (Nutrition)", "पाचन तंत्र (Digestive System)", "रक्त (Blood)", "परिसंचरण तंत्र (Circulatory System)", "उत्सर्जन तंत्र (Excretory System)", "श्वसन तंत्र (Respiratory System)", "तंत्रिका तंत्र (Nervous System)", "अंतःस्रावी तंत्र (Endocrine System)", "कोशिका (Cell)", "उत्तक (Tissue)", "जीवों में प्रजनन (Reproduction in Organism)", "आनुवंशिकी (Heredity)", "खाद्य संसाधनों में सुधार (Improvement in Food Resources)", "कंकाल तंत्र (Skeletal System)", "वनस्पति विज्ञान (Botany)", "जीवों का वर्गीकरण (Classification of Organisms)", "पर्यावरण (Environment)", "सादृश्य (समानता) (Analogies)", "अक्षर एवं संख्या श्रृंखला (Alphabetical & Number Series)", "कोडिंग-डिकोडिंग (Coding-Decoding)", "गणितीय संक्रियाएँ (Mathematical Operations)", "संबंध (Relationships)", "न्यायवाक्य (Syllogism)", "जंबलिंग (Jumbling)", "वेन आरेख (Venn Diagram)", "आँकड़ा व्याख्या एवं पर्याप्तता (Data Interpretation & Sufficiency)", "निष्कर्ष एवं निर्णय लेना (Conclusions & Decision Making)", "समानताएँ एवं भिन्नताएँ (Similarities & Differences)", "विश्लेषणात्मक तर्क (Analytical Reasoning)", "वर्गीकरण (Classification)", "दिशा ज्ञान (Directions)", "कथन – तर्क एवं पूर्वधारणाएँ (Statement – Arguments & Assumptions)", "राष्ट्रीय एवं अंतर्राष्ट्रीय समसामयिक घटनाएँ (Current Events (National & International))", "खेल (Games & Sports)", "भारत की कला एवं संस्कृति (Art & Culture of India)", "भारतीय साहित्य (Indian Literature)", "भारत के स्मारक एवं स्थान (Monuments & Places of India)", "सामान्य विज्ञान एवं जीव विज्ञान (कक्षा 10 स्तर) (General Science & Life Science (Class 10))", "भारत का इतिहास एवं स्वतंत्रता संग्राम (History of India & Freedom Struggle)", "भूगोल – भारत एवं विश्व (भौतिक, सामाजिक, आर्थिक) (Geography – India & World)", "भारतीय राजव्यवस्था एवं शासन (संविधान) (Indian Polity & Governance)", "वैज्ञानिक एवं तकनीकी विकास (अंतरिक्ष, परमाणु कार्यक्रम) (Scientific & Technological Developments)", "संयुक्त राष्ट्र एवं प्रमुख विश्व संगठन (UN & Important World Organisations)", "पर्यावरणीय मुद्दे (Environmental Issues)", "कंप्यूटर की मूल बातें एवं अनुप्रयोग (Basics of Computers & Applications)", "सामान्य संक्षिप्त रूप (Common Abbreviations)", "भारत की परिवहन प्रणाली (Transport Systems in India)", "भारतीय अर्थव्यवस्था (Indian Economy)", "प्रसिद्ध व्यक्तित्व (भारत एवं विश्व) (Famous Personalities (India & World))", "सरकार की प्रमुख योजनाएँ (Flagship Government Programmes)", "भारत के वनस्पति एवं जीव-जंतु (Flora & Fauna of India)", "भारत के प्रमुख सरकारी एवं सार्वजनिक क्षेत्र संगठन (Important Govt & PSU Organisations)", "पुरस्कार एवं सम्मान (Awards & Honours)", "भारतीय रेलवे (रेलवे GK एवं अपडेट) (Indian Railways (Railway GK & Updates))", "स्थैतिक सामान्य ज्ञान (Static GK)"];
+        const OFFICIAL_SYLLABUS_RANK = new Map(OFFICIAL_SYLLABUS_ORDER.map((c, idx) => [c, idx]));
         function getChapterRank(tg) {
-          const s = String(tg || '');
-          for (const [rank, rx] of CHAPTER_ORDER_RULES) {
-            if (rx.test(s)) return rank;
-          }
-          return 999;
+          const s = String(tg || '').trim();
+          if (OFFICIAL_SYLLABUS_RANK.has(s)) return OFFICIAL_SYLLABUS_RANK.get(s);
+          return 9999;
         }
         function getMixQuestionTopicTag(q, t) {
           const qt = String((q && (q.topic || q.chapter || q.chap)) || '').trim();
@@ -8794,7 +8734,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 
       function launchCustomMix(isPractice) {
         const getQSubj = (q, t) => {
-          const qs = String((q && (q.subject || q.sub)) || '').trim();
+          let qs = String((q && (q.subject || q.sub)) || '').trim();
+          if (qs === 'General Awareness' || qs === 'GK' || qs === 'GS') qs = 'GK & GS';
           if (qs && qs !== 'General') return qs;
           const qm = String((q && q.m) || '').trim();
           if (qm.includes('|')) {
