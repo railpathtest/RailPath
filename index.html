@@ -484,6 +484,10 @@
     body { padding-bottom: env(safe-area-inset-bottom); }
     body.dark-mode { background-color: var(--rp-bg-page) !important; color: #e2e8f0 !important; }
     body.dark-mode .bg-white { background-color: var(--rp-bg-card) !important; color: #e2e8f0 !important; }
+    sub { font-size: 0.72em !important; line-height: 0; vertical-align: sub; }
+    body.dark-mode svg { color: #0f172a !important; }
+    body.dark-mode #solText svg, body.dark-mode #revList svg, body.dark-mode #reviewList svg, body.dark-mode #practiceSolBox svg, body.dark-mode #qText svg, body.dark-mode .q-html svg, body.dark-mode .sol-html svg { background: #ffffff !important; background-color: #ffffff !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important; border-radius: 8px !important; }
+    body.dark-mode .sol-html table, body.dark-mode #practiceSolBox table, body.dark-mode #solText table, body.dark-mode #reviewList table { color: #0f172a !important; }
     body.dark-mode .bg-slate-50, body.dark-mode #testView, body.dark-mode #chapterOneLinerView, body.dark-mode #pdfLibraryView, body.dark-mode #adminPanelView { background-color: var(--rp-bg-page) !important; }
     body.dark-mode #chapterOneLinerView select, body.dark-mode #chapterOneLinerView input, body.dark-mode #pdfLibraryView select, body.dark-mode #pdfLibraryView input, body.dark-mode #adminPanelView select, body.dark-mode #adminPanelView input, body.dark-mode #adminPanelView textarea { background-color: var(--rp-input-bg) !important; color: var(--rp-text-main) !important; border-color: var(--rp-input-border) !important; }
     body.dark-mode .bg-slate-100 { background-color: var(--rp-bg-muted) !important; color: #e2e8f0 !important; }
@@ -3889,46 +3893,139 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       return out;
     }
 
-    async function rpTranslateHtml(htmlStr, targetLang) {
+    function rpPrepTransItem(htmlStr, targetLang) {
       const raw = String(htmlStr || '').trim();
-      if (!raw) return raw;
+      if (!raw) return { raw, skip: true, result: raw };
       const srcLang = detectTextLang(raw);
-      if (srcLang === targetLang) return raw;
+      if (srcLang === targetLang) return { raw, skip: true, result: raw };
       const cKey = targetLang + '::' + raw.slice(0, 180) + '::' + raw.length;
-      if (rpTransCache[cKey]) return rpTransCache[cKey];
-
+      if (rpTransCache[cKey]) return { raw, skip: true, result: rpTransCache[cKey] };
       const tokens = [];
-      let safe = raw.replace(/<span class="rp-frac">.*?<\/span>|<img\b[^>]*>/gi, (m) => {
+      let safe = raw.replace(/<svg\b[^>]*>[\s\S]*?<\/svg>|<span class="rp-frac">.*?<\/span>|<img\b[^>]*>|<su[bp]\b[^>]*>.*?<\/su[bp]>/gi, (m) => {
         const id = ` [[RPTOK${tokens.length}]] `;
         tokens.push(m);
         return id;
       });
       safe = safe.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-      if (!safe) return raw;
+      if (!safe) return { raw, skip: true, result: raw };
+      return { raw, skip: false, cKey, tokens, safe, srcLang };
+    }
+
+    function rpRestoreTransItem(prep, trText) {
+      let tr = String(trText || '');
+      prep.tokens.forEach((tok, i) => {
+        tr = tr.replace(new RegExp(`\\[\\[\\s*RPTOK${i}\\s*\\]\\]`, 'gi'), tok);
+      });
+      tr = tr.replace(/\n/g, '<br/>');
+      if (tr && tr !== prep.raw) {
+        rpTransCache[prep.cKey] = tr;
+      }
+      return tr || prep.raw;
+    }
+
+    async function rpMyMemoryTranslate(text, srcLang, targetLang) {
+      const sl = srcLang === 'en' ? 'en' : 'hi';
+      const tl = targetLang === 'en' ? 'en' : 'hi';
+      if (sl === tl) return text;
+      const chunks = [];
+      let rem = String(text || '');
+      while (rem.length > 450) {
+        let cut = rem.lastIndexOf('।', 450);
+        if (cut < 120) cut = rem.lastIndexOf('.', 450);
+        if (cut < 120) cut = rem.lastIndexOf(' ', 450);
+        if (cut < 120) cut = 450;
+        chunks.push(rem.slice(0, cut + 1));
+        rem = rem.slice(cut + 1).trim();
+      }
+      if (rem) chunks.push(rem);
+      const out = [];
+      for (const ch of chunks) {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 6500);
+        const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(ch)}&langpair=${sl}|${tl}`;
+        const res = await fetch(url, { signal: ctrl.signal });
+        clearTimeout(tid);
+        if (!res.ok) throw new Error('MyMemory HTTP ' + res.status);
+        const data = await res.json();
+        const t = data && data.responseData && data.responseData.translatedText;
+        if (!t) throw new Error('Empty MyMemory response');
+        out.push(t);
+      }
+      return out.join(' ');
+    }
+
+    async function rpTranslateBatch(htmlList, targetLang) {
+      const preps = (htmlList || []).map(h => rpPrepTransItem(h, targetLang));
+      const todoIdxs = [];
+      preps.forEach((p, idx) => { if (!p.skip) todoIdxs.push(idx); });
+      if (!todoIdxs.length) return preps.map(p => p.result);
 
       if (navigator.onLine !== false) {
+        const SEP = '\n@@RP_SPLIT_99@@\n';
+        const joined = todoIdxs.map(i => preps[i].safe).join(SEP);
+        let gOk = false;
         try {
           const ctrl = new AbortController();
-          const tid = setTimeout(() => ctrl.abort(), 4500);
-          const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(safe)}`;
+          const tid = setTimeout(() => ctrl.abort(), 8500);
+          const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(joined)}`;
           const res = await fetch(url, { signal: ctrl.signal });
           clearTimeout(tid);
           if (res.ok) {
             const data = await res.json();
             if (Array.isArray(data) && Array.isArray(data[0])) {
-              let tr = data[0].map(seg => (seg && seg[0]) ? seg[0] : '').join('');
-              tokens.forEach((tok, i) => {
-                tr = tr.replace(new RegExp(`\\[\\[\\s*RPTOK${i}\\s*\\]\\]`, 'gi'), tok);
-              });
-              tr = tr.replace(/\n/g, '<br/>');
-              rpTransCache[cKey] = tr;
-              saveRpTransCache();
-              return tr;
+              const fullTr = data[0].map(seg => (seg && seg[0]) ? seg[0] : '').join('');
+              const parts = fullTr.split(/\s*@@\s*RP_SPLIT_99\s*@@\s*/i);
+              if (parts.length === todoIdxs.length) {
+                todoIdxs.forEach((origI, k) => {
+                  preps[origI].result = rpRestoreTransItem(preps[origI], parts[k].trim());
+                });
+                saveRpTransCache();
+                gOk = true;
+              }
             }
           }
         } catch (e) {}
+
+        if (!gOk) {
+          for (const origI of todoIdxs) {
+            const p = preps[origI];
+            try {
+              const ctrl = new AbortController();
+              const tid = setTimeout(() => ctrl.abort(), 6500);
+              const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(p.safe)}`;
+              const res = await fetch(url, { signal: ctrl.signal });
+              clearTimeout(tid);
+              if (res.ok) {
+                const data = await res.json();
+                if (Array.isArray(data) && Array.isArray(data[0])) {
+                  const tr = data[0].map(seg => (seg && seg[0]) ? seg[0] : '').join('');
+                  if (tr.trim()) {
+                    p.result = rpRestoreTransItem(p, tr);
+                    continue;
+                  }
+                }
+              }
+            } catch (e) {}
+            try {
+              const mm = await rpMyMemoryTranslate(p.safe, p.srcLang, targetLang);
+              p.result = rpRestoreTransItem(p, mm);
+            } catch (e2) {
+              p.result = applyOfflineGlossary(p.raw, targetLang);
+            }
+          }
+          saveRpTransCache();
+        }
+      } else {
+        todoIdxs.forEach(i => {
+          preps[i].result = applyOfflineGlossary(preps[i].raw, targetLang);
+        });
       }
-      return applyOfflineGlossary(raw, targetLang);
+      return preps.map(p => p.result || p.raw);
+    }
+
+    async function rpTranslateHtml(htmlStr, targetLang) {
+      const res = await rpTranslateBatch([htmlStr], targetLang);
+      return res[0];
     }
 
     function updateTestLangUI() {
@@ -4941,15 +5038,17 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         : (state.marked[idx] ? 'रिव्यू हटाएँ' : 'रिव्यू');
 
       const targetLang = state.testLang || 'hi';
-      if (detectTextLang(q.q) !== targetLang) {
+      const needsTr = detectTextLang(q.q) !== targetLang || (q.o || []).some(o => detectTextLang(o) !== targetLang) || (showFeedback && q.s && detectTextLang(q.s) !== targetLang);
+      if (needsTr) {
         const reqToken = `${t.id}_${idx}_${targetLang}_${Date.now()}`;
         state._langReqToken = reqToken;
-        Promise.all([
-          rpTranslateHtml(q.q, targetLang),
-          Promise.all((q.o || []).map(o => rpTranslateHtml(o, targetLang))),
-          (showFeedback && q.s) ? rpTranslateHtml(q.s, targetLang) : Promise.resolve('')
-        ]).then(([trQ, trOpts, trSol]) => {
+        const opts = q.o || [];
+        const batchInputs = [q.q, ...opts, (showFeedback && q.s) ? q.s : ''];
+        rpTranslateBatch(batchInputs, targetLang).then((trList) => {
           if (state._langReqToken !== reqToken) return;
+          const trQ = trList[0];
+          const trOpts = trList.slice(1, 1 + opts.length);
+          const trSol = trList[1 + opts.length];
           const qt = document.getElementById('qText');
           if (qt && trQ) qt.innerHTML = trQ;
           const optEls = document.querySelectorAll('#optionsList .opt-html');
@@ -4962,6 +5061,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               const solBody = sb.querySelector('.text-slate-800.mt-1');
               if (solBody) solBody.innerHTML = trSol;
             }
+            const st = document.getElementById('solText');
+            if (st) st.innerHTML = trSol;
           }
         }).catch(() => {});
       }
@@ -5674,27 +5775,30 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 
       if (counterEl) counterEl.textContent = `${pos + 1} / ${filteredIndices.length}`;
       updateTestLangUI();
-      if (q && detectTextLang(q.q) !== (state.testLang || 'hi')) {
+      if (q) {
         const targetLang = state.testLang || 'hi';
-        const revToken = `rev_${origIdx}_${targetLang}_${Date.now()}`;
-        state._revLangToken = revToken;
-        Promise.all([
-          rpTranslateHtml(q.q, targetLang),
-          Promise.all((q.o || []).map(o => rpTranslateHtml(o, targetLang))),
-          q.s ? rpTranslateHtml(q.s, targetLang) : Promise.resolve('')
-        ]).then(([trQ, trOpts, trSol]) => {
-          if (state._revLangToken !== revToken) return;
-          const rq = document.querySelector('#reviewList .q-html');
-          if (rq && trQ) rq.innerHTML = trQ;
-          const rOpts = document.querySelectorAll('#reviewList .opt-html');
-          trOpts.forEach((to, oi) => {
-            if (rOpts[oi] && to) rOpts[oi].innerHTML = to;
-          });
-          if (trSol) {
-            const rSol = document.querySelector('#reviewList .sol-html .text-slate-800.mt-1');
-            if (rSol) rSol.innerHTML = trSol;
-          }
-        }).catch(() => {});
+        const needsRevTr = detectTextLang(q.q) !== targetLang || (q.o || []).some(o => detectTextLang(o) !== targetLang) || (q.s && detectTextLang(q.s) !== targetLang);
+        if (needsRevTr) {
+          const revToken = `rev_${origIdx}_${targetLang}_${Date.now()}`;
+          state._revLangToken = revToken;
+          const opts = q.o || [];
+          rpTranslateBatch([q.q, ...opts, q.s || ''], targetLang).then((trList) => {
+            if (state._revLangToken !== revToken) return;
+            const trQ = trList[0];
+            const trOpts = trList.slice(1, 1 + opts.length);
+            const trSol = trList[1 + opts.length];
+            const rq = document.querySelector('#reviewList .q-html');
+            if (rq && trQ) rq.innerHTML = trQ;
+            const rOpts = document.querySelectorAll('#reviewList .opt-html');
+            trOpts.forEach((to, oi) => {
+              if (rOpts[oi] && to) rOpts[oi].innerHTML = to;
+            });
+            if (trSol) {
+              const rSol = document.querySelector('#reviewList .sol-html .text-slate-800.mt-1');
+              if (rSol) rSol.innerHTML = trSol;
+            }
+          }).catch(() => {});
+        }
       }
       if (prevBtn) {
         prevBtn.disabled = (pos === 0);
