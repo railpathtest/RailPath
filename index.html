@@ -4413,9 +4413,9 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             const cTests = TESTS_DATA.filter(t => t.category === cat.id);
             const cnt = cat.id === 'ntpc'
               ? ((Array.isArray(window.NTPC_SHIFTS_DATA) ? window.NTPC_SHIFTS_DATA.length : 24) + cTests.length)
-              : (cat.id === 'cat_1796801930580'
-                ? (cTests.filter(t => t.subject === 'Mixed' || (t.questions && t.questions.length >= 70)).length || 9)
-                : cTests.length);
+              : (cTests.some(t => !t._isDynamicMini && (t.subject === 'Mixed' || t.subject === 'NTPC CBT I' || (t.questions && t.questions.length >= 60)))
+                ? cTests.filter(t => !t._isDynamicMini && (t.subject === 'Mixed' || t.subject === 'NTPC CBT I' || (t.questions && t.questions.length >= 60))).length
+                : cTests.filter(t => !t._isDynamicMini).length);
             let sBtn = sideMap.get(cat.id);
             if (!sBtn) {
               sBtn = document.createElement('button');
@@ -4480,8 +4480,16 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       if (state.categoryFilter === 'ntpc' && !TESTS_DATA.some(t => t.category === 'ntpc')) {
         state.categoryFilter = 'sm';
       }
+      if (typeof window.rpEnsureDynamicMiniTests === 'function') window.rpEnsureDynamicMiniTests();
       const catTests = TESTS_DATA.filter(t => t.category === state.categoryFilter);
-      if (state.categoryFilter === 'ntpc' || state.categoryFilter === 'cat_1796801930580') {
+      const isMultiModeCat = (
+        state.categoryFilter === 'ntpc' ||
+        state.categoryFilter === 'cat_1796801930580' ||
+        state.categoryFilter === 'cat_techgrade_iii' ||
+        (state.categoryFilter !== 'sm' && state.categoryFilter !== 'pyq' && state.categoryFilter !== 'notes' &&
+         catTests.some(t => !t._isDynamicMini && (t.subject === 'Mixed' || t.subject === 'NTPC CBT I' || (t.questions && t.questions.length >= 60))))
+      );
+      if (isMultiModeCat) {
         if (catStatsBarEl) catStatsBarEl.classList.add('hidden');
         if (subjTabsEl) subjTabsEl.classList.add('hidden');
         if (chapGridEl) chapGridEl.classList.add('hidden');
@@ -4858,6 +4866,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     }
 
     function resumeSavedPausedTest(ptOverride) {
+      if (typeof window.rpEnsureDynamicMiniTests === 'function') window.rpEnsureDynamicMiniTests();
       const pt = ptOverride || state.pausedTest;
       if (!pt) return;
       state._testSubmitted = false;
@@ -16207,6 +16216,11 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       const sortNum = parseInt(parts[2] + parts[1] + parts[0], 10) || 0;
       return { dateStr, setNum, sortNum, shiftLabel: shiftLabels[setNum] || `Shift ${setNum}` };
     }
+    const mTg = str.match(/RRB\s+TechGrade-III\s+Test-(\d+)/i);
+    if (mTg) {
+      const setNum = parseInt(mTg[1], 10) || 1;
+      return { dateStr: 'RRB TechGrade-III — Full Mock Tests', setNum, sortNum: 99999999, shiftLabel: `Test-${setNum}` };
+    }
     const mAlp = str.match(/\((\d{2}\/\d{2}\/\d{4})\s*,\s*([^)]+)\)/i);
     if (mAlp) {
       const dateStr = mAlp[1];
@@ -16222,7 +16236,14 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       const sortNum = parseInt(parts[2] + parts[1] + parts[0], 10) || 0;
       return { dateStr, setNum, sortNum, shiftLabel: shiftLabels[setNum] || `Shift ${setNum}` };
     }
-    return { dateStr: 'अन्य', setNum: 1, sortNum: 0, shiftLabel: titleHi };
+    const mShift = str.match(/(?:Shift|Set|Test)[-\s]*(\d+)/i);
+    const baseName = str.replace(/\s*[—–-]\s*(?:Set|Shift|Test).*$/i, '').replace(/\s*Test-\d+.*$/i, '').trim();
+    return {
+      dateStr: baseName || 'Full Mock Tests',
+      setNum: mShift ? (parseInt(mShift[1], 10) || 1) : 1,
+      sortNum: 0,
+      shiftLabel: str || 'Full Test'
+    };
   }
 
   function getTestProg(t) {
@@ -16232,19 +16253,214 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     return null;
   }
 
+  window.rpEnsureDynamicMiniTests = function() {
+    if (typeof TESTS_DATA === 'undefined' || !Array.isArray(TESTS_DATA)) return;
+    const isFullTestObj = (t) => t && !t._isDynamicMini && (t.subject === 'Mixed' || t.subject === 'NTPC CBT I' || (t.questions && t.questions.length >= 60));
+    const eligibleFull = TESTS_DATA.filter(t => isFullTestObj(t) && t.category !== 'sm' && t.category !== 'pyq' && t.category !== 'notes');
+    const sig = eligibleFull.map(t => `${t.category}:${t.id}:${(t.questions || []).length}`).join('|');
+    if (window._rpDynMiniSig === sig) return;
+    window._rpDynMiniSig = sig;
+
+    for (let i = TESTS_DATA.length - 1; i >= 0; i--) {
+      if (TESTS_DATA[i] && TESTS_DATA[i]._isDynamicMini) TESTS_DATA.splice(i, 1);
+    }
+
+    const MATH_MAP = {
+      'Percentage': 'प्रतिशत (Percentage)',
+      'Profit & Loss': 'लाभ एवं हानि (Profit & Loss)',
+      'Average': 'औसत (Average)',
+      'Ratio & Proportion': 'अनुपात व समानुपात (Ratio & Proportion)',
+      'Simple & Compound Interest': 'साधारण एवं चक्रवृद्धि ब्याज (Simple & Compound Interest)',
+      'Time & Work': 'समय और कार्य (Time & Work)',
+      'Pipe & Cistern': 'नल और टंकी (Pipe & Cistern)',
+      'Time Speed & Distance': 'समय, चाल और दूरी (Time, Speed & Distance)',
+      'Race': 'समय, चाल और दूरी (Time, Speed & Distance)',
+      'Train': 'रेलगाड़ी, नाव और धारा (Train, Boat & Stream)',
+      'Boat & Stream': 'रेलगाड़ी, नाव और धारा (Train, Boat & Stream)',
+      'Mixture & Alligation': 'मिश्रण (Mixture & Alligation)',
+      'Partnership': 'साझेदारी व आयु (Partnership & Age)',
+      'Age': 'साझेदारी व आयु (Partnership & Age)',
+      '. . . . (LCM & HCF)': 'ल.स. व म.स. (LCM & HCF)',
+      'LCM & HCF': 'ल.स. व म.स. (LCM & HCF)',
+      'Simplification': 'सरलीकरण, घातांक व करणी (Simplification)',
+      'Decimal & Fraction': 'सरलीकरण, घातांक व करणी (Simplification)',
+      'Number System': 'संख्या पद्धति (Number System)',
+      'AP GP': 'संख्या पद्धति (Number System)',
+      'Permutation & Combination': 'संख्या पद्धति (Number System)',
+      'Elementary Statistics': 'सांख्यिकी व DI (Statistics & DI)',
+      'Statistics': 'सांख्यिकी व DI (Statistics & DI)',
+      'Data Interpretation': 'सांख्यिकी व DI (Statistics & DI)',
+      'Mensuration (2D)': 'क्षेत्रमिति 2D (Mensuration 2D)',
+      'Mensuration (3D)': 'क्षेत्रमिति 3D (Mensuration 3D)',
+      'Geometry': 'ज्यामिति (Geometry)',
+      'Trigonometry': 'त्रिकोणमिति (Trigonometry)',
+      'Height & Distance': 'त्रिकोणमिति (Trigonometry)',
+      'Algebra': 'बीजगणित (Algebra)',
+      'Coordinate Geometry': 'निर्देशांक ज्यामिति (Coordinate Geometry)',
+      'Co-ordinate Geometry': 'निर्देशांक ज्यामिति (Coordinate Geometry)'
+    };
+
+    const REAS_MAP = {
+      'Conclusions & Decision Making': 'Analytical Reasoning',
+      'Venn Diagram': 'Syllogism'
+    };
+
+    const GK_MAP = {
+      'History of India & Freedom Struggle': 'इतिहास (History)',
+      'History': 'इतिहास (History)',
+      'Indian Polity & Governance': 'भारतीय राजव्यवस्था (Polity)',
+      'Polity': 'भारतीय राजव्यवस्था (Polity)',
+      'Geography – India & World': 'भूगोल (Geography)',
+      'Geography': 'भूगोल (Geography)',
+      'Environmental Issues': 'भूगोल (Geography)',
+      'Indian Economy': 'अर्थव्यवस्था (Economy)',
+      'Economy': 'अर्थव्यवस्था (Economy)',
+      'Art & Culture of India': '🎭 कला, नृत्य, संगीत व त्योहार (Art & Culture)',
+      'Art & Culture': '🎭 कला, नृत्य, संगीत व त्योहार (Art & Culture)',
+      'Monuments & Places of India': '🎭 कला, नृत्य, संगीत व त्योहार (Art & Culture)',
+      'Games & Sports': '🏅 खेलकूद (Sports & Games)',
+      'Sports': '🏅 खेलकूद (Sports & Games)',
+      'Awards & Honours': '🏆 पुरस्कार एवं सम्मान (Awards & Honours)',
+      'UN & Important World Organisations': '🌐 अंतरराष्ट्रीय संगठन व सम्मेलन (Orgs & Summits)',
+      'Scientific & Technological Developments': '🚀 विज्ञान, अंतरिक्ष व रक्षा (Space & Defence)',
+      'Current Events (National & International)': '📰 योजनाएँ, नियुक्तियाँ व करेंट अफेयर्स',
+      'Current Affairs': '📰 योजनाएँ, नियुक्तियाँ व करेंट अफेयर्स',
+      'Flagship Government Programmes': '📰 योजनाएँ, नियुक्तियाँ व करेंट अफेयर्स',
+      'Indian Railways (Railway GK & Updates)': '📰 योजनाएँ, नियुक्तियाँ व करेंट अफेयर्स',
+      'Important Days': '📅 महत्वपूर्ण दिवस व थीम (Important Days)',
+      'Books & Authors': '📚 पुस्तकें एवं लेखक (Books & Authors)',
+      'Indian Literature': '📚 पुस्तकें एवं लेखक (Books & Authors)',
+      'Transport Systems in India': '🎯 विविध स्टैटिक GK (Miscellaneous)',
+      'Important Govt & PSU Organisations': '🎯 विविध स्टैटिक GK (Miscellaneous)',
+      'Basics of Computers & Applications': '🎯 विविध स्टैटिक GK (Miscellaneous)'
+    };
+
+    const classifyStaticGk = (qObj) => {
+      const ql = String(qObj.q || '').replace(/<[^>]+>/g, ' ').toLowerCase();
+      if (/ओलंपिक|olympic|विश्व कप|world cup|क्रिकेट|cricket|फुटबॉल|हॉकी|बैडमिंटन|टेनिस|शतरंज|स्क्वैश|निशानेबाजी|पदक|medal|फीफा|आईपीएल|ग्रैंड स्लैम|पैरालंपिक|एशियाई खेल|राष्ट्रमंडल खेल|रणजी|विंबलडन|u-20|कबड्डी|मुक्केबाजी|कुश्ती|तीरंदाजी|खेलो इंडिया/.test(ql)) return '🏅 खेलकूद (Sports & Games)';
+      if (/पुरस्कार|award|सम्मान|पद्म|भारत रत्न|नोबेल|बुकर|ऑस्कर|फिल्मफेयर|दादासाहब|ज्ञानपीठ|साहित्य अकादमी|खेल रत्न|रेमन मैगसेसे|पुलित्जर|ग्रैमी/.test(ql)) return '🏆 पुरस्कार एवं सम्मान (Awards & Honours)';
+      if (/पुस्तक|book|लेखक|author|संस्मरण|उपन्यास|आत्मकथा|जीवनी|रचनाकार|महाकाव्य|संगम ग्रंथ/.test(ql) && !/अधिनियम|संविधान|विधेयक/.test(ql)) return '📚 पुस्तकें एवं लेखक (Books & Authors)';
+      if (/दिवस|थीम|theme/.test(ql) && /मनाया|तिथि|कब|केंद्रित|दिवस 20/.test(ql) && !/ऑपरेशन|मिशन/.test(ql)) return '📅 महत्वपूर्ण दिवस व थीम (Important Days)';
+      if (/इसरो|isro|नासा|nasa|डीआरडीओ|drdo|मिसाइल|प्रक्षेपण यान|उपग्रह|अंतरिक्ष|नौसेना|वायुसेना|सैन्य अभ्यास|अर्धसैनिक|ऑपरेशन अलर्ट|चंद्रयान|गगनयान|आदित्य-l1|पनडुब्बी|युद्धपोत|तेजस|राफेल/.test(ql)) return '🚀 विज्ञान, अंतरिक्ष व रक्षा (Space & Defence)';
+      if (/नृत्य|कथक|भरतनाट्यम|कुचिपुड़ी|ओडिसी|मणिपुरी|कथकली|मोहिनीअट्टम|सत्त्रिया|संगीत|वाद्य|तबला|सितार|बांसुरी|शहनाई|त्योहार|उत्सव|पेंटिंग|चित्रकला|मंदिर|स्थापत्य|वास्तुकला|यूनेस्को|लोक कला|मेला|बिहू|पोंगल|ओणम|हॉर्नबिल|शास्त्रीय भाषा|भाषा परिवार|अभंग/.test(ql)) return '🎭 कला, नृत्य, संगीत व त्योहार (Art & Culture)';
+      if (/कोशिका|डीएनए|dna|आरएनए|जीन|क्रिसपर|विटामिन|रोग|जीवाणु|विषाणु|कवक|हृदय|रक्त|मस्तिष्क|ब्रेन|यकृत|वृक्क|फेफड़े|हार्मोन|एंजाइम|प्रकाश संश्लेषण|पादप|पौधे|स्तनधारी|प्रोटीन|पाचन|श्वसन|तंत्रिका|कंकाल|मांसपेशी|टीका|माइटोकॉन्ड्रिया|क्लोरोफिल|जाइलम|फ्लोएम|मलेरिया|मधुमेह|aiims|मानव शरीर|ऊतक|परागण|सूत्रीविभाजन|ब्रायोफाइट्स|शैवाल/.test(ql)) return 'जीव विज्ञान (Biology)';
+      if (/रासायनिक|अभिक्रिया|परमाणु|अणु|आवर्त सारणी|अधातु|उत्प्रेरक|अम्ल|क्षार|लवण|पीएच|ऑक्सीजन|हाइड्रोजन|नाइट्रोजन|कार्बन|सोडियम|पोटेशियम|कैल्शियम|क्लोरीन|सल्फर|ओजोन|जंग|मिश्र धातु|बहुलक|सहसंयोजक|आयनिक|ऑक्सीकरण|अपचयन|समस्थानिक|संयोजकता|परमाणुकता|इथेनॉल|मीथेन|क्वथनांक|गलनांक|उर्ध्वपातन|रसायन/.test(ql)) return 'रसायन विज्ञान (Chemistry)';
+      if (/भौतिक|त्वरण|संवेग|गति के नियम|न्यूटन|गुरुत्वाकर्षण|पास्कल|आर्किमिडीज|उत्प्लावन|घनत्व|पृष्ठ तनाव|श्यानता|थर्मामीटर|ध्वनि|आवृत्ति|हर्ट्ज़|अपवर्तन|परावर्तन|लेंस|दर्पण|प्रकीर्णन|विद्युत धारा|प्रतिरोध|ओम का नियम|चुंबक|चुंबकीय|ट्रांसफॉर्मर|सिस्मोग्राफ|बैरोमीटर|अमीटर|वोल्टमीटर|si मात्रक|रेडियोधर्मिता|जड़त्व|तरंगदैर्ध्य|फोकस दूरी/.test(ql)) return 'भौतिक विज्ञान (Physics)';
+      if (/हड़प्पा|सिंधु घाटी|वैदिक|ऋग्वेद|बौद्ध|जैन|मौर्य|अशोक|चंदगुप्त|समुद्रगुप्त|गुप्त|सामंत|हर्षवर्धन|चोल|पल्लव|चालुक्य|राष्ट्रकूट|सल्तनत|खिलजी|तुगलक|लोदी|मुगल|बाबर|अकबर|जहांगीर|शाहजहाँ|औरंगजेब|मराठा|शिवाजी|विजयनगर|बहमनी|भक्ति आंदोलन|सूफी|ईस्ट इंडिया|1857|मंगल पांडे|कांग्रेस|गांधी|नेहरू|तिलक|लाला लाजपत|भगत सिंह|काकोरी|असहयोग|सविनय अवज्ञा|भारत छोड़ो|स्वदेशी|बंगाल विभाजन|लखनऊ समझौते|बारदोली|गवर्नर जनरल|वायसराय|प्लासी|बक्सर|पानीपत|हल्दीघाटी|वांडीवाश|शिलालेख|आर्य समाज|ब्रह्म समाज|प्रार्थना समाज|बहिष्कृत हितकारिणी|महार आंदोलन|फ़राज़ी|अल-बरूनी|अमीर खुसरो|विक्रमशिला|नालंदा|ब्लू वाटर|खारवेल|द्वैध शासन/.test(ql)) return 'इतिहास (History)';
+      if (/संविधान|अनुच्छेद|संशोधन|अनुसूची|मौलिक अधिकार|नीति निर्देशक|मौलिक कर्तव्य|संसद|लोकसभा|राज्यसभा|उपराष्ट्रपति|प्रधानमंत्री|राज्यपाल|मुख्यमंत्री|उच्चतम न्यायालय|उच्च न्यायालय|न्यायाधीश|निर्वाचन आयोग|वित्त आयोग|यूपीएससी|नियंत्रक एवं महालेखा|महान्यायवादी|पंचायती राज|नगरपालिका|अधिनियम|विधेयक|अध्यादेश|नागरिकता|nalsa|विधिक सेवा|लोकपाल|प्रस्तावना|कैबिनेट मंत्री|समवर्ती सूची|संघ सूची|राज्य सूची|आपातकाल|महाभियोग/.test(ql) && !/2025|2026|नामीबिया|डोनाल्ड ट्रम्प/.test(ql)) return 'भारतीय राजव्यवस्था (Polity)';
+      if (/आसियान|asean|ब्रिक्स|brics|जी-20|g20|संयुक्त राष्ट्र|unfccc|डब्ल्यूएचओ|डब्ल्यूटीओ|आईएमएफ|विश्व बैंक|सार्क|बिम्सटेक|एससीओ|क्वाड|नाटो|शिखर सम्मेलन|कॉप|अंतरराष्ट्रीय संगठन/.test(ql)) return '🌐 अंतरराष्ट्रीय संगठन व सम्मेलन (Orgs & Summits)';
+      if (/अर्थव्यवस्था|अर्थशास्त्र|आर्थिक|जीडीपी|gdp|जीएनपी|राष्ट्रीय आय|प्रति व्यक्ति आय|आरबीआई|rbi|रेपो|मुद्रास्फीति|मौद्रिक नीति|मौद्रिक प्रणाली|बजट|राजकोषीय|जीएसटी|gst|सेबी|नाबार्ड|पंचवर्षीय योजना|नीति आयोग|गरीबी|बेरोजगारी|मानव विकास|hdi|तृतीयक|1991|lpg सुधार|fdi|अवमूल्यन|लघु उद्योग|स्वयं सहायता समूह|shg|वित्त मंत्री|विनिर्माण|उदारीकरण/.test(ql)) return 'अर्थव्यवस्था (Economy)';
+      if (/2025|2026|2024|जनवरी 20|फरवरी 20|मार्च 20|अप्रैल 20|मई 20|जून 20|जुलाई 20|अगस्त 20|सितंबर 20|अक्टूबर 20|नवंबर 20|दिसंबर 20|नियुक्त|योजना|सूचकांक|रैंकिंग|संधि|पोर्टल|अभियान/.test(ql)) return '📰 योजनाएँ, नियुक्तियाँ व करेंट अफेयर्स';
+      if (/भूगोल|नदी|डेल्टा|पर्वत|हिमालय|दर्रा|पठार|मरुस्थल|थार|मैदान|तटीय|झील|बांध|जलप्रपात|द्वीप|महासागर|सागर|जलसंधि|जलवायु|मानसून|वर्षा|मिट्टी|मृदा|वनस्पति|वन्यजीव|राष्ट्रीय उद्यान|अभयारण्य|जीवमंडल|खनिज|कोयला|लौह अयस्क|स्टील प्लांट|बंदरगाह|राजमार्ग|जनगणना|जनसंख्या|साक्षरता|लिंगानुपात|अक्षांश|देशांतर|सौरमंडल|ग्रह|वायुमंडल|ग्रीनहाउस|ज्वालामुखी|भूकंप|चट्टान|भूस्खलन|भूमि सीमा|pm2\.5/.test(ql)) return 'भूगोल (Geography)';
+      return '🎯 विविध स्टैटिक GK (Miscellaneous)';
+    };
+
+    const byCat = new Map();
+    eligibleFull.forEach(t => {
+      if (!byCat.has(t.category)) byCat.set(t.category, []);
+      byCat.get(t.category).push(t);
+    });
+
+    byCat.forEach((fullList, catId) => {
+      const staticMinis = TESTS_DATA.filter(t => t && !t._isDynamicMini && t.category === catId && !isFullTestObj(t));
+      const existingQSet = new Set();
+      const maxSetNumMap = new Map();
+      staticMinis.forEach(st => {
+        const parsed = parseTopicAndSet(st.titleHi);
+        const k = `${st.subject}::${parsed.topic}`;
+        maxSetNumMap.set(k, Math.max(maxSetNumMap.get(k) || 0, parsed.setNum));
+        (st.questions || []).forEach(q => {
+          const norm = String(q.q || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().slice(0, 140);
+          if (norm) existingQSet.add(norm);
+        });
+      });
+
+      const buckets = new Map();
+      const addQ = (subj, topic, q) => {
+        const k = `${subj}::${topic}`;
+        if (!buckets.has(k)) buckets.set(k, { subj, topic, qs: [] });
+        buckets.get(k).qs.push(q);
+      };
+
+      fullList.forEach(t => {
+        (t.questions || []).forEach(q => {
+          if (staticMinis.length > 0) {
+            const norm = String(q.q || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().slice(0, 140);
+            if (norm && existingQSet.has(norm)) return;
+          }
+          const mRaw = String(q.m || '');
+          const cleanM = mRaw.replace(/^.*?•\s*/, '');
+          const parts = cleanM.split('|').map(x => x.trim());
+          const rawSub = parts[0] || String(q._sub || q.sub || '');
+          const rawTop = parts[1] || String(q.topic || '');
+
+          if (/^Math/i.test(rawSub)) {
+            addQ('Maths', MATH_MAP[rawTop] || rawTop || 'संख्या पद्धति (Number System)', q);
+          } else if (/^Reason/i.test(rawSub)) {
+            addQ('Reasoning', REAS_MAP[rawTop] || rawTop || 'Analytical Reasoning', q);
+          } else if (/^Phys/i.test(rawSub)) {
+            addQ('Science', 'भौतिक विज्ञान (Physics)', q);
+          } else if (/^Chem/i.test(rawSub)) {
+            addQ('Science', 'रसायन विज्ञान (Chemistry)', q);
+          } else if (/^Bio/i.test(rawSub) || rawTop === 'General Science & Life Science (Class 10)') {
+            addQ('Science', 'जीव विज्ञान (Biology)', q);
+          } else if (/^Science/i.test(rawSub)) {
+            addQ('Science', rawTop || 'जीव विज्ञान (Biology)', q);
+          } else if (/^Comp/i.test(rawSub) && catId === 'ntpc') {
+            addQ('Computer', 'कंप्यूटर का परिचय (Computer Basics)', q);
+          } else if (/^Current/i.test(rawSub)) {
+            addQ('GK & GS', GK_MAP[rawTop] || '📰 योजनाएँ, नियुक्तियाँ व करेंट अफेयर्स', q);
+          } else if (rawTop === 'Static GK' || !rawTop) {
+            addQ('GK & GS', classifyStaticGk(q), q);
+          } else {
+            addQ('GK & GS', GK_MAP[rawTop] || '🎯 विविध स्टैटिक GK (Miscellaneous)', q);
+          }
+        });
+      });
+
+      let miniIdx = 1;
+      buckets.forEach(({ subj, topic, qs }) => {
+        if (!qs.length) return;
+        let setNum = (maxSetNumMap.get(`${subj}::${topic}`) || 0) + 1;
+        for (let i = 0; i < qs.length; i += 20) {
+          const chunk = qs.slice(i, i + 20);
+          const title = `${topic} — Set ${setNum}`;
+          const idPrefix = (catId === 'cat_techgrade_iii') ? 'tg3-mini-' : `dyn-mini-${catId}-`;
+          TESTS_DATA.push({
+            id: `${idPrefix}${miniIdx++}`,
+            num: setNum,
+            category: catId,
+            subject: subj,
+            subjectHi: subj,
+            titleHi: title,
+            titleEn: title,
+            timeSec: 900,
+            questions: chunk,
+            _isDynamicMini: true
+          });
+          setNum++;
+        }
+      });
+    });
+  };
+  window.rpEnsureTechGradeMiniTests = window.rpEnsureDynamicMiniTests;
+
   window.renderNtpcSection = function() {
+    if (typeof window.rpEnsureDynamicMiniTests === 'function') window.rpEnsureDynamicMiniTests();
     const cont = document.getElementById('ntpcContainer');
     if (!cont || typeof TESTS_DATA === 'undefined') return;
 
     window._catUiStates = window._catUiStates || {};
-    const activeCatKey = (typeof state !== 'undefined' && state.categoryFilter === 'cat_1796801930580') ? 'cat_1796801930580' : 'ntpc';
+    const curCat = (typeof state !== 'undefined' && state.categoryFilter) ? state.categoryFilter : 'ntpc';
+    const activeCatKey = curCat;
     if (!window._catUiStates[activeCatKey]) window._catUiStates[activeCatKey] = { mode: 'full', subj: 'Maths', mathSub: 'arithmetic', gkSub: 'biology', showCompleted: false };
     const ui = window._catUiStates[activeCatKey];
-    const activeCat = (typeof state !== 'undefined' && state.categoryFilter === 'cat_1796801930580') ? 'cat_1796801930580' : 'ntpc';
+    const activeCat = activeCatKey;
     const isAlpCat = (activeCat === 'cat_1796801930580');
+    const isTechGradeCat = (activeCat === 'cat_techgrade_iii');
     const allNtpc = TESTS_DATA.filter(t => t.category === activeCat);
-    const fullShifts = allNtpc.filter(t => t.subject === 'NTPC CBT I' || t.subject === 'Mixed' || (t.questions && t.questions.length >= 70));
-    const miniTests = allNtpc.filter(t => t.subject !== 'NTPC CBT I' && t.subject !== 'Mixed' && !(t.questions && t.questions.length >= 70));
+    const fullShifts = allNtpc.filter(t => !t._isDynamicMini && (t.subject === 'NTPC CBT I' || t.subject === 'Mixed' || (t.questions && t.questions.length >= 60)));
+    const miniTests = allNtpc.filter(t => t._isDynamicMini || (t.subject !== 'NTPC CBT I' && t.subject !== 'Mixed' && !(t.questions && t.questions.length >= 60)));
 
     const qFilter = (typeof state !== 'undefined' && state.searchQuery) ? state.searchQuery.trim().toLowerCase() : '';
 
@@ -16257,16 +16473,14 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       : null;
 
     // Subject counts for mini tests
-    const subjDefs = isAlpCat ? [
+    const hasScienceMini = miniTests.some(t => t.subject === 'Science');
+    const hasComputerMini = miniTests.some(t => t.subject === 'Computer');
+    const subjDefs = [
       { id: 'Maths', icon: '📐', label: 'गणित (Maths)' },
       { id: 'Reasoning', icon: '🧠', label: 'रीजनिंग (Reasoning)' },
-      { id: 'Science', icon: '🔬', label: 'विज्ञान (Science)' },
-      { id: 'GK & GS', icon: '🌍', label: 'सामान्य ज्ञान (GK & GS)' }
-    ] : [
-      { id: 'Maths', icon: '📐', label: 'गणित (Maths)' },
-      { id: 'Reasoning', icon: '🧠', label: 'रीजनिंग (Reasoning)' },
+      ...(hasScienceMini || isAlpCat || isTechGradeCat ? [{ id: 'Science', icon: '🔬', label: 'विज्ञान (Science)' }] : []),
       { id: 'GK & GS', icon: '🌍', label: 'सामान्य ज्ञान (GK & GS)' },
-      { id: 'Computer', icon: '💻', label: 'कंप्यूटर (Computer)' }
+      ...(hasComputerMini || activeCat === 'ntpc' ? [{ id: 'Computer', icon: '💻', label: 'कंप्यूटर (Computer)' }] : [])
     ];
 
     const subjCounts = {};
@@ -16578,7 +16792,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         <!-- Mode Toggle Row -->
         <div class="flex items-center gap-2.5 overflow-x-auto pb-1 no-scrollbar">
           <button type="button" data-ntpc-mode="full" class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 ${ui.mode === 'full' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}">
-            <span>📅</span><span>Exam Date Full Test (${isAlpCat ? '75Q' : '100Q'})</span>
+            <span>📅</span><span>${activeCat === 'ntpc' || isAlpCat ? `Exam Date Full Test (${isAlpCat ? '75Q' : '100Q'})` : `Full Mock Test (${(fullShifts[0] && fullShifts[0].questions ? fullShifts[0].questions.length : 100)}Q)`}</span>
           </button>
           <button type="button" data-ntpc-mode="mini" class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 ${ui.mode === 'mini' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}">
             <span>📚</span><span>विषयवार मिनी टेस्ट (20Q)</span>
