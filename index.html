@@ -6535,7 +6535,9 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         try { localStorage.setItem('rrb_sci_theme', state.darkMode ? 'dark' : 'light'); } catch (e) {}
         changed = true;
       }
-      if (typeof cloudApp.fontSizePx === 'number' && cloudApp.fontSizePx >= 12 && cloudApp.fontSizePx <= 34 && cloudApp.fontSizePx !== state.fontSizePx) {
+      let hasLocalFs = false;
+      try { hasLocalFs = Boolean(localStorage.getItem('rrb_sci_fontsize')); } catch (e) {}
+      if (!hasLocalFs && typeof cloudApp.fontSizePx === 'number' && cloudApp.fontSizePx >= 12 && cloudApp.fontSizePx <= 34 && cloudApp.fontSizePx !== state.fontSizePx) {
         state.fontSizePx = cloudApp.fontSizePx;
         try { localStorage.setItem('rrb_sci_fontsize', String(state.fontSizePx)); } catch (e) {}
         changed = true;
