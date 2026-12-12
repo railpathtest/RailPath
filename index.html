@@ -2862,7 +2862,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <section class="flex-1 w-full min-w-0 h-full bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-5 flex flex-col justify-between overflow-hidden" id="questionPanel">
 <div class="flex-1 min-h-0 overflow-y-auto pr-1">
 <div class="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-slate-100">
-<div class="flex items-center gap-2 flex-wrap"><span class="text-sm font-bold text-indigo-700" id="qCounter">प्रश्न 1 / 20</span><span class="hidden text-xs font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800" id="qExamTag"></span><span class="hidden text-[11px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-200" id="qRepeatTag"></span></div>
+<div class="flex items-center gap-2 flex-wrap"><span class="text-sm font-bold text-indigo-700" id="qCounter">प्रश्न 1 / 20</span><span class="hidden text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 items-center gap-1" id="qLiveTimerBadge" title="इस प्रश्न में लगा समय">⏱️ 00:00</span><span class="hidden text-xs font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800" id="qExamTag"></span><span class="hidden text-[11px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-200" id="qRepeatTag"></span></div>
 <div class="flex items-center gap-1.5 shrink-0">
 <button class="text-[11px] font-bold px-2.5 py-1 rounded-full border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer" id="reportQuestionBtn" title="इस प्रश्न में त्रुटि रिपोर्ट करें" type="button">🚩 रिपोर्ट</button>
 </div>
@@ -4953,33 +4953,42 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         : effNegLabel;
 
       state.isPaused = false;
-      if (state.practiceMode) {
-        const timerEl = document.getElementById('timerText');
-        const timerBox = document.getElementById('timerBox');
-        if (timerEl) timerEl.textContent = 'अभ्यास मोड';
-        if (timerBox) timerBox.className = 'px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl bg-emerald-100 text-emerald-700 font-bold text-[11px] sm:text-sm flex items-center gap-1 whitespace-nowrap shrink-0';
-      } else {
-        updateTimerUI();
-        state.timerId = setInterval(() => {
-          if (state.isPaused) return;
-          state.timeLeft--;
+      state._practiceTickCount = 0;
+      updateTimerUI();
+      state.timerId = setInterval(() => {
+        if (state.isPaused) return;
+        if (state.practiceMode) {
           if (state.activeTest && Array.isArray(state.qTimes) && typeof state.currentIdx === 'number' && state.qTimes[state.currentIdx] !== undefined) {
-            state.qTimes[state.currentIdx] = (state.qTimes[state.currentIdx] || 0) + 1;
+            const curIdx = state.currentIdx;
+            const isSolved = (state.answers[curIdx] !== null) || Boolean(state.revealed && state.revealed[curIdx]);
+            if (!isSolved) {
+              state.qTimes[curIdx] = (state.qTimes[curIdx] || 0) + 1;
+            }
           }
+          state._practiceTickCount = (state._practiceTickCount || 0) + 1;
           updateTimerUI();
-          if (state.timeLeft > 0 && state.timeLeft % 5 === 0) {
+          if (state._practiceTickCount % 5 === 0) {
             autoSaveActiveTest(true);
           }
-          if (state.realCbtMode && state.timeLeft === 60) {
-            if (window.showToast) window.showToast('⏰ अंतिम 1 मिनट शेष! कृपया अपने उत्तर जाँच लें।');
-          }
-          if (state.timeLeft <= 0) {
-            clearInterval(state.timerId);
-            state.timerId = null;
-            finishTest();
-          }
-        }, 1000);
-      }
+          return;
+        }
+        state.timeLeft--;
+        if (state.activeTest && Array.isArray(state.qTimes) && typeof state.currentIdx === 'number' && state.qTimes[state.currentIdx] !== undefined) {
+          state.qTimes[state.currentIdx] = (state.qTimes[state.currentIdx] || 0) + 1;
+        }
+        updateTimerUI();
+        if (state.timeLeft > 0 && state.timeLeft % 5 === 0) {
+          autoSaveActiveTest(true);
+        }
+        if (state.realCbtMode && state.timeLeft === 60) {
+          if (window.showToast) window.showToast('⏰ अंतिम 1 मिनट शेष! कृपया अपने उत्तर जाँच लें।');
+        }
+        if (state.timeLeft <= 0) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+          finishTest();
+        }
+      }, 1000);
 
       renderQuestion();
       renderPalette();
@@ -5120,33 +5129,42 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         ? '📖 अभ्यास मोड • तुरंत उत्तर व व्याख्या'
         : (state.negativeMarking ? 'नेगेटिव मार्किंग: -1/3' : 'नेगेटिव मार्किंग: बंद');
 
-      if (state.practiceMode) {
-        const timerEl = document.getElementById('timerText');
-        const timerBox = document.getElementById('timerBox');
-        if (timerEl) timerEl.textContent = 'अभ्यास मोड';
-        if (timerBox) timerBox.className = 'px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl bg-emerald-100 text-emerald-700 font-bold text-[11px] sm:text-sm flex items-center gap-1 whitespace-nowrap shrink-0';
-      } else {
-        updateTimerUI();
-        state.timerId = setInterval(() => {
-          if (state.isPaused) return;
-          state.timeLeft--;
+      state._practiceTickCount = 0;
+      updateTimerUI();
+      state.timerId = setInterval(() => {
+        if (state.isPaused) return;
+        if (state.practiceMode) {
           if (state.activeTest && Array.isArray(state.qTimes) && typeof state.currentIdx === 'number' && state.qTimes[state.currentIdx] !== undefined) {
-            state.qTimes[state.currentIdx] = (state.qTimes[state.currentIdx] || 0) + 1;
+            const curIdx = state.currentIdx;
+            const isSolved = (state.answers[curIdx] !== null) || Boolean(state.revealed && state.revealed[curIdx]);
+            if (!isSolved) {
+              state.qTimes[curIdx] = (state.qTimes[curIdx] || 0) + 1;
+            }
           }
+          state._practiceTickCount = (state._practiceTickCount || 0) + 1;
           updateTimerUI();
-          if (state.timeLeft > 0 && state.timeLeft % 5 === 0) {
+          if (state._practiceTickCount % 5 === 0) {
             autoSaveActiveTest(true);
           }
-          if (state.realCbtMode && state.timeLeft === 60) {
-            if (window.showToast) window.showToast('⏰ अंतिम 1 मिनट शेष! कृपया अपने उत्तर जाँच लें।');
-          }
-          if (state.timeLeft <= 0) {
-            clearInterval(state.timerId);
-            state.timerId = null;
-            finishTest();
-          }
-        }, 1000);
-      }
+          return;
+        }
+        state.timeLeft--;
+        if (state.activeTest && Array.isArray(state.qTimes) && typeof state.currentIdx === 'number' && state.qTimes[state.currentIdx] !== undefined) {
+          state.qTimes[state.currentIdx] = (state.qTimes[state.currentIdx] || 0) + 1;
+        }
+        updateTimerUI();
+        if (state.timeLeft > 0 && state.timeLeft % 5 === 0) {
+          autoSaveActiveTest(true);
+        }
+        if (state.realCbtMode && state.timeLeft === 60) {
+          if (window.showToast) window.showToast('⏰ अंतिम 1 मिनट शेष! कृपया अपने उत्तर जाँच लें।');
+        }
+        if (state.timeLeft <= 0) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+          finishTest();
+        }
+      }, 1000);
 
       renderQuestion();
       renderPalette();
@@ -5155,6 +5173,40 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     function updateTimerUI() {
       const box = document.getElementById('timerBox');
       const txt = document.getElementById('timerText');
+      const qBadge = document.getElementById('qLiveTimerBadge');
+      const curIdx = (typeof state.currentIdx === 'number') ? state.currentIdx : 0;
+      const curQSec = (Array.isArray(state.qTimes) && state.qTimes[curIdx] !== undefined) ? Math.max(0, Number(state.qTimes[curIdx] || 0)) : 0;
+      const isSolvedInPractice = Boolean(state.practiceMode && state.activeTest && ((state.answers[curIdx] !== null) || (state.revealed && state.revealed[curIdx])));
+
+      if (qBadge) {
+        if (state.activeTest) {
+          qBadge.classList.remove('hidden');
+          qBadge.classList.add('inline-flex');
+          qBadge.textContent = isSolvedInPractice ? `✓ ${formatTime(curQSec)}` : `⏱️ ${formatTime(curQSec)}`;
+          qBadge.className = isSolvedInPractice
+            ? 'inline-flex text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-300 items-center gap-1'
+            : (curQSec >= 60
+              ? 'inline-flex text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-300 items-center gap-1'
+              : 'inline-flex text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 items-center gap-1');
+        } else {
+          qBadge.classList.add('hidden');
+          qBadge.classList.remove('inline-flex');
+        }
+      }
+
+      if (!box || !txt) return;
+      if (state.practiceMode) {
+        txt.textContent = isSolvedInPractice ? `✓ ${formatTime(curQSec)}` : `प्रश्न ${formatTime(curQSec)}`;
+        box.title = 'इस प्रश्न में लगा समय (अभ्यास मोड)';
+        box.className = isSolvedInPractice
+          ? 'px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl bg-emerald-100 text-emerald-700 font-mono font-bold text-[11px] sm:text-sm flex items-center gap-1 whitespace-nowrap shrink-0'
+          : (curQSec >= 60
+            ? 'px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl bg-amber-100 text-amber-800 font-mono font-bold text-[11px] sm:text-sm flex items-center gap-1 whitespace-nowrap shrink-0'
+            : 'px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl bg-sky-100 text-sky-800 font-mono font-bold text-[11px] sm:text-sm flex items-center gap-1 whitespace-nowrap shrink-0');
+        return;
+      }
+
+      box.title = 'शेष समय';
       txt.textContent = formatTime(Math.max(0, state.timeLeft));
       if (state.timeLeft <= 60) {
         box.className = 'px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl bg-rose-100 text-rose-700 font-mono font-bold text-[11px] sm:text-base flex items-center gap-0.5 sm:gap-1.5 whitespace-nowrap shrink-0 animate-pulse';
@@ -5172,6 +5224,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       state.visited[idx] = true;
 
       updateTestLangUI();
+      updateTimerUI();
       const isEn = state.testLang === 'en';
       document.getElementById('qCounter').textContent = isEn ? `Question ${idx + 1} / ${t.questions.length}` : `प्रश्न ${idx + 1} / ${t.questions.length}`;
       const examTag = document.getElementById('qExamTag');
@@ -5686,7 +5739,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       const scoreStr = Number.isInteger(rawScore) ? String(rawScore) : rawScore.toFixed(2);
       const attempted = correct + wrong;
       const accuracy = attempted > 0 ? Math.round((correct / attempted) * 100) : 0;
-      const timeTaken = state.totalTime - Math.max(0, state.timeLeft);
+      const practiceElapsed = Array.isArray(state.qTimes) ? state.qTimes.reduce((s, v) => s + Number(v || 0), 0) : 0;
+      const timeTaken = state.practiceMode ? practiceElapsed : (state.totalTime - Math.max(0, state.timeLeft));
 
       const pKey = getPausedKey(t.id, state.practiceMode);
       if (!state.submittedPausedAt || typeof state.submittedPausedAt !== 'object') {
@@ -5771,7 +5825,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       document.getElementById('resBadge').textContent = t.ntpcBadge ? t.ntpcBadge : (t.isRandom ? 'Random 20Q' : `Test-${t.num}`);
       document.getElementById('resTitle').textContent = state.practiceMode ? `${t.titleHi} — अभ्यास परिणाम` : `${t.titleHi} — परिणाम`;
       const resNegTxt = effNegMode === 'off' ? 'नेगेटिव मार्किंग बंद' : (effNegMode === '1/4' ? 'नेगेटिव मार्किंग (-1/4)' : (effNegMode === '1/3' ? 'नेगेटिव मार्किंग (-1/3)' : (state.negativeMarking ? 'नेगेटिव मार्किंग (-1/3)' : 'नेगेटिव मार्किंग बंद')));
-      document.getElementById('resTimeInfo').textContent = `लिया गया समय: ${formatTime(timeTaken)} / ${formatTime(state.totalTime)} • ${resNegTxt}`;
+      document.getElementById('resTimeInfo').textContent = state.practiceMode ? `कुल अभ्यास समय: ${formatTime(timeTaken)}` : `लिया गया समय: ${formatTime(timeTaken)} / ${formatTime(state.totalTime)} • ${resNegTxt}`;
 
       document.getElementById('resScore').textContent = `${scoreStr} / ${t.questions.length}`;
       document.getElementById('resCorrect').textContent = correct;
