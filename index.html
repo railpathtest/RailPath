@@ -4558,7 +4558,12 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           });
           if (btn.dataset.subj === state.subjectFilter) {
             requestAnimationFrame(() => {
-              try { btn.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'center' }); } catch (e) {}
+              try {
+                const p = btn.parentElement;
+                if (p && p.scrollWidth > p.clientWidth) {
+                  p.scrollLeft = Math.max(0, btn.offsetLeft - (p.clientWidth - btn.offsetWidth) / 2);
+                }
+              } catch (e) {}
             });
           }
         });
@@ -16093,10 +16098,17 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
   function getMathSubCat(titleHi) {
     const t = String(titleHi || '').toLowerCase();
     if (
+      t.includes('क्रमचय') || t.includes('permutation') ||
+      t.includes('प्रायिकता') || t.includes('probability') ||
+      t.includes('संख्या पद्धति') || t.includes('number system') ||
+      t.includes('ल.स.') || t.includes('lcm') ||
       t.includes('क्षेत्रमिति') || t.includes('mensuration') ||
-      t.includes('ज्यामिति') || t.includes('geometry') ||
+      t.includes('बीजगणित') || t.includes('algebra') ||
       t.includes('त्रिकोणमिति') || t.includes('trigonometry') ||
-      t.includes('बीजगणित') || t.includes('algebra')
+      t.includes('ऊँचाई एवं दूरी') || t.includes('height & distance') ||
+      t.includes('ज्यामिति') || t.includes('geometry') ||
+      t.includes('निर्देशांक') || t.includes('co-ordinate') || t.includes('coordinate') ||
+      t.includes('सांख्यिकी') || t.includes('statistics')
     ) return 'advance';
     return 'arithmetic';
   }
@@ -16220,42 +16232,54 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 
   const MASTER_CHAPTERS = {
     Maths: [
-      'लाभ एवं हानि (Profit & Loss)',
+      'सरलीकरण (Simplification)',
+      'दशमलव एवं भिन्न (Decimal & Fraction)',
+      'समांतर एवं गुणोत्तर श्रेणी (AP GP)',
       'प्रतिशत (Percentage)',
+      'वेन आरेख (Venn Diagram)',
+      'लाभ एवं हानि (Profit & Loss)',
+      'साधारण एवं चक्रवृद्धि ब्याज (Simple & Compound Interest)',
+      'अनुपात एवं समानुपात (Ratio & Proportion)',
+      'साझेदारी (Partnership)',
+      'मिश्रण एवं एलीगेशन (Mixture & Alligation)',
+      'आयु (Age)',
       'औसत (Average)',
-      'अनुपात व समानुपात (Ratio & Proportion)',
-      'साधारण ब्याज (Simple Interest)',
-      'चक्रवृद्धि ब्याज (Compound Interest)',
-      'समय और कार्य (Time & Work)',
-      'नल और टंकी (Pipe & Cistern)',
-      'समय, चाल और दूरी (Time, Speed & Distance)',
-      'रेलगाड़ी, नाव और धारा (Train, Boat & Stream)',
-      'मिश्रण (Mixture & Alligation)',
-      'साझेदारी व आयु (Partnership & Age)',
-      'ल.स. व म.स. (LCM & HCF)',
-      'सरलीकरण, घातांक व करणी (Simplification)',
+      'समय एवं कार्य (Time & Work)',
+      'नल एवं टंकी (Pipe & Cistern)',
+      'समय, चाल एवं दूरी (Time Speed & Distance)',
+      'रेलगाड़ी (Train)',
+      'नाव एवं धारा (Boat & Stream)',
+      'दौड़ (Race)',
+      'क्रमचय एवं संचय (Permutation & Combination)',
+      'प्रायिकता (Probability)',
       'संख्या पद्धति (Number System)',
-      'सांख्यिकी व DI (Statistics & DI)',
-      'क्षेत्रमिति 2D (Mensuration 2D)',
-      'क्षेत्रमिति 3D (Mensuration 3D)',
-      'ज्यामिति (Geometry)',
-      'त्रिकोणमिति (Trigonometry)',
+      'ल.स. एवं म.स. (LCM & HCF)',
+      'क्षेत्रमिति (2D) (Mensuration (2D))',
+      'क्षेत्रमिति (3D) (Mensuration (3D))',
       'बीजगणित (Algebra)',
-      'निर्देशांक ज्यामिति (Coordinate Geometry)'
+      'त्रिकोणमिति (Trigonometry)',
+      'प्रतिलोम त्रिकोणमिति (Inverse Trigonometry)',
+      'ऊँचाई एवं दूरी (Height & Distance)',
+      'ज्यामिति (Geometry)',
+      'निर्देशांक ज्यामिति (Co-ordinate Geometry)',
+      'प्रारंभिक सांख्यिकी (Elementary Statistics)'
     ],
     Reasoning: [
-      'Alphabetical & Number Series',
-      'Analogies',
-      'Analytical Reasoning',
-      'Classification',
-      'Coding-Decoding',
-      'Data Interpretation & Sufficiency',
-      'Directions',
-      'Jumbling',
-      'Mathematical Operations',
-      'Relationships',
-      'Similarities & Differences',
-      'Syllogism'
+      'सादृश्य (समानता) (Analogies)',
+      'अक्षर एवं संख्या श्रृंखला (Alphabetical & Number Series)',
+      'कोडिंग-डिकोडिंग (Coding-Decoding)',
+      'गणितीय संक्रियाएँ (Mathematical Operations)',
+      'संबंध (Relationships)',
+      'न्यायवाक्य (Syllogism)',
+      'जंबलिंग (Jumbling)',
+      'वेन आरेख (Venn Diagram)',
+      'आँकड़ा व्याख्या एवं पर्याप्तता (Data Interpretation & Sufficiency)',
+      'निष्कर्ष एवं निर्णय लेना (Conclusions & Decision Making)',
+      'समानताएँ एवं भिन्नताएँ (Similarities & Differences)',
+      'विश्लेषणात्मक तर्क (Analytical Reasoning)',
+      'वर्गीकरण (Classification)',
+      'दिशा ज्ञान (Directions)',
+      'कथन – तर्क एवं पूर्वधारणाएँ (Statement – Arguments & Assumptions)'
     ],
     Science: ALL_SCIENCE_CHAPTERS,
     'GK & GS': [
@@ -16378,43 +16402,59 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     }
 
     const MATH_MAP = {
+      'Simplification': 'सरलीकरण (Simplification)',
+      'Decimal & Fraction': 'दशमलव एवं भिन्न (Decimal & Fraction)',
+      'AP GP': 'समांतर एवं गुणोत्तर श्रेणी (AP GP)',
       'Percentage': 'प्रतिशत (Percentage)',
+      'Venn Diagram': 'वेन आरेख (Venn Diagram)',
       'Profit & Loss': 'लाभ एवं हानि (Profit & Loss)',
-      'Average': 'औसत (Average)',
-      'Ratio & Proportion': 'अनुपात व समानुपात (Ratio & Proportion)',
       'Simple & Compound Interest': 'साधारण एवं चक्रवृद्धि ब्याज (Simple & Compound Interest)',
-      'Time & Work': 'समय और कार्य (Time & Work)',
-      'Pipe & Cistern': 'नल और टंकी (Pipe & Cistern)',
-      'Time Speed & Distance': 'समय, चाल और दूरी (Time, Speed & Distance)',
-      'Race': 'समय, चाल और दूरी (Time, Speed & Distance)',
-      'Train': 'रेलगाड़ी, नाव और धारा (Train, Boat & Stream)',
-      'Boat & Stream': 'रेलगाड़ी, नाव और धारा (Train, Boat & Stream)',
-      'Mixture & Alligation': 'मिश्रण (Mixture & Alligation)',
-      'Partnership': 'साझेदारी व आयु (Partnership & Age)',
-      'Age': 'साझेदारी व आयु (Partnership & Age)',
-      '. . . . (LCM & HCF)': 'ल.स. व म.स. (LCM & HCF)',
-      'LCM & HCF': 'ल.स. व म.स. (LCM & HCF)',
-      'Simplification': 'सरलीकरण, घातांक व करणी (Simplification)',
-      'Decimal & Fraction': 'सरलीकरण, घातांक व करणी (Simplification)',
+      'Ratio & Proportion': 'अनुपात एवं समानुपात (Ratio & Proportion)',
+      'Partnership': 'साझेदारी (Partnership)',
+      'Mixture & Alligation': 'मिश्रण एवं एलीगेशन (Mixture & Alligation)',
+      'Age': 'आयु (Age)',
+      'Average': 'औसत (Average)',
+      'Time & Work': 'समय एवं कार्य (Time & Work)',
+      'Pipe & Cistern': 'नल एवं टंकी (Pipe & Cistern)',
+      'Time Speed & Distance': 'समय, चाल एवं दूरी (Time Speed & Distance)',
+      'Train': 'रेलगाड़ी (Train)',
+      'Boat & Stream': 'नाव एवं धारा (Boat & Stream)',
+      'Race': 'दौड़ (Race)',
+      'Permutation & Combination': 'क्रमचय एवं संचय (Permutation & Combination)',
+      'Probability': 'प्रायिकता (Probability)',
       'Number System': 'संख्या पद्धति (Number System)',
-      'AP GP': 'संख्या पद्धति (Number System)',
-      'Permutation & Combination': 'संख्या पद्धति (Number System)',
-      'Elementary Statistics': 'सांख्यिकी व DI (Statistics & DI)',
-      'Statistics': 'सांख्यिकी व DI (Statistics & DI)',
-      'Data Interpretation': 'सांख्यिकी व DI (Statistics & DI)',
-      'Mensuration (2D)': 'क्षेत्रमिति 2D (Mensuration 2D)',
-      'Mensuration (3D)': 'क्षेत्रमिति 3D (Mensuration 3D)',
-      'Geometry': 'ज्यामिति (Geometry)',
-      'Trigonometry': 'त्रिकोणमिति (Trigonometry)',
-      'Height & Distance': 'त्रिकोणमिति (Trigonometry)',
+      '. . . . (LCM & HCF)': 'ल.स. एवं म.स. (LCM & HCF)',
+      'LCM & HCF': 'ल.स. एवं म.स. (LCM & HCF)',
+      'Mensuration (2D)': 'क्षेत्रमिति (2D) (Mensuration (2D))',
+      'Mensuration (3D)': 'क्षेत्रमिति (3D) (Mensuration (3D))',
       'Algebra': 'बीजगणित (Algebra)',
-      'Coordinate Geometry': 'निर्देशांक ज्यामिति (Coordinate Geometry)',
-      'Co-ordinate Geometry': 'निर्देशांक ज्यामिति (Coordinate Geometry)'
+      'Trigonometry': 'त्रिकोणमिति (Trigonometry)',
+      'Inverse Trigonometry': 'प्रतिलोम त्रिकोणमिति (Inverse Trigonometry)',
+      'Height & Distance': 'ऊँचाई एवं दूरी (Height & Distance)',
+      'Geometry': 'ज्यामिति (Geometry)',
+      'Coordinate Geometry': 'निर्देशांक ज्यामिति (Co-ordinate Geometry)',
+      'Co-ordinate Geometry': 'निर्देशांक ज्यामिति (Co-ordinate Geometry)',
+      'Elementary Statistics': 'प्रारंभिक सांख्यिकी (Elementary Statistics)',
+      'Statistics': 'प्रारंभिक सांख्यिकी (Elementary Statistics)',
+      'Data Interpretation': 'प्रारंभिक सांख्यिकी (Elementary Statistics)'
     };
 
     const REAS_MAP = {
-      'Conclusions & Decision Making': 'Analytical Reasoning',
-      'Venn Diagram': 'Syllogism'
+      'Analogies': 'सादृश्य (समानता) (Analogies)',
+      'Alphabetical & Number Series': 'अक्षर एवं संख्या श्रृंखला (Alphabetical & Number Series)',
+      'Coding-Decoding': 'कोडिंग-डिकोडिंग (Coding-Decoding)',
+      'Mathematical Operations': 'गणितीय संक्रियाएँ (Mathematical Operations)',
+      'Relationships': 'संबंध (Relationships)',
+      'Syllogism': 'न्यायवाक्य (Syllogism)',
+      'Jumbling': 'जंबलिंग (Jumbling)',
+      'Venn Diagram': 'वेन आरेख (Venn Diagram)',
+      'Data Interpretation & Sufficiency': 'आँकड़ा व्याख्या एवं पर्याप्तता (Data Interpretation & Sufficiency)',
+      'Conclusions & Decision Making': 'निष्कर्ष एवं निर्णय लेना (Conclusions & Decision Making)',
+      'Similarities & Differences': 'समानताएँ एवं भिन्नताएँ (Similarities & Differences)',
+      'Analytical Reasoning': 'विश्लेषणात्मक तर्क (Analytical Reasoning)',
+      'Classification': 'वर्गीकरण (Classification)',
+      'Directions': 'दिशा ज्ञान (Directions)',
+      'Statement – Arguments & Assumptions': 'कथन – तर्क एवं पूर्वधारणाएँ (Statement – Arguments & Assumptions)'
     };
 
     const GK_MAP = {
@@ -16509,7 +16549,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           if (/^Math/i.test(rawSub)) {
             addQ('Maths', MATH_MAP[rawTop] || rawTop || 'संख्या पद्धति (Number System)', q);
           } else if (/^Reason/i.test(rawSub)) {
-            addQ('Reasoning', REAS_MAP[rawTop] || rawTop || 'Analytical Reasoning', q);
+            addQ('Reasoning', REAS_MAP[rawTop] || rawTop || 'विश्लेषणात्मक तर्क (Analytical Reasoning)', q);
           } else if (/^Phys/i.test(rawSub) || /^Chem/i.test(rawSub) || /^Bio/i.test(rawSub) || /^Science/i.test(rawSub) || rawTop === 'General Science & Life Science (Class 10)') {
             addQ('Science', mapScienceChapter(rawSub, rawTop, q), q);
           } else if (/^Comp/i.test(rawSub) && catId === 'ntpc') {
@@ -16927,6 +16967,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       </div>
     ` : '';
 
+    const _prevScrollY = window.scrollY || window.pageYOffset || 0;
     cont.innerHTML = `
       <div class="space-y-4">
         <!-- 3-Column Stats & Reset Row -->
@@ -16962,15 +17003,24 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       </div>
     `;
 
-    // Keep active mode, subject, and GK sub-category pills visible in front
+    if (_prevScrollY > 0 && Math.abs((window.scrollY || window.pageYOffset || 0) - _prevScrollY) > 2) {
+      window.scrollTo({ top: _prevScrollY, behavior: 'auto' });
+    }
+
+    // Keep active mode, subject, and sub-category pills horizontally visible without scrolling the page vertically
     requestAnimationFrame(() => {
       try {
-        const activeModeBtn = cont.querySelector(`[data-ntpc-mode="${ui.mode}"]`);
-        if (activeModeBtn) activeModeBtn.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'center' });
-        const activeSubjBtn = cont.querySelector(`[data-ntpc-subj="${ui.subj}"]`);
-        if (activeSubjBtn) activeSubjBtn.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'center' });
-        const activeGkBtn = cont.querySelector(`[data-ntpc-gksub="${ui.gkSub}"]`);
-        if (activeGkBtn) activeGkBtn.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'center' });
+        const scrollHorizOnly = (el) => {
+          const p = el && el.parentElement;
+          if (p && p.scrollWidth > p.clientWidth) {
+            p.scrollLeft = Math.max(0, el.offsetLeft - (p.clientWidth - el.offsetWidth) / 2);
+          }
+        };
+        scrollHorizOnly(cont.querySelector(`[data-ntpc-mode="${ui.mode}"]`));
+        scrollHorizOnly(cont.querySelector(`[data-ntpc-subj="${ui.subj}"]`));
+        scrollHorizOnly(cont.querySelector(`[data-ntpc-gksub="${ui.gkSub}"]`));
+        scrollHorizOnly(cont.querySelector(`[data-ntpc-mathsub="${ui.mathSub}"]`));
+        scrollHorizOnly(cont.querySelector(`[data-ntpc-sciencesub="${ui.scienceSub}"]`));
       } catch (e) {}
     });
 
