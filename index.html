@@ -418,18 +418,49 @@
   
     sup { font-size: 0.72em !important; line-height: 0; vertical-align: super; }
   
-/* Sepia / Warm Comfort Reading Theme */
-body.sepia-mode { background-color: #f4ebd9 !important; color: #3b2f2f !important; }
-body.sepia-mode .bg-white,
-body.sepia-mode .bg-slate-50,
-body.sepia-mode .bg-slate-50\/70,
-body.sepia-mode .bg-slate-50\/80 { background-color: #fbf5e6 !important; border-color: #e4d5b7 !important; }
-body.sepia-mode .text-slate-900,
-body.sepia-mode .text-slate-800 { color: #3b2f2f !important; }
-body.sepia-mode .text-slate-700,
-body.sepia-mode .text-slate-600 { color: #5b493f !important; }
-body.sepia-mode header,
-body.sepia-mode aside { background-color: #f7eedb !important; border-color: #e4d5b7 !important; }
+
+    /* Comprehensive Dark Mode Contrast & Visibility Fixes */
+    body.dark-mode .bg-indigo-50\/50,
+    body.dark-mode .bg-indigo-50\/60,
+    body.dark-mode .bg-indigo-50\/70 { background-color: #1e1b4b !important; color: #e2e8f0 !important; border-color: #3730a3 !important; }
+    body.dark-mode .bg-rose-50\/60,
+    body.dark-mode .bg-rose-50\/70,
+    body.dark-mode .bg-rose-50\/80 { background-color: #4c0519 !important; color: #ffe4e6 !important; border-color: #881337 !important; }
+    body.dark-mode .bg-amber-50\/60,
+    body.dark-mode .bg-amber-50\/80 { background-color: #451a03 !important; color: #fef3c7 !important; border-color: #78350f !important; }
+    body.dark-mode .bg-emerald-50\/50,
+    body.dark-mode .bg-emerald-50\/60,
+    body.dark-mode .bg-emerald-50\/70,
+    body.dark-mode .bg-emerald-50\/80 { background-color: #064e3b !important; color: #d1fae5 !important; border-color: #065f46 !important; }
+    body.dark-mode .bg-slate-50\/50,
+    body.dark-mode .bg-slate-50\/90 { background-color: #0f172a !important; color: #e2e8f0 !important; }
+    body.dark-mode .bg-slate-200,
+    body.dark-mode .bg-slate-200\/70 { background-color: #334155 !important; color: #f1f5f9 !important; }
+    body.dark-mode .bg-white\/70,
+    body.dark-mode .bg-white\/90 { background-color: var(--rp-bg-card) !important; color: #e2e8f0 !important; }
+    body.dark-mode .text-indigo-600 { color: #a5b4fc !important; }
+    body.dark-mode .text-emerald-600 { color: #6ee7b7 !important; }
+    body.dark-mode .text-rose-600 { color: #fda4af !important; }
+    body.dark-mode .text-amber-600 { color: #fcd34d !important; }
+    body.dark-mode .text-sky-700 { color: #7dd3fc !important; }
+    body.dark-mode .text-slate-400 { color: #94a3b8 !important; }
+    body.dark-mode select,
+    body.dark-mode input[type="date"],
+    body.dark-mode input[type="time"],
+    body.dark-mode input[type="number"],
+    body.dark-mode textarea { background-color: var(--rp-input-bg) !important; color: var(--rp-text-main) !important; border-color: var(--rp-input-border) !important; color-scheme: dark; }
+    body.dark-mode button.bg-indigo-600,
+    body.dark-mode button.bg-amber-600,
+    body.dark-mode button.bg-emerald-600,
+    body.dark-mode button.bg-rose-600,
+    body.dark-mode button.bg-purple-600,
+    body.dark-mode button.bg-slate-700 { color: #ffffff !important; }
+    body.dark-mode button.bg-indigo-600 *,
+    body.dark-mode button.bg-amber-600 *,
+    body.dark-mode button.bg-emerald-600 *,
+    body.dark-mode button.bg-rose-600 *,
+    body.dark-mode button.bg-purple-600 * { color: #ffffff !important; }
+    body.dark-mode svg:not(.q-html svg):not(.sol-html svg) { color: inherit !important; }
 </style>
 <script async="" src="https://apis.google.com/_/scs/abc-static/_/js/k=gapi.lb.en.smUXTMp7CeY.O/m=gapi_iframes/rt=j/sv=1/d=1/ed=1/rs=AHpOoo_-UMASGI-dbLvJPxfO6N46l3l46A/cb=gapi.loaded_0?le=scs,fedcm_migration_mod"></script><script async="" src="https://apis.google.com/_/scs/abc-static/_/js/k=gapi.lb.en.smUXTMp7CeY.O/m=gapi_iframes/rt=j/sv=1/d=1/ed=1/rs=AHpOoo_-UMASGI-dbLvJPxfO6N46l3l46A/cb=gapi.loaded_0?le=scs"></script><script>
     if (navigator.onLine !== false) {
@@ -1022,9 +1053,6 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <button class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold transition cursor-pointer" id="randomTestBtn" type="button">
 <span>🎲</span><span>कस्टम मिक्स</span>
 </button>
-<button class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-2 rounded-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold transition cursor-pointer shrink-0" id="mistakeBankBtn" title="गलत हुए प्रश्नों का 20Q रिविज़न टेस्ट" type="button">
-<span>❌</span><span class="hidden md:inline">गलतियाँ</span>
-</button>
 <button class="hidden inline-flex items-center gap-1 px-2.5 sm:px-3 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition cursor-pointer shrink-0" id="pwaInstallBtn" title="मोबाइल होम स्क्रीन पर ऐप इंस्टॉल करें" type="button">
 <span>📲</span><span class="hidden md:inline">इंस्टॉल</span>
 </button>
@@ -1037,7 +1065,6 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <button class="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold transition cursor-pointer flex items-center justify-center shrink-0" id="themeToggleBtn" title="डार्क / लाइट मोड बदलें" type="button">
 <span id="themeIcon">☀️</span><span class="sr-only" id="themeLabel">लाइट मोड</span>
 </button>
-<button class="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-slate-200 bg-white hover:bg-amber-50 text-slate-700 text-sm font-semibold transition cursor-pointer flex items-center justify-center shrink-0" id="sepiaToggleBtn" title="आँखों के लिए Sepia रीडिंग मोड" type="button">📜</button>
 <span class="hidden px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] sm:text-xs font-bold whitespace-nowrap shadow-sm shrink-0" id="rp-offline-badge">📴 ऑफ़लाइन</span>
 <button class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] sm:text-xs font-bold shadow-sm transition items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap shrink-0 hidden" id="btn-google-login" type="button">
 <span>🔐</span><span>Google लॉग-इन</span>
@@ -1156,23 +1183,6 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-bold border border-indigo-200" id="dailyRoutineProgressBadge">2/6 पूर्ण</span>
 <button class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold cursor-pointer" id="closeDailyRoutineBtn" title="बंद करें" type="button">✕</button>
 </div>
-</div>
-<!-- Exam Calendar / Countdown Widget -->
-<div class="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5" id="examCountdownBox">
-  <div class="flex flex-wrap items-center gap-2">
-    <span class="text-xs font-extrabold text-indigo-900">🎯 लक्ष्य परीक्षा:</span>
-    <select id="examCountdownName" class="px-2.5 py-1 rounded-lg border border-indigo-200 bg-white text-xs font-bold text-slate-800 cursor-pointer">
-      <option value="RRB TechGrade-III">RRB TechGrade-III</option>
-      <option value="RRB NTPC">RRB NTPC</option>
-      <option value="RRB ALP">RRB ALP</option>
-      <option value="RRB Group D">RRB Group D</option>
-    </select>
-    <input id="examCountdownDate" type="date" class="px-2.5 py-1 rounded-lg border border-indigo-200 bg-white text-xs font-bold text-slate-800 cursor-pointer"/>
-  </div>
-  <div class="flex flex-wrap items-center gap-2 text-xs">
-    <span id="examCountdownBadge" class="px-2.5 py-1 rounded-full bg-indigo-600 text-white font-extrabold">तारीख चुनें</span>
-    <span id="examCountdownGoalText" class="text-[11px] font-semibold text-indigo-800"></span>
-  </div>
 </div>
 <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
 <div class="h-full bg-emerald-500 rounded-full transition-all" id="dailyRoutineProgressBar" style="width: 33%;"></div>
@@ -17155,10 +17165,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <h3 class="font-bold text-slate-900 text-sm sm:text-base">${idx + 1}. ${escN(tg.topic)}</h3>
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    ${(ui.subj === 'Maths' || (ui.subj === 'Science' && getScienceSubCat(tg.topic) === 'physics')) ? `<button type="button" data-open-formula="${escN(tg.topic)}" class="px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[11px] font-bold cursor-pointer">📐 सूत्र / ट्रिक देखें</button>` : ''}
-                    <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">${totalQs} प्रश्न • ${tg.items.length} सेट</span>
-                  </div>
+                  <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold shrink-0">${totalQs} प्रश्न • ${tg.items.length} सेट</span>
                 </div>
                 <div>
                   <span class="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold">पूर्ण: ${doneSets} / ${tg.items.length}</span>
@@ -17356,12 +17363,6 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       });
     });
 
-    cont.querySelectorAll('[data-open-formula]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (typeof window.rpOpenFormulaSheet === 'function') window.rpOpenFormulaSheet(btn.getAttribute('data-open-formula'));
-      });
-    });
-
     cont.querySelectorAll('[data-ntpc-res]').forEach(btn => {
       btn.addEventListener('click', () => {
         const tid = btn.getAttribute('data-ntpc-res');
@@ -17395,17 +17396,6 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
   }
 })();
 </script>
-
-<!-- Formula Quick Sheet Modal -->
-<div class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4" id="formulaSheetModal">
-  <div class="bg-white rounded-2xl w-full max-w-lg max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
-    <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 bg-indigo-50/70">
-      <h3 class="font-extrabold text-slate-900 text-sm sm:text-base truncate" id="formulaSheetTitle">📐 सूत्र और शॉर्ट ट्रिक</h3>
-      <button type="button" id="closeFormulaSheetBtn" class="w-8 h-8 rounded-full bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 font-bold cursor-pointer shrink-0">✕</button>
-    </div>
-    <div class="p-4 overflow-y-auto space-y-2.5 text-xs sm:text-sm text-slate-800 leading-relaxed" id="formulaSheetBody"></div>
-  </div>
-</div>
 
 <!-- Global Question Search Modal -->
 <div class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4" id="globalSearchModal">
@@ -17485,62 +17475,6 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     return solved;
   };
 
-  const FORMULA_ITEMS = [
-    { key: 'मात्रक एवं मापन', items: ['1 प्रकाश वर्ष = 9.46 × 10¹⁵ m', '1 पारसेक = 3.26 प्रकाश वर्ष = 3.08 × 10¹⁶ m', '1 अश्वशक्ति (HP) = 746 W', '1 kWh = 3.6 × 10⁶ J', 'दाब = बल / क्षेत्रफल (SI: पास्कल = N/m²)'] },
-    { key: 'गति', items: ['v = u + at', 's = ut + ½at²', 'v² = u² + 2as', 'औसत चाल (समान दूरी) = 2v₁v₂ / (v₁ + v₂)', 'त्वरण a = (v - u) / t'] },
-    { key: 'बल एवं गति के नियम', items: ['बल F = ma (1 N = 10⁵ डाइन)', 'संवेग p = mv (SI: kg·m/s)', 'आवेग J = F × Δt = Δp', 'घर्षण बल f = μN'] },
-    { key: 'गुरुत्वाकर्षण', items: ['F = G·m₁m₂ / r² (G = 6.67 × 10⁻¹¹ N·m²/kg²)', 'g = GM / R² ≈ 9.8 m/s²', 'भार W = mg (चंद्रमा पर पृथ्वी का 1/6)', 'पलायन वेग vₑ = √(2gR) ≈ 11.2 km/s'] },
-    { key: 'कार्य, ऊर्जा एवं शक्ति', items: ['कार्य W = F·s·cosθ (शून्य जब θ = 90°)', 'गतिज ऊर्जा KE = ½mv² = p²/2m', 'स्थितिज ऊर्जा PE = mgh', 'शक्ति P = W / t = F·v'] },
-    { key: 'ध्वनि', items: ['वेग v = f × λ (आवृत्ति × तरंगदैर्घ्य)', 'आवर्तकाल T = 1 / f', 'प्रतिध्वनि के लिए न्यूनतम दूरी = 17.2 m', 'सामान्य श्रव्य सीमा = 20 Hz से 20,000 Hz'] },
-    { key: 'प्रकाश का परावर्तन', items: ['दर्पण सूत्र: 1/f = 1/v + 1/u', 'आवर्धन m = -v/u = hᵢ/hₒ', 'फोकस दूरी f = R / 2'] },
-    { key: 'प्रकाश का अपवर्तन', items: ['स्नेल का नियम: n = sin(i) / sin(r) = c / v', 'लेंस सूत्र: 1/f = 1/v - 1/u', 'लेंस की क्षमता P = 1 / f(मीटर में) (SI: डायोप्टर D)'] },
-    { key: 'मानव नेत्र', items: ['स्पष्ट दर्शन की न्यूनतम दूरी = 25 cm', 'निकट दृष्टि (Myopia) → अवतल लेंस', 'दूर दृष्टि (Hypermetropia) → उत्तल लेंस', 'जरा-दूरदृष्टिता (Presbyopia) → बाइफ़ोकल लेंस'] },
-    { key: 'प्रिज्म', items: ['श्वेत प्रकाश के 7 रंग: VIBGYOR (लाल का विचलन न्यूनतम, बैंगनी का अधिकतम)', 'इंद्रधनुष: अपवर्तन + विक्षेपण + पूर्ण आंतरिक परावर्तन'] },
-    { key: 'विद्युत', items: ['ओम का नियम: V = IR', 'श्रेणीक्रम R = R₁ + R₂ | समानांतर 1/R = 1/R₁ + 1/R₂', 'विद्युत शक्ति P = VI = I²R = V²/R', 'जूल ऊष्मा H = I²Rt', 'विशिष्ट प्रतिरोध ρ = RA / l'] },
-    { key: 'विद्युत धारा का चुंबकीय प्रभाव', items: ['फ्लेमिंग बायाँ हाथ → मोटर (बल की दिशा)', 'फ्लेमिंग दायाँ हाथ → जनरेटर (प्रेरित धारा)', 'परिनालिका के अंदर चुंबकीय क्षेत्र एकसमान होता है'] },
-    { key: 'पृथ्वी एक तंत्र', items: ['ग्रीनहाउस गैसें: CO₂, CH₄, N₂O, जलवाष्प', 'ओजोन परत (समताप मंडल) UV किरणों को रोकती है'] },
-    { key: 'सरलीकरण', items: ['BODMAS: Bracket → Of → Divide → Multiply → Add → Subtract', '(a+b)² = a² + 2ab + b² | a² - b² = (a+b)(a-b)', '(a+b)³ = a³ + b³ + 3ab(a+b)'] },
-    { key: 'प्रतिशत', items: ['x% वृद्धि फिर x% कमी → हमेशा (x²/100)% हानि', 'प्रभावी % = x + y + (xy/100)', 'अधिक से कम % = [R / (100+R)] × 100'] },
-    { key: 'लाभ एवं हानि', items: ['लाभ% = (लाभ / CP) × 100 | हानि% = (हानि / CP) × 100', 'SP = CP × (100 ± लाभ/हानि%)/100', 'क्रमिक छूट D = d₁ + d₂ - (d₁d₂/100)'] },
-    { key: 'साधारण एवं चक्रवृद्धि ब्याज', items: ['SI = (P × R × T) / 100', 'CI मिश्रधन A = P(1 + R/100)ᵀ', '2 वर्ष का CI - SI = P(R/100)²'] },
-    { key: 'अनुपात', items: ['मध्य समानुपाती = √(a×b)', 'तृतीय समानुपाती = b² / a', 'चतुर्थ समानुपाती = (b×c) / a'] },
-    { key: 'औसत', items: ['औसत = पदों का योग / पदों की संख्या', 'प्रथम n प्राकृत संख्याओं का औसत = (n+1)/2'] },
-    { key: 'समय एवं कार्य', items: ['M₁D₁H₁/W₁ = M₂D₂H₂/W₂', 'A व B मिलकर = (ab)/(a+b) दिन'] },
-    { key: 'समय, चाल एवं दूरी', items: ['दूरी = चाल × समय', 'km/h → m/s (× 5/18) | m/s → km/h (× 18/5)', 'समान दिशा सापेक्ष चाल = S₁ - S₂ | विपरीत = S₁ + S₂'] },
-    { key: 'संख्या पद्धति', items: ['भाज्य = भाजक × भागफल + शेषफल', '1 से n तक योग = n(n+1)/2', 'वर्गों का योग = n(n+1)(2n+1)/6'] },
-    { key: 'ल.स. एवं म.स.', items: ['पहली संख्या × दूसरी संख्या = LCM × HCF', 'भिन्नों का LCM = अंशों का LCM / हरों का HCF'] },
-    { key: 'क्षेत्रमिति (2D)', items: ['वृत्त क्षेत्रफल = πr², परिधि = 2πr', 'त्रिभुज = ½ × आधार × ऊँचाई | समबाहु = (√3/4)a²', 'आयत = l×b, परिमाप = 2(l+b)'] },
-    { key: 'क्षेत्रमिति (3D)', items: ['घन आयतन = a³, TSA = 6a²', 'बेलन आयतन = πr²h, CSA = 2πrh', 'शंकु आयतन = ⅓πr²h | गोला = (4/3)πr³'] },
-    { key: 'त्रिकोणमिति', items: ['sin²θ + cos²θ = 1 | sec²θ - tan²θ = 1', 'sin(90°-θ) = cosθ | tanθ = sinθ/cosθ'] },
-    { key: 'बीजगणित', items: ['यदि x + 1/x = k तो x² + 1/x² = k² - 2', 'x³ + 1/x³ = k³ - 3k'] },
-    { key: 'सांख्यिकी', items: ['माध्य = योग / संख्या', 'बहुलक = 3(माध्यिका) - 2(माध्य)'] }
-  ];
-
-  window.rpOpenFormulaSheet = function(topicName) {
-    const modal = document.getElementById('formulaSheetModal');
-    const titleEl = document.getElementById('formulaSheetTitle');
-    const bodyEl = document.getElementById('formulaSheetBody');
-    if (!modal || !titleEl || !bodyEl) return;
-    const tStr = String(topicName || '');
-    titleEl.textContent = `📐 सूत्र / ट्रिक: ${tStr}`;
-    const match = FORMULA_ITEMS.find(f => tStr.includes(f.key));
-    const list = match ? match.items : ['इस अध्याय के मुख्य सूत्र प्रश्न के हल (Solution) में दिए गए हैं।'];
-    bodyEl.innerHTML = list.map((line, i) => `
-      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-medium text-slate-800 flex items-start gap-2">
-        <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 font-bold text-[11px] shrink-0">${i + 1}</span>
-        <span>${line}</span>
-      </div>
-    `).join('');
-    modal.classList.remove('hidden');
-  };
-
-  document.getElementById('closeFormulaSheetBtn')?.addEventListener('click', () => {
-    document.getElementById('formulaSheetModal')?.classList.add('hidden');
-  });
-  document.getElementById('formulaSheetModal')?.addEventListener('click', (e) => {
-    if (e.target && e.target.id === 'formulaSheetModal') e.target.classList.add('hidden');
-  });
-
   // Global Question Search
   const gModal = document.getElementById('globalSearchModal');
   const gInput = document.getElementById('globalSearchInput');
@@ -17610,154 +17544,9 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 </script>
 
 
-<script>
-(function() {
-  // Sepia Reading Mode
-  const sepiaBtn = document.getElementById('sepiaToggleBtn');
-  function applySepia(on) {
-    document.body.classList.toggle('sepia-mode', Boolean(on));
-    if (sepiaBtn) {
-      sepiaBtn.classList.toggle('bg-amber-200', Boolean(on));
-      sepiaBtn.classList.toggle('border-amber-400', Boolean(on));
-    }
-    try { localStorage.setItem('rrb_sci_sepia', on ? '1' : '0'); } catch (e) {}
-  }
-  try {
-    if (localStorage.getItem('rrb_sci_sepia') === '1') applySepia(true);
-  } catch (e) {}
-  sepiaBtn?.addEventListener('click', () => {
-    const next = !document.body.classList.contains('sepia-mode');
-    if (next && document.body.classList.contains('dark-mode')) {
-      document.getElementById('themeToggleBtn')?.click();
-    }
-    applySepia(next);
-  });
-
-  // Mistake Bank 20Q Revision Test
-  document.getElementById('mistakeBankBtn')?.addEventListener('click', () => {
-    const wrongPool = [];
-    const seen = new Set();
-    const norm = s => String(s || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140).toLowerCase();
-    try {
-      if (typeof state !== 'undefined' && state.progress && typeof TESTS_DATA !== 'undefined') {
-        const tById = new Map(TESTS_DATA.map(t => [t.id, t]));
-        Object.keys(state.progress).forEach(tid => {
-          const p = state.progress[tid];
-          const t = tById.get(tid);
-          if (!p || !t || !Array.isArray(t.questions) || !Array.isArray(p.answers)) return;
-          t.questions.forEach((q, i) => {
-            const ans = p.answers[i];
-            if (ans !== null && ans !== undefined && ans !== q.a) {
-              const k = norm(q.q);
-              if (k && !seen.has(k)) { seen.add(k); wrongPool.push(q); }
-            }
-          });
-        });
-      }
-      const hist = JSON.parse(localStorage.getItem('rp_custom_mix_history_v1') || '[]') || [];
-      hist.forEach(h => {
-        if (!h || !Array.isArray(h.questions) || !Array.isArray(h.answers)) return;
-        h.questions.forEach((q, i) => {
-          const ans = h.answers[i];
-          if (ans !== null && ans !== undefined && ans !== q.a) {
-            const k = norm(q.q);
-            if (k && !seen.has(k)) { seen.add(k); wrongPool.push(q); }
-          }
-        });
-      });
-    } catch (e) {}
-    if (!wrongPool.length) {
-      alert('अभी तक कोई गलत प्रश्न रिकॉर्ड नहीं हुआ है — पहले कुछ टेस्ट हल करें!');
-      return;
-    }
-    for (let i = wrongPool.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [wrongPool[i], wrongPool[j]] = [wrongPool[j], wrongPool[i]];
-    }
-    const picked = wrongPool.slice(0, Math.min(20, wrongPool.length));
-    if (typeof startTest === 'function') {
-      startTest({
-        id: 'mistake-bank-' + Date.now(),
-        num: 'Rev',
-        subject: 'All',
-        subjectHi: 'गलतियों का रिविज़न',
-        titleHi: `❌ गलतियों का रिविज़न (${picked.length}Q)`,
-        titleEn: `Mistake Bank (${picked.length}Q)`,
-        timeSec: picked.length * 60,
-        questions: picked,
-        isRandom: true
-      }, true);
-    }
-  });
-})();
-</script>
 
 <script>
 (function() {
-  // Exam Countdown Widget inside Daily Study Routine
-  const CD_KEY = 'rp_exam_countdown_v1';
-  const nameEl = document.getElementById('examCountdownName');
-  const dateEl = document.getElementById('examCountdownDate');
-  const badgeEl = document.getElementById('examCountdownBadge');
-  const goalEl = document.getElementById('examCountdownGoalText');
-
-  function loadCd() {
-    try { return JSON.parse(localStorage.getItem(CD_KEY) || '{}') || {}; } catch (e) { return {}; }
-  }
-  function saveCd(obj) {
-    try { localStorage.setItem(CD_KEY, JSON.stringify(obj)); } catch (e) {}
-  }
-  function renderCd() {
-    const data = loadCd();
-    if (nameEl && data.exam) nameEl.value = data.exam;
-    if (dateEl && data.date) dateEl.value = data.date;
-    const examName = (nameEl && nameEl.value) || data.exam || 'RRB TechGrade-III';
-    const dStr = (dateEl && dateEl.value) || data.date || '';
-    if (!dStr) {
-      if (badgeEl) {
-        badgeEl.textContent = 'तारीख चुनें';
-        badgeEl.className = 'px-2.5 py-1 rounded-full bg-slate-200 text-slate-700 font-bold';
-      }
-      if (goalEl) goalEl.textContent = 'परीक्षा की तारीख सेट करें';
-      return;
-    }
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const target = new Date(dStr + 'T00:00:00');
-    const diffDays = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
-    if (diffDays > 0) {
-      if (badgeEl) {
-        badgeEl.textContent = `${examName}: ${diffDays} दिन बाकी`;
-        badgeEl.className = diffDays <= 15
-          ? 'px-2.5 py-1 rounded-full bg-rose-600 text-white font-extrabold'
-          : (diffDays <= 45 ? 'px-2.5 py-1 rounded-full bg-amber-600 text-white font-extrabold' : 'px-2.5 py-1 rounded-full bg-indigo-600 text-white font-extrabold');
-      }
-      const dailyTarget = diffDays <= 15 ? 'रोज़ 1 फुल टेस्ट + 2 मिनी टेस्ट' : (diffDays <= 45 ? 'रोज़ 2 मिनी टेस्ट (40Q) + रिविज़न' : 'रोज़ 1 मिनी टेस्ट (20Q) + 1 अध्याय');
-      if (goalEl) goalEl.textContent = `📌 रोज़ का लक्ष्य: ${dailyTarget}`;
-    } else if (diffDays === 0) {
-      if (badgeEl) {
-        badgeEl.textContent = `${examName}: आज परीक्षा है! 🎯`;
-        badgeEl.className = 'px-2.5 py-1 rounded-full bg-emerald-600 text-white font-extrabold';
-      }
-      if (goalEl) goalEl.textContent = 'शुभकामनाएँ! शांत मन से परीक्षा दें।';
-    } else {
-      if (badgeEl) {
-        badgeEl.textContent = `${examName}: तारीख बीत चुकी है`;
-        badgeEl.className = 'px-2.5 py-1 rounded-full bg-slate-300 text-slate-700 font-bold';
-      }
-      if (goalEl) goalEl.textContent = 'नई परीक्षा तिथि चुनें';
-    }
-  }
-  nameEl?.addEventListener('change', () => {
-    saveCd({ exam: nameEl.value, date: dateEl ? dateEl.value : '' });
-    renderCd();
-  });
-  dateEl?.addEventListener('change', () => {
-    saveCd({ exam: nameEl ? nameEl.value : 'RRB TechGrade-III', date: dateEl.value });
-    renderCd();
-  });
-  renderCd();
-
   // PWA Install Prompt
   let deferredPrompt = null;
   const installBtn = document.getElementById('pwaInstallBtn');
