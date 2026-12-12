@@ -417,7 +417,20 @@
     }
   
     sup { font-size: 0.72em !important; line-height: 0; vertical-align: super; }
-  </style>
+  
+/* Sepia / Warm Comfort Reading Theme */
+body.sepia-mode { background-color: #f4ebd9 !important; color: #3b2f2f !important; }
+body.sepia-mode .bg-white,
+body.sepia-mode .bg-slate-50,
+body.sepia-mode .bg-slate-50\/70,
+body.sepia-mode .bg-slate-50\/80 { background-color: #fbf5e6 !important; border-color: #e4d5b7 !important; }
+body.sepia-mode .text-slate-900,
+body.sepia-mode .text-slate-800 { color: #3b2f2f !important; }
+body.sepia-mode .text-slate-700,
+body.sepia-mode .text-slate-600 { color: #5b493f !important; }
+body.sepia-mode header,
+body.sepia-mode aside { background-color: #f7eedb !important; border-color: #e4d5b7 !important; }
+</style>
 <script async="" src="https://apis.google.com/_/scs/abc-static/_/js/k=gapi.lb.en.smUXTMp7CeY.O/m=gapi_iframes/rt=j/sv=1/d=1/ed=1/rs=AHpOoo_-UMASGI-dbLvJPxfO6N46l3l46A/cb=gapi.loaded_0?le=scs,fedcm_migration_mod"></script><script async="" src="https://apis.google.com/_/scs/abc-static/_/js/k=gapi.lb.en.smUXTMp7CeY.O/m=gapi_iframes/rt=j/sv=1/d=1/ed=1/rs=AHpOoo_-UMASGI-dbLvJPxfO6N46l3l46A/cb=gapi.loaded_0?le=scs"></script><script>
     if (navigator.onLine !== false) {
       var _tw = document.createElement('script');
@@ -1009,6 +1022,12 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <button class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold transition cursor-pointer" id="randomTestBtn" type="button">
 <span>🎲</span><span>कस्टम मिक्स</span>
 </button>
+<button class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-2 rounded-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold transition cursor-pointer shrink-0" id="mistakeBankBtn" title="गलत हुए प्रश्नों का 20Q रिविज़न टेस्ट" type="button">
+<span>❌</span><span class="hidden md:inline">गलतियाँ</span>
+</button>
+<button class="hidden inline-flex items-center gap-1 px-2.5 sm:px-3 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition cursor-pointer shrink-0" id="pwaInstallBtn" title="मोबाइल होम स्क्रीन पर ऐप इंस्टॉल करें" type="button">
+<span>📲</span><span class="hidden md:inline">इंस्टॉल</span>
+</button>
 <button aria-label="अध्याय या टेस्ट खोजें" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold transition cursor-pointer flex items-center justify-center shrink-0" id="searchToggleBtn" title="अध्याय या टेस्ट खोजें" type="button">
 <span>🔍</span>
 </button>
@@ -1018,6 +1037,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <button class="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold transition cursor-pointer flex items-center justify-center shrink-0" id="themeToggleBtn" title="डार्क / लाइट मोड बदलें" type="button">
 <span id="themeIcon">☀️</span><span class="sr-only" id="themeLabel">लाइट मोड</span>
 </button>
+<button class="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-slate-200 bg-white hover:bg-amber-50 text-slate-700 text-sm font-semibold transition cursor-pointer flex items-center justify-center shrink-0" id="sepiaToggleBtn" title="आँखों के लिए Sepia रीडिंग मोड" type="button">📜</button>
 <span class="hidden px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] sm:text-xs font-bold whitespace-nowrap shadow-sm shrink-0" id="rp-offline-badge">📴 ऑफ़लाइन</span>
 <button class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] sm:text-xs font-bold shadow-sm transition items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap shrink-0 hidden" id="btn-google-login" type="button">
 <span>🔐</span><span>Google लॉग-इन</span>
@@ -1045,10 +1065,13 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 </div>
 <!-- Collapsible Search Bar (opens on 🔍 click) -->
 <div class="hidden max-w-6xl mx-auto mt-2.5" id="searchBarWrapper">
-<div class="relative flex items-center gap-2">
+<div class="flex items-center gap-2">
+<div class="relative flex-1 flex items-center">
 <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none">🔍</span>
 <input class="w-full pl-9 pr-10 py-2 rounded-full border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" id="searchInput" placeholder="अध्याय या टेस्ट खोजें..." type="text"/>
 <button class="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 text-xs font-bold flex items-center justify-center cursor-pointer" id="closeSearchBtn" title="खोज बंद करें" type="button">✕</button>
+</div>
+<button class="px-3 py-2 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs cursor-pointer shrink-0 whitespace-nowrap" id="openGlobalSearchBtn" title="सभी कैटेगरी के प्रश्न और हल खोजें" type="button">🔎 प्रश्न खोजें</button>
 </div>
 </div>
 </header>
@@ -1133,6 +1156,23 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-bold border border-indigo-200" id="dailyRoutineProgressBadge">2/6 पूर्ण</span>
 <button class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold cursor-pointer" id="closeDailyRoutineBtn" title="बंद करें" type="button">✕</button>
 </div>
+</div>
+<!-- Exam Calendar / Countdown Widget -->
+<div class="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5" id="examCountdownBox">
+  <div class="flex flex-wrap items-center gap-2">
+    <span class="text-xs font-extrabold text-indigo-900">🎯 लक्ष्य परीक्षा:</span>
+    <select id="examCountdownName" class="px-2.5 py-1 rounded-lg border border-indigo-200 bg-white text-xs font-bold text-slate-800 cursor-pointer">
+      <option value="RRB TechGrade-III">RRB TechGrade-III</option>
+      <option value="RRB NTPC">RRB NTPC</option>
+      <option value="RRB ALP">RRB ALP</option>
+      <option value="RRB Group D">RRB Group D</option>
+    </select>
+    <input id="examCountdownDate" type="date" class="px-2.5 py-1 rounded-lg border border-indigo-200 bg-white text-xs font-bold text-slate-800 cursor-pointer"/>
+  </div>
+  <div class="flex flex-wrap items-center gap-2 text-xs">
+    <span id="examCountdownBadge" class="px-2.5 py-1 rounded-full bg-indigo-600 text-white font-extrabold">तारीख चुनें</span>
+    <span id="examCountdownGoalText" class="text-[11px] font-semibold text-indigo-800"></span>
+  </div>
 </div>
 <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
 <div class="h-full bg-emerald-500 rounded-full transition-all" id="dailyRoutineProgressBar" style="width: 33%;"></div>
@@ -2812,7 +2852,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <section class="flex-1 w-full min-w-0 h-full bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-5 flex flex-col justify-between overflow-hidden" id="questionPanel">
 <div class="flex-1 min-h-0 overflow-y-auto pr-1">
 <div class="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-slate-100">
-<div class="flex items-center gap-2 flex-wrap"><span class="text-sm font-bold text-indigo-700" id="qCounter">प्रश्न 1 / 20</span><span class="hidden text-xs font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800" id="qExamTag"></span></div>
+<div class="flex items-center gap-2 flex-wrap"><span class="text-sm font-bold text-indigo-700" id="qCounter">प्रश्न 1 / 20</span><span class="hidden text-xs font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800" id="qExamTag"></span><span class="hidden text-[11px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-200" id="qRepeatTag"></span></div>
 <div class="flex items-center gap-1.5 shrink-0">
 <button class="text-[11px] font-bold px-2.5 py-1 rounded-full border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer" id="reportQuestionBtn" title="इस प्रश्न में त्रुटि रिपोर्ट करें" type="button">🚩 रिपोर्ट</button>
 </div>
@@ -2972,6 +3012,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <div class="max-h-32 overflow-y-auto flex flex-wrap gap-1.5 p-2 rounded-xl border border-slate-200 bg-white" id="mixTagChips"><button class="mix-tag-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-white text-slate-700 border border-slate-200 hover:bg-slate-100" data-mix-tag="RRB ALP 2026 CBT-1 Shift 1 (03/11/2026, 9:00 AM - 10:00 AM)" type="button">RRB ALP 2026 CBT-1 Shift 1 (03/11/2026, 9:00 AM - 10:00 AM) (75)</button><button class="mix-tag-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-white text-slate-700 border border-slate-200 hover:bg-slate-100" data-mix-tag="RRB ALP 2026 CBT-1 Shift 2 (03/11/2026, 12:30 PM - 1:30 PM)" type="button">RRB ALP 2026 CBT-1 Shift 2 (03/11/2026, 12:30 PM - 1:30 PM) (75)</button><button class="mix-tag-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-white text-slate-700 border border-slate-200 hover:bg-slate-100" data-mix-tag="RRB ALP 2026 CBT-1 Shift 3 (03/11/2026, 4:00 PM - 5:00 PM)" type="button">RRB ALP 2026 CBT-1 Shift 3 (03/11/2026, 4:00 PM - 5:00 PM) (75)</button><button class="mix-tag-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-white text-slate-700 border border-slate-200 hover:bg-slate-100" data-mix-tag="RRB ALP 2026 CBT-1 Shift 4 (04/11/2026, 9:00 AM - 10:00 AM)" type="button">RRB ALP 2026 CBT-1 Shift 4 (04/11/2026, 9:00 AM - 10:00 AM) (75)</button><button class="mix-tag-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-white text-slate-700 border border-slate-200 hover:bg-slate-100" data-mix-tag="RRB ALP 2026 CBT-1 Shift 5 (04/11/2026, 12:30 PM - 1:30 PM)" type="button">RRB ALP 2026 CBT-1 Shift 5 (04/11/2026, 12:30 PM - 1:30 PM) (75)</button><button class="mix-tag-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-white text-slate-700 border border-slate-200 hover:bg-slate-100" data-mix-tag="RRB ALP 2026 CBT-1 Shift 6 (04/11/2026, 4:00 PM - 5:00 PM)" type="button">RRB ALP 2026 CBT-1 Shift 6 (04/11/2026, 4:00 PM - 5:00 PM) (75)</button><button class="mix-tag-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-white text-slate-700 border border-slate-200 hover:bg-slate-100" data-mix-tag="RRB ALP 2026 CBT-1 Shift 7 (05/11/2026, 9:00 AM - 10:00 AM)" type="button">RRB ALP 2026 CBT-1 Shift 7 (05/11/2026, 9:00 AM - 10:00 AM) (75)</button><button class="mix-tag-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-white text-slate-700 border border-slate-200 hover:bg-slate-100" data-mix-tag="RRB ALP 2026 CBT-1 Shift 8 (05/11/2026, 12:30 PM - 1:30 PM)" type="button">RRB ALP 2026 CBT-1 Shift 8 (05/11/2026, 12:30 PM - 1:30 PM) (75)</button><button class="mix-tag-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-white text-slate-700 border border-slate-200 hover:bg-slate-100" data-mix-tag="RRB ALP 2026 CBT-1 Shift 9 (05/11/2026, 4:00 PM - 5:00 PM)" type="button">RRB ALP 2026 CBT-1 Shift 9 (05/11/2026, 4:00 PM - 5:00 PM) (75)</button></div>
 </div>
 </div>
+<label class="flex items-center gap-2 px-2.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50/50 text-xs font-bold text-slate-800 cursor-pointer select-none">
+<input class="w-4 h-4 accent-indigo-600 rounded cursor-pointer" id="mixUnsolvedOnlyChk" type="checkbox"/>
+<span>✨ केवल अनसुलझे प्रश्न (Unsolved Only)</span>
+</label>
 <div class="text-[11px] text-slate-500 font-medium px-1" id="mixPoolInfo">उपलब्ध प्रश्न: 675</div>
 <div class="grid grid-cols-2 gap-2.5 pt-2">
 <button class="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow cursor-pointer" id="startMixTimedBtn" type="button">⏱️ टाइमर टेस्ट</button>
@@ -3241,6 +3285,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <button class="rev-entry-filter px-3.5 py-1.5 rounded-xl text-sm font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 cursor-pointer" data-filter="correct" type="button">सही</button>
 <button class="rev-entry-filter px-3.5 py-1.5 rounded-xl text-sm font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 cursor-pointer" data-filter="wrong" type="button">गलत</button>
 <button class="rev-entry-filter px-3.5 py-1.5 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 cursor-pointer" data-filter="skipped" type="button">छोड़े गए</button>
+<button class="rev-entry-filter px-3.5 py-1.5 rounded-xl text-sm font-semibold bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 cursor-pointer" data-filter="marked" type="button">🔖 रिव्यू</button>
 </div>
 </div>
 </div>
@@ -3270,11 +3315,12 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <button class="hidden lg:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer" id="revToggleDesktopPaletteBtn" title="प्रश्न पैलेट दिखाएँ / छिपाएँ" type="button">◀️ पैलेट छिपाएँ</button>
 </div>
 </div>
-<div class="lg:hidden px-2 pb-1.5 grid grid-cols-4 gap-1" id="revMobileTopFilters">
+<div class="lg:hidden px-2 pb-1.5 grid grid-cols-5 gap-1" id="revMobileTopFilters">
 <button class="rev-filter px-1 py-1 rounded-lg text-[10px] font-bold bg-indigo-600 text-white cursor-pointer text-center whitespace-nowrap truncate" data-filter="all" type="button">सभी (0)</button>
 <button class="rev-filter px-1 py-1 rounded-lg text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-pointer text-center whitespace-nowrap truncate" data-filter="correct" type="button">सही (0)</button>
 <button class="rev-filter px-1 py-1 rounded-lg text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 cursor-pointer text-center whitespace-nowrap truncate" data-filter="wrong" type="button">गलत (0)</button>
 <button class="rev-filter px-1 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 cursor-pointer text-center whitespace-nowrap truncate" data-filter="skipped" type="button">छोड़े गए (0)</button>
+<button class="rev-filter px-1 py-1 rounded-lg text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200 cursor-pointer text-center whitespace-nowrap truncate" data-filter="marked" type="button">🔖 रिव्यू (0)</button>
 </div>
 </header>
 <main class="flex-1 min-h-0 w-full px-2.5 sm:px-4 lg:pr-2 py-2 sm:py-3 flex flex-col lg:flex-row gap-3 sm:gap-4 items-stretch">
@@ -3297,6 +3343,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <button class="rev-filter px-2 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-pointer text-center" data-filter="correct" type="button">सही (0)</button>
 <button class="rev-filter px-2 py-1.5 rounded-lg text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 cursor-pointer text-center" data-filter="wrong" type="button">गलत (0)</button>
 <button class="rev-filter px-2 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 cursor-pointer text-center" data-filter="skipped" type="button">छोड़े गए (0)</button>
+<button class="rev-filter col-span-2 px-2 py-1.5 rounded-lg text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200 cursor-pointer text-center" data-filter="marked" type="button">🔖 रिव्यू के लिए चिह्नित (0)</button>
 </div>
 <div class="hidden flex flex-wrap gap-1 mb-3 pb-2.5 border-b border-slate-100" id="revPaletteSubBar"></div>
 <div class="grid grid-cols-5 gap-2" id="revPaletteGrid"></div>
@@ -3310,11 +3357,12 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <h3 class="font-bold text-slate-800 text-sm sm:text-base">प्रश्न पैलेट (समीक्षा)</h3>
 <button class="text-slate-500 hover:text-slate-800 text-lg font-bold px-2 cursor-pointer" id="closeRevMobilePaletteBtn" type="button">✕</button>
 </div>
-<div class="grid grid-cols-4 gap-1 mb-3 pb-3 border-b border-slate-100" id="revMobilePaletteFilters">
-<button class="rev-filter px-2.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white cursor-pointer text-center" data-filter="all" type="button">सभी (0)</button>
-<button class="rev-filter px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-pointer text-center" data-filter="correct" type="button">सही (0)</button>
-<button class="rev-filter px-2.5 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 cursor-pointer text-center" data-filter="wrong" type="button">गलत (0)</button>
-<button class="rev-filter px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 cursor-pointer text-center" data-filter="skipped" type="button">छोड़े गए (0)</button>
+<div class="grid grid-cols-3 gap-1.5 mb-3 pb-3 border-b border-slate-100" id="revMobilePaletteFilters">
+<button class="rev-filter px-2 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white cursor-pointer text-center" data-filter="all" type="button">सभी (0)</button>
+<button class="rev-filter px-2 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-pointer text-center" data-filter="correct" type="button">सही (0)</button>
+<button class="rev-filter px-2 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 cursor-pointer text-center" data-filter="wrong" type="button">गलत (0)</button>
+<button class="rev-filter px-2 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 cursor-pointer text-center" data-filter="skipped" type="button">छोड़े गए (0)</button>
+<button class="rev-filter col-span-2 px-2 py-1.5 rounded-xl text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200 cursor-pointer text-center" data-filter="marked" type="button">🔖 रिव्यू (0)</button>
 </div>
 <div class="hidden flex flex-wrap gap-1.5 mb-3 pb-2.5 border-b border-slate-100" id="revMobilePaletteSubBar"></div>
 <div class="grid grid-cols-5 gap-2" id="revMobilePaletteGrid"></div>
@@ -4618,7 +4666,40 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         `;
       }).join('');
 
-      grid.innerHTML = htmlCardsMarkup + filtered.map(t => {
+      let examFilterHtml = '';
+      let displayFiltered = filtered;
+      if (state.categoryFilter === 'pyq') {
+        const examCounts = new Map();
+        filtered.forEach(t => {
+          (t.questions || []).forEach(qq => {
+            const mStr = String(qq.m || '');
+            const ex = mStr.includes('•') ? mStr.split('•')[0].split('(')[0].trim() : '';
+            if (ex) examCounts.set(ex, (examCounts.get(ex) || 0) + 1);
+          });
+        });
+        if (examCounts.size > 1) {
+          if (!state.pyqExamFilter) state.pyqExamFilter = 'All';
+          if (state.pyqExamFilter !== 'All' && !examCounts.has(state.pyqExamFilter)) state.pyqExamFilter = 'All';
+          const escE = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+          const exPills = ['All', ...Array.from(examCounts.keys())];
+          examFilterHtml = `
+            <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs font-bold text-slate-600 mr-1">🎯 परीक्षा फ़िल्टर:</span>
+                ${exPills.map(ex => {
+                  const act = state.pyqExamFilter === ex;
+                  const lbl = ex === 'All' ? 'सभी परीक्षा' : `${ex} (${examCounts.get(ex)})`;
+                  return `<button type="button" data-home-exam="${escE(ex)}" class="px-2.5 py-1 rounded-full text-xs font-bold cursor-pointer transition ${act ? 'bg-amber-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${escE(lbl)}</button>`;
+                }).join('')}
+              </div>
+              ${state.pyqExamFilter !== 'All' ? `<button type="button" id="launchExamFilteredBtn" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">🚀 ${escE(state.pyqExamFilter)} का 20Q टेस्ट दें</button>` : ''}
+            </div>`;
+          if (state.pyqExamFilter !== 'All') {
+            displayFiltered = filtered.filter(t => (t.questions || []).some(qq => String(qq.m || '').startsWith(state.pyqExamFilter)));
+          }
+        }
+      }
+      grid.innerHTML = examFilterHtml + htmlCardsMarkup + displayFiltered.map(t => {
         const prog = state.progress[t.id];
         const mins = Math.round(t.timeSec / 60);
         const theme = getSubjTheme(t.subject);
@@ -4686,6 +4767,42 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         });
       });
 
+      grid.querySelectorAll('[data-home-exam]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.pyqExamFilter = btn.getAttribute('data-home-exam') || 'All';
+          renderHome();
+        });
+      });
+      const launchExBtn = document.getElementById('launchExamFilteredBtn');
+      if (launchExBtn) {
+        launchExBtn.addEventListener('click', () => {
+          const ex = state.pyqExamFilter;
+          const pool = [];
+          filtered.forEach(t => {
+            (t.questions || []).forEach(qq => {
+              if (String(qq.m || '').startsWith(ex)) pool.push(qq);
+            });
+          });
+          if (!pool.length) return;
+          for (let i = pool.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [pool[i], pool[j]] = [pool[j], pool[i]];
+          }
+          const picked = pool.slice(0, Math.min(20, pool.length));
+          startTest({
+            id: `pyq-exam-${ex.replace(/[^a-z0-9]/gi, '_')}-${Date.now()}`,
+            num: 'PYQ',
+            category: 'pyq',
+            subject: state.subjectFilter === 'All' ? 'Science' : state.subjectFilter,
+            subjectHi: ex,
+            titleHi: `${ex} — विशेष अभ्यास (${picked.length}Q)`,
+            titleEn: `${ex} Practice`,
+            timeSec: picked.length * 60,
+            questions: picked,
+            isRandom: true
+          }, false);
+        });
+      }
       grid.querySelectorAll('.open-cat-html-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           if (window.rpOpenHtmlSectionById) window.rpOpenHtmlSectionById(btn.dataset.openCatHtml);
@@ -4997,6 +5114,16 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       } else {
         examTag.classList.add('hidden');
       }
+      const repeatTag = document.getElementById('qRepeatTag');
+      if (repeatTag) {
+        const repCnt = (typeof window.rpGetRepeatCount === 'function') ? window.rpGetRepeatCount(q) : 0;
+        if (repCnt >= 2) {
+          repeatTag.textContent = `🔥 Repeated (${repCnt}×)`;
+          repeatTag.classList.remove('hidden');
+        } else {
+          repeatTag.classList.add('hidden');
+        }
+      }
       const statusTag = document.getElementById('qStatusTag');
       if (statusTag) {
       if (state.marked[idx] && state.answers[idx] !== null) {
@@ -5233,13 +5360,78 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           </button>
         `;
       }).join('');
+      // #8 Skip vs Wrong score breakup & #2 Weak Chapter (<60%) analytics
+      let totC = 0, totW = 0, totS = 0;
+      secs.forEach(s => { totC += s.correct; totW += s.wrong; totS += s.skipped; });
+      const effNeg = (typeof window.rpGetTestNegMode === 'function') ? window.rpGetTestNegMode(testObj) : 'default';
+      const penFactor = effNeg === 'off' ? 0 : (effNeg === '1/4' ? 0.25 : (effNeg === '1/3' ? (1 / 3) : (state.negativeMarking ? (1 / 3) : 0)));
+      const negLost = totW * penFactor;
+      const netSc = totC - negLost;
+      const fmtNum = n => Number.isInteger(n) ? String(n) : n.toFixed(2);
+      const skipWrongHtml = `
+        <div class="mb-3 rounded-xl border border-slate-200 bg-slate-50/80 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="font-bold text-slate-800">⚖️ अंक विश्लेषण (Skip vs Wrong):</span>
+          <div class="flex flex-wrap items-center gap-2 font-bold">
+            <span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800">सही से +${totC}</span>
+            <span class="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-800">गलत निगेटिव से -${fmtNum(negLost)}</span>
+            <span class="px-2 py-0.5 rounded-lg bg-slate-200 text-slate-700">छोड़े गए (${totS}) = 0</span>
+            <span class="px-2 py-0.5 rounded-lg bg-indigo-100 text-indigo-800">शुद्ध स्कोर: ${fmtNum(netSc)}</span>
+          </div>
+        </div>`;
+
+      const chMap = new Map();
+      testObj.questions.forEach((q, i) => {
+        const chName = String(q.chapter || (String(q.m || '').includes('|') ? String(q.m).split('|').slice(1).join('|').trim() : '') || '').trim();
+        if (!chName) return;
+        if (!chMap.has(chName)) chMap.set(chName, { name: chName, total: 0, correct: 0, wrong: 0, skipped: 0, timeSec: 0 });
+        const cObj = chMap.get(chName);
+        cObj.total += 1;
+        const ans = Array.isArray(answers) ? answers[i] : null;
+        if (ans === null || ans === undefined) cObj.skipped += 1;
+        else if (ans === q.a) cObj.correct += 1;
+        else cObj.wrong += 1;
+        if (hasQTimes) cObj.timeSec += Number(qTimes[i] || 0);
+      });
+      const weakChaps = Array.from(chMap.values())
+        .map(c => {
+          const att = c.correct + c.wrong;
+          const acc = att > 0 ? Math.round((c.correct / att) * 100) : (c.total > 0 ? 0 : 100);
+          return Object.assign({}, c, { att, acc, avgSec: c.att > 0 && c.timeSec > 0 ? Math.round(c.timeSec / c.att) : 0 });
+        })
+        .filter(c => c.att > 0 && c.acc < 60)
+        .sort((a, b) => a.acc - b.acc);
+
+      const weakChHtml = weakChaps.length > 0 ? `
+        <div class="mt-3 rounded-xl border border-rose-200 bg-rose-50/70 p-3 space-y-2">
+          <div class="text-xs font-extrabold text-rose-800">⚠️ कमज़ोर अध्याय (सटीकता &lt; 60%) — इन पर विशेष ध्यान दें:</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${weakChaps.map(c => `<span class="px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-[11px] font-bold text-rose-700">${escHtml(c.name)} • ${c.acc}% (${c.correct}/${c.att})${c.avgSec ? ' • ' + c.avgSec + 's/Q' : ''}</span>`).join('')}
+          </div>
+        </div>` : '';
+
+      const slowChaps = hasQTimes ? Array.from(chMap.values())
+        .map(c => ({ name: c.name, avgSec: c.total > 0 ? Math.round(c.timeSec / c.total) : 0, total: c.total }))
+        .filter(c => c.avgSec > 0)
+        .sort((a, b) => b.avgSec - a.avgSec)
+        .slice(0, 5) : [];
+      const slowChHtml = slowChaps.length > 1 ? `
+        <div class="mt-3 rounded-xl border border-amber-200 bg-amber-50/60 p-3 space-y-1.5">
+          <div class="text-xs font-extrabold text-amber-800">⏱️ अध्याय-वार औसत समय (सबसे अधिक समय लेने वाले अध्याय):</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${slowChaps.map(c => `<span class="px-2.5 py-1 rounded-lg bg-white border border-amber-200 text-[11px] font-bold text-slate-700">${escHtml(c.name)} — ${c.avgSec}s/Q</span>`).join('')}
+          </div>
+        </div>` : '';
+
       box.innerHTML = `
         <div class="pt-4 border-t border-slate-100">
+          ${skipWrongHtml}
           <div class="flex items-center justify-between gap-2 flex-wrap mb-2.5">
             <h3 class="font-bold text-slate-800 text-sm">📊 सेक्शन-वार समय एवं सटीकता विश्लेषण</h3>
             ${attemptLabel ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">${escHtml(attemptLabel)}</span>` : ''}
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${rowsHtml}</div>
+          ${weakChHtml}
+          ${slowChHtml}
         </div>
       `;
       box.classList.remove('hidden');
@@ -5394,6 +5586,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         window.renderSectionAnalysis(testObj, state.answers, activeAtt.qTimes || null, activeAtt.timeTaken, attempts.length > 0 ? `प्रयास #${attempts.length - aIdx}` : '');
       }
 
+      state.marked = Array.isArray(activeAtt.marked) ? [...activeAtt.marked] : new Array(testObj.questions.length).fill(false);
       state.activeAttemptLabel = attempts.length > 0 ? `प्रयास #${attempts.length - aIdx}` : '';
       state.activeAttemptQTimes = Array.isArray(activeAtt.qTimes) ? activeAtt.qTimes : [];
       state.reviewFilter = 'all';
@@ -5489,6 +5682,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           accuracy,
           timeTaken,
           answers: [...state.answers],
+          marked: Array.isArray(state.marked) ? [...state.marked] : [],
           qTimes: [...(state.qTimes || [])],
           completedAt: Date.now()
         };
@@ -5591,8 +5785,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         }
       }
 
-      const allCounts = { all: t.questions.length, wrong: 0, correct: 0, skipped: 0 };
-      const subCounts = { all: 0, wrong: 0, correct: 0, skipped: 0 };
+      const allCounts = { all: t.questions.length, wrong: 0, correct: 0, skipped: 0, marked: 0 };
+      const subCounts = { all: 0, wrong: 0, correct: 0, skipped: 0, marked: 0 };
       const uniqueSubs = [];
       const seenSubs = new Set();
       const filteredIndices = [];
@@ -5602,11 +5796,14 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         if (!seenSubs.has(qSub)) { seenSubs.add(qSub); uniqueSubs.push(qSub); }
         const userAns = state.answers[i];
         const status = (userAns === null || userAns === undefined) ? 'skipped' : (userAns === q.a ? 'correct' : 'wrong');
+        const isMk = Boolean(state.marked && state.marked[i]);
         allCounts[status] += 1;
+        if (isMk) allCounts.marked += 1;
         if (subFilter === 'all' || qSub === subFilter) {
           subCounts.all += 1;
           subCounts[status] += 1;
-          if (state.reviewFilter === 'all' || state.reviewFilter === status) {
+          if (isMk) subCounts.marked += 1;
+          if (state.reviewFilter === 'all' || state.reviewFilter === status || (state.reviewFilter === 'marked' && isMk)) {
             filteredIndices.push(i);
           }
         }
@@ -5616,7 +5813,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         all: `सभी (${allCounts.all})`,
         wrong: `गलत (${allCounts.wrong})`,
         correct: `सही (${allCounts.correct})`,
-        skipped: `छोड़े गए (${allCounts.skipped})`
+        skipped: `छोड़े गए (${allCounts.skipped})`,
+        marked: `🔖 रिव्यू (${allCounts.marked})`
       };
       document.querySelectorAll('.rev-entry-filter').forEach(btn => {
         const fk = btn.dataset.filter;
@@ -5627,21 +5825,25 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         all: `सभी (${subCounts.all})`,
         correct: `सही (${subCounts.correct})`,
         wrong: `गलत (${subCounts.wrong})`,
-        skipped: `छोड़े गए (${subCounts.skipped})`
+        skipped: `छोड़े गए (${subCounts.skipped})`,
+        marked: `🔖 रिव्यू (${subCounts.marked})`
       };
       document.querySelectorAll('.rev-filter').forEach(btn => {
         const fk = btn.dataset.filter;
         if (palLabels[fk]) btn.textContent = palLabels[fk];
         const active = fk === state.reviewFilter;
         const isMobBar = Boolean(btn.closest('#revMobileTopFilters') || btn.closest('#revMobilePaletteFilters'));
-        const baseCls = isMobBar
+        const isDeskFull = Boolean(btn.closest('#revPaletteFilters') && fk === 'marked');
+        const isMobPalFull = Boolean(btn.closest('#revMobilePaletteFilters') && fk === 'marked');
+        const spanCls = (isDeskFull || isMobPalFull) ? ' col-span-2' : '';
+        const baseCls = (isMobBar
           ? 'rev-filter px-1 py-1 rounded-lg text-[10px] font-bold cursor-pointer text-center whitespace-nowrap truncate transition'
-          : 'rev-filter px-2 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer text-center transition';
+          : 'rev-filter px-2 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer text-center transition') + spanCls;
         if (active) {
-          const activeBg = fk === 'correct' ? 'bg-emerald-600 text-white' : (fk === 'wrong' ? 'bg-rose-600 text-white' : (fk === 'skipped' ? 'bg-slate-700 text-white' : 'bg-indigo-600 text-white'));
+          const activeBg = fk === 'correct' ? 'bg-emerald-600 text-white' : (fk === 'wrong' ? 'bg-rose-600 text-white' : (fk === 'skipped' ? 'bg-slate-700 text-white' : (fk === 'marked' ? 'bg-purple-600 text-white' : 'bg-indigo-600 text-white')));
           btn.className = `${baseCls} ${activeBg} shadow-xs`;
         } else {
-          const idleBg = fk === 'correct' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : (fk === 'wrong' ? 'bg-rose-50 text-rose-700 border border-rose-200' : (fk === 'skipped' ? 'bg-slate-100 text-slate-700 border border-slate-200' : 'bg-indigo-50 text-indigo-700 border border-indigo-200'));
+          const idleBg = fk === 'correct' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : (fk === 'wrong' ? 'bg-rose-50 text-rose-700 border border-rose-200' : (fk === 'skipped' ? 'bg-slate-100 text-slate-700 border border-slate-200' : (fk === 'marked' ? 'bg-purple-50 text-purple-700 border border-purple-200' : 'bg-indigo-50 text-indigo-700 border border-indigo-200')));
           btn.className = `${baseCls} ${idleBg}`;
         }
       });
@@ -8699,6 +8901,9 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           });
         }
 
+        const unsolvedOnly = Boolean(document.getElementById('mixUnsolvedOnlyChk')?.checked);
+        const solvedSet = unsolvedOnly && typeof window.rpGetSolvedQuestionSet === 'function' ? window.rpGetSolvedQuestionSet() : new Set();
+        const normMixQ = (q) => String((q && q.q) || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140);
         const allowAllCats = selectedMixCats.size === 0;
         const allowNtpc = allowAllCats || selectedMixCats.has('ntpc');
 
@@ -8962,6 +9167,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             if (selectedMixSubjs.size > 0 && !selectedMixSubjs.has(qSubjNorm)) return;
             if (hasTags && !selectedMixTags.has(getQTag(q, t))) return;
             if (!matchesSelectedExams(q, false)) return;
+            if (unsolvedOnly && solvedSet.has(normMixQ(q))) return;
             pool.push(q);
           });
         });
@@ -8971,7 +9177,9 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             if (!matchesSelectedExams(q, true)) return;
             const tg = String(q.chap || q.sub || '').trim();
             if (hasTags && !selectedMixTags.has(tg)) return;
-            pool.push(window.convertNtpcQuestion(q));
+            const cq = window.convertNtpcQuestion(q);
+            if (unsolvedOnly && solvedSet.has(normMixQ(cq))) return;
+            pool.push(cq);
           });
         }
         for (let i = pool.length - 1; i > 0; i--) {
@@ -10539,7 +10747,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           return '<details data-si="'+si+'"'+(open[si]?' open':'')+'><summary>'+esc(s[0])+'<span>'+p+'%</span></summary><div class="st-bar"><i style="width:'+p+'%"></i></div>'
            +it.map(function(x){ if(!x.sub)num++;
              return '<div class="ch'+(x.sub?' s':'')+'"><div class="nm"><b>'+(x.sub?'• ':num+'. ')+esc(x.n)+(x.hi?'<em>'+esc(x.hi)+'</em>':'')+'</b>'
-              +(x.sub?'':'<button class="mini" data-p="'+esc(x.k)+'">+ Plan</button>')+'</div>'+chips(x.k)+'</div>';}).join("")
+              +(x.sub?'':'<button class="mini" data-go-test="'+esc(x.k)+'">▶ टेस्ट</button><button class="mini" data-p="'+esc(x.k)+'">+ Plan</button>')+'</div>'+chips(x.k)+'</div>';}).join("")
            +'<div class="add"><input type="text" placeholder="Naya chapter add karo" data-ci="'+si+'"><button data-c="'+si+'">Add</button></div></details>';
         }).join("");
         var pc=tot?Math.round(dn/tot*100):0;
@@ -10565,7 +10773,30 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       }
 
       $("st_sy").addEventListener("click",function(e){
-        var k=e.target.getAttribute("data-k"), p=e.target.getAttribute("data-p"), c=e.target.getAttribute("data-c");
+        var k=e.target.getAttribute("data-k"), p=e.target.getAttribute("data-p"), c=e.target.getAttribute("data-c"), gt=e.target.getAttribute("data-go-test");
+        if(gt){
+          var parts=gt.split("|"), subjName=parts[0]||"", chapName=parts[1]||"";
+          var stModal=document.getElementById("syllabusTrackerView");
+          if(stModal) stModal.classList.add("hidden");
+          document.body.classList.remove("overflow-hidden");
+          if(/Physics|Chemistry|Biology/i.test(subjName)){
+            if(typeof state!=="undefined"){ state.categoryFilter="pyq"; state.subjectFilter=subjName.split(" ")[0]; state.searchQuery=chapName; }
+            if(typeof renderHome==="function") renderHome();
+          } else {
+            var targetCat=/Advance|Arithmetic|Maths/i.test(subjName) || /Reasoning/i.test(subjName) ? "ntpc" : "ntpc";
+            if(typeof state!=="undefined"){ state.categoryFilter=targetCat; state.searchQuery=chapName; }
+            window._catUiStates = window._catUiStates || {};
+            window._catUiStates[targetCat] = window._catUiStates[targetCat] || { mode: "mini", subj: "Maths", mathSub: "arithmetic", scienceSub: "physics", gkSub: "history" };
+            window._catUiStates[targetCat].mode = "mini";
+            if(/Advance/i.test(subjName)){ window._catUiStates[targetCat].subj="Maths"; window._catUiStates[targetCat].mathSub="advance"; }
+            else if(/Arithmetic/i.test(subjName)){ window._catUiStates[targetCat].subj="Maths"; window._catUiStates[targetCat].mathSub="arithmetic"; }
+            else if(/Reasoning/i.test(subjName)){ window._catUiStates[targetCat].subj="Reasoning"; }
+            else { window._catUiStates[targetCat].subj="GK & GS"; }
+            if(typeof renderHome==="function") renderHome();
+          }
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
         if(k){st.sy[k]=e.target.checked?today():null; if(!e.target.checked)delete st.sy[k]; save(); render(); return;}
         if(p){var a=p.split("|"); st.tasks.push({id:Date.now()+Math.random(),subject:a[0],topic:a[1],date:today(),hours:1,done:false,sk:p}); save(); render(); toast("Aaj ke plan mein add ho gaya"); return;}
         if(c!==null){
@@ -16924,7 +17155,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <h3 class="font-bold text-slate-900 text-sm sm:text-base">${idx + 1}. ${escN(tg.topic)}</h3>
-                  <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold shrink-0">${totalQs} प्रश्न • ${tg.items.length} सेट</span>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    ${(ui.subj === 'Maths' || (ui.subj === 'Science' && getScienceSubCat(tg.topic) === 'physics')) ? `<button type="button" data-open-formula="${escN(tg.topic)}" class="px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[11px] font-bold cursor-pointer">📐 सूत्र / ट्रिक देखें</button>` : ''}
+                    <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">${totalQs} प्रश्न • ${tg.items.length} सेट</span>
+                  </div>
                 </div>
                 <div>
                   <span class="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold">पूर्ण: ${doneSets} / ${tg.items.length}</span>
@@ -17122,6 +17356,12 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       });
     });
 
+    cont.querySelectorAll('[data-open-formula]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (typeof window.rpOpenFormulaSheet === 'function') window.rpOpenFormulaSheet(btn.getAttribute('data-open-formula'));
+      });
+    });
+
     cont.querySelectorAll('[data-ntpc-res]').forEach(btn => {
       btn.addEventListener('click', () => {
         const tid = btn.getAttribute('data-ntpc-res');
@@ -17153,6 +17393,390 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       })
       .catch(() => {});
   }
+})();
+</script>
+
+<!-- Formula Quick Sheet Modal -->
+<div class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4" id="formulaSheetModal">
+  <div class="bg-white rounded-2xl w-full max-w-lg max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+    <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 bg-indigo-50/70">
+      <h3 class="font-extrabold text-slate-900 text-sm sm:text-base truncate" id="formulaSheetTitle">📐 सूत्र और शॉर्ट ट्रिक</h3>
+      <button type="button" id="closeFormulaSheetBtn" class="w-8 h-8 rounded-full bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 font-bold cursor-pointer shrink-0">✕</button>
+    </div>
+    <div class="p-4 overflow-y-auto space-y-2.5 text-xs sm:text-sm text-slate-800 leading-relaxed" id="formulaSheetBody"></div>
+  </div>
+</div>
+
+<!-- Global Question Search Modal -->
+<div class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4" id="globalSearchModal">
+  <div class="bg-white rounded-2xl w-full max-w-2xl max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+    <div class="p-3 sm:p-4 border-b border-slate-100 space-y-2 bg-slate-50/70">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">🔎 सभी प्रश्नों में खोजें (Global Search)</h3>
+        <button type="button" id="closeGlobalSearchBtn" class="w-8 h-8 rounded-full bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 font-bold cursor-pointer shrink-0">✕</button>
+      </div>
+      <div class="relative">
+        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+        <input id="globalSearchInput" type="text" placeholder="जैसे: ओम का नियम, चक्रवृद्धि ब्याज, अनुच्छेद 356, न्यूटन..." class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"/>
+      </div>
+      <div class="text-[11px] text-slate-500 font-semibold" id="globalSearchStats">कम से कम 2 अक्षर लिखें — सभी कैटेगरी से प्रश्न, उत्तर और व्याख्या दिखेंगी।</div>
+    </div>
+    <div class="p-3 sm:p-4 overflow-y-auto space-y-3" id="globalSearchResults"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  function normText(s) {
+    return String(s || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140).toLowerCase();
+  }
+
+  let _repeatMap = null;
+  window.rpBuildRepeatMap = function() {
+    _repeatMap = new Map();
+    if (typeof TESTS_DATA === 'undefined' || !Array.isArray(TESTS_DATA)) return _repeatMap;
+    TESTS_DATA.forEach(t => {
+      if (!t || t._isDynamicMini) return;
+      const seenInTest = new Set();
+      (t.questions || []).forEach(q => {
+        const k = normText(q && q.q);
+        if (!k || k.length < 12 || seenInTest.has(k)) return;
+        seenInTest.add(k);
+        _repeatMap.set(k, (_repeatMap.get(k) || 0) + 1);
+      });
+    });
+    return _repeatMap;
+  };
+
+  window.rpGetRepeatCount = function(q) {
+    if (!_repeatMap) window.rpBuildRepeatMap();
+    const k = normText(q && q.q);
+    return k ? (_repeatMap.get(k) || 0) : 0;
+  };
+
+  window.rpGetSolvedQuestionSet = function() {
+    const solved = new Set();
+    try {
+      if (typeof state !== 'undefined' && state.progress && typeof TESTS_DATA !== 'undefined') {
+        const tById = new Map(TESTS_DATA.map(t => [t.id, t]));
+        Object.keys(state.progress).forEach(tid => {
+          const p = state.progress[tid];
+          const t = tById.get(tid);
+          if (!p || !t || !Array.isArray(t.questions) || !Array.isArray(p.answers)) return;
+          t.questions.forEach((q, i) => {
+            if (p.answers[i] !== null && p.answers[i] !== undefined) {
+              const k = normText(q && q.q);
+              if (k) solved.add(k);
+            }
+          });
+        });
+      }
+      const hist = JSON.parse(localStorage.getItem('rp_custom_mix_history_v1') || '[]') || [];
+      hist.forEach(h => {
+        if (!h || !Array.isArray(h.questions) || !Array.isArray(h.answers)) return;
+        h.questions.forEach((q, i) => {
+          if (h.answers[i] !== null && h.answers[i] !== undefined) {
+            const k = normText(q && q.q);
+            if (k) solved.add(k);
+          }
+        });
+      });
+    } catch (e) {}
+    return solved;
+  };
+
+  const FORMULA_ITEMS = [
+    { key: 'मात्रक एवं मापन', items: ['1 प्रकाश वर्ष = 9.46 × 10¹⁵ m', '1 पारसेक = 3.26 प्रकाश वर्ष = 3.08 × 10¹⁶ m', '1 अश्वशक्ति (HP) = 746 W', '1 kWh = 3.6 × 10⁶ J', 'दाब = बल / क्षेत्रफल (SI: पास्कल = N/m²)'] },
+    { key: 'गति', items: ['v = u + at', 's = ut + ½at²', 'v² = u² + 2as', 'औसत चाल (समान दूरी) = 2v₁v₂ / (v₁ + v₂)', 'त्वरण a = (v - u) / t'] },
+    { key: 'बल एवं गति के नियम', items: ['बल F = ma (1 N = 10⁵ डाइन)', 'संवेग p = mv (SI: kg·m/s)', 'आवेग J = F × Δt = Δp', 'घर्षण बल f = μN'] },
+    { key: 'गुरुत्वाकर्षण', items: ['F = G·m₁m₂ / r² (G = 6.67 × 10⁻¹¹ N·m²/kg²)', 'g = GM / R² ≈ 9.8 m/s²', 'भार W = mg (चंद्रमा पर पृथ्वी का 1/6)', 'पलायन वेग vₑ = √(2gR) ≈ 11.2 km/s'] },
+    { key: 'कार्य, ऊर्जा एवं शक्ति', items: ['कार्य W = F·s·cosθ (शून्य जब θ = 90°)', 'गतिज ऊर्जा KE = ½mv² = p²/2m', 'स्थितिज ऊर्जा PE = mgh', 'शक्ति P = W / t = F·v'] },
+    { key: 'ध्वनि', items: ['वेग v = f × λ (आवृत्ति × तरंगदैर्घ्य)', 'आवर्तकाल T = 1 / f', 'प्रतिध्वनि के लिए न्यूनतम दूरी = 17.2 m', 'सामान्य श्रव्य सीमा = 20 Hz से 20,000 Hz'] },
+    { key: 'प्रकाश का परावर्तन', items: ['दर्पण सूत्र: 1/f = 1/v + 1/u', 'आवर्धन m = -v/u = hᵢ/hₒ', 'फोकस दूरी f = R / 2'] },
+    { key: 'प्रकाश का अपवर्तन', items: ['स्नेल का नियम: n = sin(i) / sin(r) = c / v', 'लेंस सूत्र: 1/f = 1/v - 1/u', 'लेंस की क्षमता P = 1 / f(मीटर में) (SI: डायोप्टर D)'] },
+    { key: 'मानव नेत्र', items: ['स्पष्ट दर्शन की न्यूनतम दूरी = 25 cm', 'निकट दृष्टि (Myopia) → अवतल लेंस', 'दूर दृष्टि (Hypermetropia) → उत्तल लेंस', 'जरा-दूरदृष्टिता (Presbyopia) → बाइफ़ोकल लेंस'] },
+    { key: 'प्रिज्म', items: ['श्वेत प्रकाश के 7 रंग: VIBGYOR (लाल का विचलन न्यूनतम, बैंगनी का अधिकतम)', 'इंद्रधनुष: अपवर्तन + विक्षेपण + पूर्ण आंतरिक परावर्तन'] },
+    { key: 'विद्युत', items: ['ओम का नियम: V = IR', 'श्रेणीक्रम R = R₁ + R₂ | समानांतर 1/R = 1/R₁ + 1/R₂', 'विद्युत शक्ति P = VI = I²R = V²/R', 'जूल ऊष्मा H = I²Rt', 'विशिष्ट प्रतिरोध ρ = RA / l'] },
+    { key: 'विद्युत धारा का चुंबकीय प्रभाव', items: ['फ्लेमिंग बायाँ हाथ → मोटर (बल की दिशा)', 'फ्लेमिंग दायाँ हाथ → जनरेटर (प्रेरित धारा)', 'परिनालिका के अंदर चुंबकीय क्षेत्र एकसमान होता है'] },
+    { key: 'पृथ्वी एक तंत्र', items: ['ग्रीनहाउस गैसें: CO₂, CH₄, N₂O, जलवाष्प', 'ओजोन परत (समताप मंडल) UV किरणों को रोकती है'] },
+    { key: 'सरलीकरण', items: ['BODMAS: Bracket → Of → Divide → Multiply → Add → Subtract', '(a+b)² = a² + 2ab + b² | a² - b² = (a+b)(a-b)', '(a+b)³ = a³ + b³ + 3ab(a+b)'] },
+    { key: 'प्रतिशत', items: ['x% वृद्धि फिर x% कमी → हमेशा (x²/100)% हानि', 'प्रभावी % = x + y + (xy/100)', 'अधिक से कम % = [R / (100+R)] × 100'] },
+    { key: 'लाभ एवं हानि', items: ['लाभ% = (लाभ / CP) × 100 | हानि% = (हानि / CP) × 100', 'SP = CP × (100 ± लाभ/हानि%)/100', 'क्रमिक छूट D = d₁ + d₂ - (d₁d₂/100)'] },
+    { key: 'साधारण एवं चक्रवृद्धि ब्याज', items: ['SI = (P × R × T) / 100', 'CI मिश्रधन A = P(1 + R/100)ᵀ', '2 वर्ष का CI - SI = P(R/100)²'] },
+    { key: 'अनुपात', items: ['मध्य समानुपाती = √(a×b)', 'तृतीय समानुपाती = b² / a', 'चतुर्थ समानुपाती = (b×c) / a'] },
+    { key: 'औसत', items: ['औसत = पदों का योग / पदों की संख्या', 'प्रथम n प्राकृत संख्याओं का औसत = (n+1)/2'] },
+    { key: 'समय एवं कार्य', items: ['M₁D₁H₁/W₁ = M₂D₂H₂/W₂', 'A व B मिलकर = (ab)/(a+b) दिन'] },
+    { key: 'समय, चाल एवं दूरी', items: ['दूरी = चाल × समय', 'km/h → m/s (× 5/18) | m/s → km/h (× 18/5)', 'समान दिशा सापेक्ष चाल = S₁ - S₂ | विपरीत = S₁ + S₂'] },
+    { key: 'संख्या पद्धति', items: ['भाज्य = भाजक × भागफल + शेषफल', '1 से n तक योग = n(n+1)/2', 'वर्गों का योग = n(n+1)(2n+1)/6'] },
+    { key: 'ल.स. एवं म.स.', items: ['पहली संख्या × दूसरी संख्या = LCM × HCF', 'भिन्नों का LCM = अंशों का LCM / हरों का HCF'] },
+    { key: 'क्षेत्रमिति (2D)', items: ['वृत्त क्षेत्रफल = πr², परिधि = 2πr', 'त्रिभुज = ½ × आधार × ऊँचाई | समबाहु = (√3/4)a²', 'आयत = l×b, परिमाप = 2(l+b)'] },
+    { key: 'क्षेत्रमिति (3D)', items: ['घन आयतन = a³, TSA = 6a²', 'बेलन आयतन = πr²h, CSA = 2πrh', 'शंकु आयतन = ⅓πr²h | गोला = (4/3)πr³'] },
+    { key: 'त्रिकोणमिति', items: ['sin²θ + cos²θ = 1 | sec²θ - tan²θ = 1', 'sin(90°-θ) = cosθ | tanθ = sinθ/cosθ'] },
+    { key: 'बीजगणित', items: ['यदि x + 1/x = k तो x² + 1/x² = k² - 2', 'x³ + 1/x³ = k³ - 3k'] },
+    { key: 'सांख्यिकी', items: ['माध्य = योग / संख्या', 'बहुलक = 3(माध्यिका) - 2(माध्य)'] }
+  ];
+
+  window.rpOpenFormulaSheet = function(topicName) {
+    const modal = document.getElementById('formulaSheetModal');
+    const titleEl = document.getElementById('formulaSheetTitle');
+    const bodyEl = document.getElementById('formulaSheetBody');
+    if (!modal || !titleEl || !bodyEl) return;
+    const tStr = String(topicName || '');
+    titleEl.textContent = `📐 सूत्र / ट्रिक: ${tStr}`;
+    const match = FORMULA_ITEMS.find(f => tStr.includes(f.key));
+    const list = match ? match.items : ['इस अध्याय के मुख्य सूत्र प्रश्न के हल (Solution) में दिए गए हैं।'];
+    bodyEl.innerHTML = list.map((line, i) => `
+      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-medium text-slate-800 flex items-start gap-2">
+        <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 font-bold text-[11px] shrink-0">${i + 1}</span>
+        <span>${line}</span>
+      </div>
+    `).join('');
+    modal.classList.remove('hidden');
+  };
+
+  document.getElementById('closeFormulaSheetBtn')?.addEventListener('click', () => {
+    document.getElementById('formulaSheetModal')?.classList.add('hidden');
+  });
+  document.getElementById('formulaSheetModal')?.addEventListener('click', (e) => {
+    if (e.target && e.target.id === 'formulaSheetModal') e.target.classList.add('hidden');
+  });
+
+  // Global Question Search
+  const gModal = document.getElementById('globalSearchModal');
+  const gInput = document.getElementById('globalSearchInput');
+  const gStats = document.getElementById('globalSearchStats');
+  const gRes = document.getElementById('globalSearchResults');
+  const escG = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  document.getElementById('openGlobalSearchBtn')?.addEventListener('click', () => {
+    if (!gModal) return;
+    gModal.classList.remove('hidden');
+    setTimeout(() => gInput && gInput.focus(), 50);
+  });
+  document.getElementById('closeGlobalSearchBtn')?.addEventListener('click', () => gModal && gModal.classList.add('hidden'));
+  gModal?.addEventListener('click', (e) => { if (e.target === gModal) gModal.classList.add('hidden'); });
+
+  let _gTimer = null;
+  gInput?.addEventListener('input', () => {
+    clearTimeout(_gTimer);
+    _gTimer = setTimeout(() => {
+      const qVal = (gInput.value || '').trim().toLowerCase();
+      if (qVal.length < 2) {
+        if (gStats) gStats.textContent = 'कम से कम 2 अक्षर लिखें — सभी कैटेगरी से प्रश्न, उत्तर और व्याख्या दिखेंगी।';
+        if (gRes) gRes.innerHTML = '';
+        return;
+      }
+      const hits = [];
+      const seen = new Set();
+      if (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) {
+        for (const t of TESTS_DATA) {
+          if (!t || t._isDynamicMini) continue;
+          for (const qq of (t.questions || [])) {
+            const plainQ = String(qq.q || '').replace(/<[^>]+>/g, ' ');
+            const plainS = String(qq.s || '').replace(/<[^>]+>/g, ' ');
+            const hay = `${plainQ} ${plainS} ${qq.m || ''} ${qq.chapter || ''}`.toLowerCase();
+            if (!hay.includes(qVal)) continue;
+            const nk = normText(qq.q);
+            if (seen.has(nk)) continue;
+            seen.add(nk);
+            hits.push({ qq, cat: t.category, title: t.titleHi });
+            if (hits.length >= 40) break;
+          }
+          if (hits.length >= 40) break;
+        }
+      }
+      if (gStats) gStats.textContent = hits.length ? `${hits.length}${hits.length >= 40 ? '+' : ''} प्रश्न मिले` : 'कोई प्रश्न नहीं मिला।';
+      const letters = ['A', 'B', 'C', 'D'];
+      if (gRes) {
+        gRes.innerHTML = hits.map((h, i) => {
+          const qq = h.qq;
+          const ansText = (Array.isArray(qq.o) && qq.o[qq.a] != null) ? `${letters[qq.a] || '✓'}) ${qq.o[qq.a]}` : '';
+          return `
+            <div class="rounded-xl border border-slate-200 bg-white p-3 space-y-2 shadow-xs">
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">${escG(qq.m || h.title || h.cat)}</span>
+                <span class="text-[10px] font-bold text-slate-400">#${i + 1}</span>
+              </div>
+              <div class="text-xs sm:text-sm font-semibold text-slate-900 leading-snug">${qq.q}</div>
+              ${ansText ? `<div class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1">✓ सही उत्तर: ${ansText}</div>` : ''}
+              ${qq.s ? `<div class="text-[11px] sm:text-xs text-slate-700 bg-slate-50 rounded-lg p-2 border border-slate-100 leading-relaxed">${qq.s}</div>` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+    }, 180);
+  });
+})();
+</script>
+
+
+<script>
+(function() {
+  // Sepia Reading Mode
+  const sepiaBtn = document.getElementById('sepiaToggleBtn');
+  function applySepia(on) {
+    document.body.classList.toggle('sepia-mode', Boolean(on));
+    if (sepiaBtn) {
+      sepiaBtn.classList.toggle('bg-amber-200', Boolean(on));
+      sepiaBtn.classList.toggle('border-amber-400', Boolean(on));
+    }
+    try { localStorage.setItem('rrb_sci_sepia', on ? '1' : '0'); } catch (e) {}
+  }
+  try {
+    if (localStorage.getItem('rrb_sci_sepia') === '1') applySepia(true);
+  } catch (e) {}
+  sepiaBtn?.addEventListener('click', () => {
+    const next = !document.body.classList.contains('sepia-mode');
+    if (next && document.body.classList.contains('dark-mode')) {
+      document.getElementById('themeToggleBtn')?.click();
+    }
+    applySepia(next);
+  });
+
+  // Mistake Bank 20Q Revision Test
+  document.getElementById('mistakeBankBtn')?.addEventListener('click', () => {
+    const wrongPool = [];
+    const seen = new Set();
+    const norm = s => String(s || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140).toLowerCase();
+    try {
+      if (typeof state !== 'undefined' && state.progress && typeof TESTS_DATA !== 'undefined') {
+        const tById = new Map(TESTS_DATA.map(t => [t.id, t]));
+        Object.keys(state.progress).forEach(tid => {
+          const p = state.progress[tid];
+          const t = tById.get(tid);
+          if (!p || !t || !Array.isArray(t.questions) || !Array.isArray(p.answers)) return;
+          t.questions.forEach((q, i) => {
+            const ans = p.answers[i];
+            if (ans !== null && ans !== undefined && ans !== q.a) {
+              const k = norm(q.q);
+              if (k && !seen.has(k)) { seen.add(k); wrongPool.push(q); }
+            }
+          });
+        });
+      }
+      const hist = JSON.parse(localStorage.getItem('rp_custom_mix_history_v1') || '[]') || [];
+      hist.forEach(h => {
+        if (!h || !Array.isArray(h.questions) || !Array.isArray(h.answers)) return;
+        h.questions.forEach((q, i) => {
+          const ans = h.answers[i];
+          if (ans !== null && ans !== undefined && ans !== q.a) {
+            const k = norm(q.q);
+            if (k && !seen.has(k)) { seen.add(k); wrongPool.push(q); }
+          }
+        });
+      });
+    } catch (e) {}
+    if (!wrongPool.length) {
+      alert('अभी तक कोई गलत प्रश्न रिकॉर्ड नहीं हुआ है — पहले कुछ टेस्ट हल करें!');
+      return;
+    }
+    for (let i = wrongPool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [wrongPool[i], wrongPool[j]] = [wrongPool[j], wrongPool[i]];
+    }
+    const picked = wrongPool.slice(0, Math.min(20, wrongPool.length));
+    if (typeof startTest === 'function') {
+      startTest({
+        id: 'mistake-bank-' + Date.now(),
+        num: 'Rev',
+        subject: 'All',
+        subjectHi: 'गलतियों का रिविज़न',
+        titleHi: `❌ गलतियों का रिविज़न (${picked.length}Q)`,
+        titleEn: `Mistake Bank (${picked.length}Q)`,
+        timeSec: picked.length * 60,
+        questions: picked,
+        isRandom: true
+      }, true);
+    }
+  });
+})();
+</script>
+
+<script>
+(function() {
+  // Exam Countdown Widget inside Daily Study Routine
+  const CD_KEY = 'rp_exam_countdown_v1';
+  const nameEl = document.getElementById('examCountdownName');
+  const dateEl = document.getElementById('examCountdownDate');
+  const badgeEl = document.getElementById('examCountdownBadge');
+  const goalEl = document.getElementById('examCountdownGoalText');
+
+  function loadCd() {
+    try { return JSON.parse(localStorage.getItem(CD_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function saveCd(obj) {
+    try { localStorage.setItem(CD_KEY, JSON.stringify(obj)); } catch (e) {}
+  }
+  function renderCd() {
+    const data = loadCd();
+    if (nameEl && data.exam) nameEl.value = data.exam;
+    if (dateEl && data.date) dateEl.value = data.date;
+    const examName = (nameEl && nameEl.value) || data.exam || 'RRB TechGrade-III';
+    const dStr = (dateEl && dateEl.value) || data.date || '';
+    if (!dStr) {
+      if (badgeEl) {
+        badgeEl.textContent = 'तारीख चुनें';
+        badgeEl.className = 'px-2.5 py-1 rounded-full bg-slate-200 text-slate-700 font-bold';
+      }
+      if (goalEl) goalEl.textContent = 'परीक्षा की तारीख सेट करें';
+      return;
+    }
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const target = new Date(dStr + 'T00:00:00');
+    const diffDays = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+    if (diffDays > 0) {
+      if (badgeEl) {
+        badgeEl.textContent = `${examName}: ${diffDays} दिन बाकी`;
+        badgeEl.className = diffDays <= 15
+          ? 'px-2.5 py-1 rounded-full bg-rose-600 text-white font-extrabold'
+          : (diffDays <= 45 ? 'px-2.5 py-1 rounded-full bg-amber-600 text-white font-extrabold' : 'px-2.5 py-1 rounded-full bg-indigo-600 text-white font-extrabold');
+      }
+      const dailyTarget = diffDays <= 15 ? 'रोज़ 1 फुल टेस्ट + 2 मिनी टेस्ट' : (diffDays <= 45 ? 'रोज़ 2 मिनी टेस्ट (40Q) + रिविज़न' : 'रोज़ 1 मिनी टेस्ट (20Q) + 1 अध्याय');
+      if (goalEl) goalEl.textContent = `📌 रोज़ का लक्ष्य: ${dailyTarget}`;
+    } else if (diffDays === 0) {
+      if (badgeEl) {
+        badgeEl.textContent = `${examName}: आज परीक्षा है! 🎯`;
+        badgeEl.className = 'px-2.5 py-1 rounded-full bg-emerald-600 text-white font-extrabold';
+      }
+      if (goalEl) goalEl.textContent = 'शुभकामनाएँ! शांत मन से परीक्षा दें।';
+    } else {
+      if (badgeEl) {
+        badgeEl.textContent = `${examName}: तारीख बीत चुकी है`;
+        badgeEl.className = 'px-2.5 py-1 rounded-full bg-slate-300 text-slate-700 font-bold';
+      }
+      if (goalEl) goalEl.textContent = 'नई परीक्षा तिथि चुनें';
+    }
+  }
+  nameEl?.addEventListener('change', () => {
+    saveCd({ exam: nameEl.value, date: dateEl ? dateEl.value : '' });
+    renderCd();
+  });
+  dateEl?.addEventListener('change', () => {
+    saveCd({ exam: nameEl ? nameEl.value : 'RRB TechGrade-III', date: dateEl.value });
+    renderCd();
+  });
+  renderCd();
+
+  // PWA Install Prompt
+  let deferredPrompt = null;
+  const installBtn = document.getElementById('pwaInstallBtn');
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (installBtn) installBtn.classList.remove('hidden');
+  });
+  installBtn?.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    try { await deferredPrompt.userChoice; } catch (e) {}
+    deferredPrompt = null;
+    installBtn.classList.add('hidden');
+  });
+  window.addEventListener('appinstalled', () => {
+    if (installBtn) installBtn.classList.add('hidden');
+    deferredPrompt = null;
+  });
 })();
 </script>
 </body></html>
