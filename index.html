@@ -2945,28 +2945,14 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <button class="text-slate-500 hover:text-slate-800 font-bold px-2 py-1 cursor-pointer" id="closeCustomMixBtn" type="button">✕</button>
 </div>
 <div class="space-y-4 text-sm">
+<div class="grid grid-cols-2 gap-3">
 <div>
-<label class="block text-xs font-bold text-slate-600 mb-1.5">प्रश्नों की संख्या</label>
-<div class="grid grid-cols-4 gap-2" id="mixCountBtns">
-<button class="mix-cnt-btn py-2 rounded-xl border border-slate-200 bg-white font-bold text-slate-700 cursor-pointer" data-cnt="10" type="button">10 Q</button>
-<button class="mix-cnt-btn py-2 rounded-xl border border-indigo-600 bg-indigo-600 font-bold text-white cursor-pointer" data-cnt="20" type="button">20 Q</button>
-<button class="mix-cnt-btn py-2 rounded-xl border border-slate-200 bg-white font-bold text-slate-700 cursor-pointer" data-cnt="30" type="button">30 Q</button>
-<button class="mix-cnt-btn py-2 rounded-xl border border-slate-200 bg-white font-bold text-slate-700 cursor-pointer" data-cnt="50" type="button">50 Q</button>
-</div>
+<label class="block text-xs font-bold text-slate-600 mb-1.5" for="mixCustomCountInput">📝 प्रश्नों की संख्या</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-slate-800 text-center" id="mixCustomCountInput" max="500" min="1" placeholder="20" type="number" value="20"/>
 </div>
 <div>
-<div class="flex items-center justify-between mb-1.5">
-<label class="text-xs font-bold text-slate-600" for="mixCustomMinsInput">⏱️ समय सेट करें (मिनट में)</label>
-<span class="text-[11px] text-slate-400 font-medium">कस्टम टाइम</span>
-</div>
-<div class="flex flex-wrap items-center gap-1.5">
-<input class="w-20 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800 text-center" id="mixCustomMinsInput" max="300" min="1" type="number" value="15"/>
-<button class="mix-time-preset px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 text-xs font-bold text-slate-700 cursor-pointer" data-mins="10" type="button">10m</button>
-<button class="mix-time-preset px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 text-xs font-bold text-slate-700 cursor-pointer" data-mins="15" type="button">15m</button>
-<button class="mix-time-preset px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 text-xs font-bold text-slate-700 cursor-pointer" data-mins="20" type="button">20m</button>
-<button class="mix-time-preset px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 text-xs font-bold text-slate-700 cursor-pointer" data-mins="30" type="button">30m</button>
-<button class="mix-time-preset px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 text-xs font-bold text-slate-700 cursor-pointer" data-mins="45" type="button">45m</button>
-<button class="mix-time-preset px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 text-xs font-bold text-slate-700 cursor-pointer" data-mins="60" type="button">60m</button>
+<label class="block text-xs font-bold text-slate-600 mb-1.5" for="mixCustomMinsInput">⏱️ समय (मिनट में)</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-slate-800 text-center" id="mixCustomMinsInput" max="300" min="1" placeholder="15" type="number" value="15"/>
 </div>
 </div>
 <div class="rounded-xl border border-slate-200 bg-slate-50/60 overflow-hidden">
@@ -8579,44 +8565,146 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         return;
       }
       panel.classList.remove('hidden');
+      if (typeof window.rpEnsureDynamicMiniTests === 'function') {
+        try { window.rpEnsureDynamicMiniTests(); } catch (e) {}
+      }
 
-      const subjects = [
-        { key: 'Physics', name: 'भौतिक विज्ञान', bar: 'bg-blue-600', bg: 'bg-blue-50 text-blue-800 border-blue-200' },
-        { key: 'Chemistry', name: 'रसायन विज्ञान', bar: 'bg-purple-600', bg: 'bg-purple-50 text-purple-800 border-purple-200' },
-        { key: 'Biology', name: 'जीव विज्ञान', bar: 'bg-emerald-600', bg: 'bg-emerald-50 text-emerald-800 border-emerald-200' }
-      ];
+      const escAn = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      const nonMiniTests = TESTS_DATA.filter(t => t && !t._isDynamicMini && !t.isNtpc);
+      const ntpcMiniTests = TESTS_DATA.filter(t => t && t.category === 'ntpc' && t._isDynamicMini);
+      const ntpcProgAn = (typeof window.getNtpcProg === 'function') ? (window.getNtpcProg() || {}) : { completedShifts: {}, completedMiniSets: {} };
+      const ntpcShiftsAn = (typeof window.getNtpcShifts === 'function') ? (window.getNtpcShifts() || []) : [];
 
-      const completedList = Object.entries(state.progress).map(([id, prog]) => {
-        const test = TESTS_DATA.find(t => t.id === id);
-        return test ? { test, prog } : null;
-      }).filter(Boolean);
+      const completedList = [];
+      const seenProgIds = new Set();
+      Object.entries(state.progress || {}).forEach(([id, prog]) => {
+        if (!prog) return;
+        const test = TESTS_DATA.find(t => t && t.id === id);
+        if (test) {
+          completedList.push({ test, prog });
+          seenProgIds.add(id);
+        }
+      });
 
-      const ntpcProgAn = (typeof window.getNtpcProg === 'function') ? window.getNtpcProg() : { completedShifts: {} };
-      const ntpcShiftsAn = (typeof window.getNtpcShifts === 'function') ? window.getNtpcShifts() : [];
-      const ntpcDoneEntries = Object.entries(ntpcProgAn.completedShifts || {}).map(([sid, info]) => {
+      const ntpcDoneShifts = Object.entries(ntpcProgAn.completedShifts || {}).map(([sid, info]) => {
         const sh = ntpcShiftsAn.find(s => String(s.shift_id) === String(sid));
         return {
           test: {
             id: 'ntpc-shift-' + sid,
             subject: 'NTPC PYQ',
-            titleHi: sh ? `NTPC PYQ Shift #${sid} (${sh.date})` : `NTPC PYQ Shift #${sid}`
+            titleHi: sh ? `NTPC PYQ Shift #${sid} (${sh.date})` : `NTPC PYQ Shift #${sid}`,
+            questions: { length: sh && Array.isArray(sh.questions) ? sh.questions.length : 100 },
+            isFull: true
           },
-          prog: info
+          prog: info || {}
         };
       });
-      completedList.push(...ntpcDoneEntries);
+      completedList.push(...ntpcDoneShifts);
 
+      const ntpcDoneMinis = Object.entries(ntpcProgAn.completedMiniSets || {}).map(([setId, info]) => {
+        if (seenProgIds.has(setId)) return null;
+        const foundMini = ntpcMiniTests.find(t => t.id === setId);
+        const parts = String(setId || '').split('_');
+        const setNum = Number(parts[parts.length - 1] || 0) + 1;
+        const subj = foundMini ? foundMini.subject : (parts[2] || 'NTPC');
+        const chap = parts.slice(4, -1).join('_') || subj;
+        return {
+          test: foundMini || {
+            id: setId,
+            subject: subj,
+            titleHi: `${chap} — Set ${setNum}`,
+            questions: { length: (Number(info?.correct || 0) + Number(info?.wrong || 0) + Number(info?.skipped || 0)) || 20 },
+            isNtpcMini: true
+          },
+          prog: info || {}
+        };
+      }).filter(Boolean);
+      completedList.push(...ntpcDoneMinis);
+
+      // All-Over Progress (Full + Mini combined)
+      const fullTestsNonNtpc = nonMiniTests.filter(t => (t.questions && t.questions.length >= 50) || /full/i.test(String(t.titleEn || t.titleHi || '')));
+      const miniTestsNonNtpc = nonMiniTests.filter(t => !fullTestsNonNtpc.includes(t));
+      const ntpcTotalShifts = ntpcShiftsAn.length || 24;
+      const ntpcTotalMinis = ntpcMiniTests.length;
+
+      const fullTotal = fullTestsNonNtpc.length + ntpcTotalShifts;
+      const fullDone = fullTestsNonNtpc.filter(t => Boolean((state.progress || {})[t.id])).length + ntpcDoneShifts.length;
+
+      const miniTotal = miniTestsNonNtpc.length + ntpcTotalMinis;
+      const miniDone = miniTestsNonNtpc.filter(t => Boolean((state.progress || {})[t.id])).length + ntpcDoneMinis.length;
+
+      const overallTotal = fullTotal + miniTotal;
+      const overallDone = fullDone + miniDone;
+      const overallPct = overallTotal > 0 ? Math.min(100, Math.round((overallDone / overallTotal) * 100)) : 0;
+      const overallAcc = completedList.length > 0
+        ? Math.round(completedList.reduce((a, x) => a + Number(x.prog.accuracy || 0), 0) / completedList.length)
+        : 0;
+      const overallCorrect = completedList.reduce((a, x) => a + Number(x.prog.correct || 0), 0);
+      const overallWrong = completedList.reduce((a, x) => a + Number(x.prog.wrong || 0), 0);
+
+      const overallHtml = `
+        <div class="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-sm font-extrabold text-indigo-950">🏆 ऑल-ओवर टेस्ट प्रगति (फुल + मिनी)</div>
+              <div class="text-[11px] text-indigo-700 font-medium">सभी श्रेणियों के पूर्ण टेस्ट, सटीकता व कुल प्रश्न</div>
+            </div>
+            <div class="text-right">
+              <div class="text-base sm:text-lg font-extrabold text-indigo-700">${overallDone} / ${overallTotal} <span class="text-xs font-bold">(${overallPct}%)</span></div>
+            </div>
+          </div>
+          <div class="w-full h-3 bg-white/80 rounded-full overflow-hidden border border-indigo-100">
+            <div class="bg-indigo-600 h-full rounded-full transition-all" style="width: ${overallPct}%"></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            <div class="rounded-xl bg-white/85 border border-indigo-100 px-3 py-2 flex items-center justify-between">
+              <span class="font-bold text-slate-700">🎯 फुल टेस्ट</span>
+              <span class="font-extrabold text-indigo-700">${fullDone} / ${fullTotal}</span>
+            </div>
+            <div class="rounded-xl bg-white/85 border border-indigo-100 px-3 py-2 flex items-center justify-between">
+              <span class="font-bold text-slate-700">📘 मिनी / अध्याय टेस्ट</span>
+              <span class="font-extrabold text-emerald-700">${miniDone} / ${miniTotal}</span>
+            </div>
+            <div class="rounded-xl bg-white/85 border border-indigo-100 px-3 py-2 flex items-center justify-between">
+              <span class="font-bold text-slate-700">📊 औसत सटीकता</span>
+              <span class="font-extrabold text-amber-700">${completedList.length > 0 ? overallAcc + '%' : '—'} <span class="text-[10px] font-semibold text-slate-500">(✓${overallCorrect} • ✕${overallWrong})</span></span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const subjects = [
+        { key: 'Physics', name: '⚡ भौतिक विज्ञान', bar: 'bg-blue-600', bg: 'bg-blue-50 text-blue-900 border-blue-200' },
+        { key: 'Chemistry', name: '🧪 रसायन विज्ञान', bar: 'bg-purple-600', bg: 'bg-purple-50 text-purple-900 border-purple-200' },
+        { key: 'Biology', name: '🧬 जीव विज्ञान', bar: 'bg-emerald-600', bg: 'bg-emerald-50 text-emerald-900 border-emerald-200' },
+        { key: 'Maths', name: '📐 गणित (Maths)', bar: 'bg-amber-600', bg: 'bg-amber-50 text-amber-900 border-amber-200' },
+        { key: 'Reasoning', name: '🧠 रीजनिंग (Reasoning)', bar: 'bg-teal-600', bg: 'bg-teal-50 text-teal-900 border-teal-200' },
+        { key: 'GK & GS', name: '🌍 GK & GS', bar: 'bg-cyan-600', bg: 'bg-cyan-50 text-cyan-900 border-cyan-200' },
+        { key: 'All', name: '🎯 फुल / मिश्रित मॉक', bar: 'bg-rose-600', bg: 'bg-rose-50 text-rose-900 border-rose-200' }
+      ];
+
+      const normSubj = (raw) => {
+        const s = String(raw || '').trim();
+        if (s === 'GK' || s === 'GS' || s === 'General Awareness' || s === 'Current Affairs') return 'GK & GS';
+        if (s === 'Mixed' || s === 'General' || s === 'All') return 'All';
+        return s;
+      };
+
+      const allTestableNonNtpc = [...nonMiniTests];
       const subjCards = subjects.map(s => {
-        const totalTests = TESTS_DATA.filter(t => t.subject === s.key).length;
-        const done = completedList.filter(x => x.test.subject === s.key);
-        const avgAcc = done.length > 0 ? Math.round(done.reduce((a, x) => a + (x.prog.accuracy || 0), 0) / done.length) : 0;
-        const totCorrect = done.reduce((a, x) => a + (x.prog.correct || 0), 0);
-        const totWrong = done.reduce((a, x) => a + (x.prog.wrong || 0), 0);
+        const totalTests = allTestableNonNtpc.filter(t => normSubj(t.subject) === s.key).length
+          + ntpcMiniTests.filter(t => normSubj(t.subject) === s.key).length;
+        if (totalTests === 0) return '';
+        const done = completedList.filter(x => x.test.subject !== 'NTPC PYQ' && normSubj(x.test.subject) === s.key);
+        const avgAcc = done.length > 0 ? Math.round(done.reduce((a, x) => a + Number(x.prog.accuracy || 0), 0) / done.length) : 0;
+        const totCorrect = done.reduce((a, x) => a + Number(x.prog.correct || 0), 0);
+        const totWrong = done.reduce((a, x) => a + Number(x.prog.wrong || 0), 0);
+        const donePct = totalTests > 0 ? Math.round((done.length / totalTests) * 100) : 0;
         return `
           <div class="rounded-xl border p-4 ${s.bg}">
             <div class="flex items-center justify-between mb-2">
               <span class="font-bold text-sm">${s.name}</span>
-              <span class="text-xs font-bold">${done.length} / ${totalTests} टेस्ट</span>
+              <span class="text-xs font-bold">${done.length} / ${totalTests} टेस्ट (${donePct}%)</span>
             </div>
             <div class="w-full h-2.5 bg-white/70 rounded-full overflow-hidden mb-2">
               <div class="${s.bar} h-full rounded-full transition-all" style="width: ${avgAcc}%"></div>
@@ -8628,20 +8716,21 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           </div>
         `;
       }).join('') + (() => {
-        const avgN = ntpcDoneEntries.length > 0 ? Math.round(ntpcDoneEntries.reduce((a, x) => a + (x.prog.accuracy || 0), 0) / ntpcDoneEntries.length) : 0;
-        const totCN = ntpcDoneEntries.reduce((a, x) => a + (x.prog.correct || 0), 0);
-        const totWN = ntpcDoneEntries.reduce((a, x) => a + (x.prog.wrong || 0), 0);
+        const ntpcAllDone = [...ntpcDoneShifts, ...ntpcDoneMinis];
+        const avgN = ntpcAllDone.length > 0 ? Math.round(ntpcAllDone.reduce((a, x) => a + Number(x.prog.accuracy || 0), 0) / ntpcAllDone.length) : 0;
+        const totCN = ntpcAllDone.reduce((a, x) => a + Number(x.prog.correct || 0), 0);
+        const totWN = ntpcAllDone.reduce((a, x) => a + Number(x.prog.wrong || 0), 0);
         return `
           <div class="rounded-xl border p-4 bg-sky-50 text-sky-900 border-sky-200">
-            <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center justify-between gap-2 mb-2">
               <span class="font-bold text-sm">🚆 NTPC PYQ</span>
-              <span class="text-xs font-bold">${ntpcDoneEntries.length} / 24 शिफ्ट</span>
+              <span class="text-xs font-bold text-right">${ntpcDoneShifts.length}/${ntpcTotalShifts} शिफ्ट • ${ntpcDoneMinis.length}/${ntpcTotalMinis} मिनी</span>
             </div>
             <div class="w-full h-2.5 bg-white/70 rounded-full overflow-hidden mb-2">
               <div class="bg-sky-600 h-full rounded-full transition-all" style="width: ${avgN}%"></div>
             </div>
             <div class="flex items-center justify-between text-xs font-semibold">
-              <span>औसत सटीकता: ${ntpcDoneEntries.length > 0 ? avgN + '%' : '—'}</span>
+              <span>औसत सटीकता: ${ntpcAllDone.length > 0 ? avgN + '%' : '—'}</span>
               <span>✓ ${totCN} • ✕ ${totWN}</span>
             </div>
           </div>
@@ -8660,13 +8749,13 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
               <div class="text-xs font-bold text-emerald-800 mb-2">🏆 सबसे मजबूत अध्याय</div>
               <div class="space-y-2">
-                ${strong.map(x => `<div class="flex items-center justify-between gap-2 text-xs bg-white/80 rounded-lg px-3 py-2 border border-emerald-100"><span class="font-semibold text-slate-800 truncate">${x.test.titleHi} <span class="font-bold text-emerald-700">(${x.prog.accuracy}%)</span></span><button type="button" data-an-res-id="${x.test.id}" class="an-view-res-btn px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold shrink-0 cursor-pointer whitespace-nowrap">📊 परिणाम देखें</button></div>`).join('')}
+                ${strong.map(x => `<div class="flex items-center justify-between gap-2 text-xs bg-white/80 rounded-lg px-3 py-2 border border-emerald-100"><span class="font-semibold text-slate-800 truncate">${escAn(x.test.titleHi)} <span class="font-bold text-emerald-700">(${x.prog.accuracy || 0}%)</span></span><button type="button" data-an-res-id="${escAn(x.test.id)}" class="an-view-res-btn px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold shrink-0 cursor-pointer whitespace-nowrap">📊 परिणाम देखें</button></div>`).join('')}
               </div>
             </div>
             <div class="rounded-xl border border-rose-200 bg-rose-50/60 p-4">
               <div class="text-xs font-bold text-rose-800 mb-2">🎯 सुधार के लिए अध्याय (अभ्यास करें)</div>
               <div class="space-y-2">
-                ${weak.map(x => `<div class="flex items-center justify-between gap-2 text-xs bg-white/80 rounded-lg px-3 py-2 border border-rose-100"><span class="font-semibold text-slate-800 truncate">${x.test.titleHi} (${x.prog.accuracy}%)</span><div class="flex items-center gap-1.5 shrink-0"><button type="button" data-an-res-id="${x.test.id}" class="an-view-res-btn px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer whitespace-nowrap">📊 परिणाम देखें</button><button type="button" data-weak-id="${x.test.id}" class="weak-practice-btn px-2 py-1 rounded bg-rose-600 text-white font-bold cursor-pointer">अभ्यास</button></div></div>`).join('')}
+                ${weak.map(x => `<div class="flex items-center justify-between gap-2 text-xs bg-white/80 rounded-lg px-3 py-2 border border-rose-100"><span class="font-semibold text-slate-800 truncate">${escAn(x.test.titleHi)} (${x.prog.accuracy || 0}%)</span><div class="flex items-center gap-1.5 shrink-0"><button type="button" data-an-res-id="${escAn(x.test.id)}" class="an-view-res-btn px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer whitespace-nowrap">📊 परिणाम देखें</button><button type="button" data-weak-id="${escAn(x.test.id)}" class="weak-practice-btn px-2 py-1 rounded bg-rose-600 text-white font-bold cursor-pointer">अभ्यास</button></div></div>`).join('')}
               </div>
             </div>
           </div>
@@ -8676,7 +8765,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         `;
       }
 
-      body.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-3 gap-3">${subjCards}</div>${extremesHtml}`;
+      body.innerHTML = `${overallHtml}<div class="grid grid-cols-1 md:grid-cols-3 gap-3">${subjCards}</div>${extremesHtml}`;
       body.querySelectorAll('.weak-practice-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const id = btn.dataset.weakId || '';
@@ -8695,12 +8784,16 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             window.openNtpcShiftReview(Number(id.replace('ntpc-shift-', '')));
             return;
           }
+          if (typeof window.openNtpcMiniReview === 'function' && ntpcMiniTests.some(t => t.id === id)) {
+            window.openNtpcMiniReview(id);
+            return;
+          }
           const test = TESTS_DATA.find(t => t.id === id);
           if (test) viewSavedResult(test);
         });
       });
       document.getElementById('anOpenAllResultsBtn')?.addEventListener('click', () => {
-        const defaultCat = (ntpcDoneEntries.length > 0 && Object.keys(state.progress || {}).length === 0) ? 'ntpc' : (state.categoryFilter || 'sm');
+        const defaultCat = (ntpcDoneShifts.length > 0 && Object.keys(state.progress || {}).length === 0) ? 'ntpc' : (state.categoryFilter || 'sm');
         if (typeof window.openCompletedModalForCat === 'function') {
           window.openCompletedModalForCat(defaultCat);
         }
@@ -8876,27 +8969,17 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 
       let mixCount = 20;
       let mixTimeTouched = false;
+      const mixCountInput = document.getElementById('mixCustomCountInput');
       const mixMinsInput = document.getElementById('mixCustomMinsInput');
       mixMinsInput?.addEventListener('input', () => { mixTimeTouched = true; });
-      document.querySelectorAll('.mix-time-preset').forEach(btn => {
-        btn.addEventListener('click', () => {
-          mixTimeTouched = true;
-          if (mixMinsInput) mixMinsInput.value = btn.dataset.mins || '15';
-        });
-      });
-      document.querySelectorAll('.mix-cnt-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          mixCount = Number(btn.dataset.cnt) || 20;
+      mixCountInput?.addEventListener('input', () => {
+        const val = parseInt(mixCountInput.value || '0', 10);
+        if (Number.isFinite(val) && val > 0) {
+          mixCount = Math.min(500, val);
           if (!mixTimeTouched && mixMinsInput) {
-            mixMinsInput.value = String(Math.max(5, Math.round((mixCount * 45) / 60)));
+            mixMinsInput.value = String(Math.max(1, Math.round((mixCount * 45) / 60)));
           }
-          document.querySelectorAll('.mix-cnt-btn').forEach(b => {
-            const active = Number(b.dataset.cnt) === mixCount;
-            b.className = active
-              ? 'mix-cnt-btn py-2 rounded-xl border border-indigo-600 bg-indigo-600 font-bold text-white cursor-pointer'
-              : 'mix-cnt-btn py-2 rounded-xl border border-slate-200 bg-white font-bold text-slate-700 cursor-pointer';
-          });
-        });
+        }
       });
 
       const closeMixBtn = document.getElementById('closeCustomMixBtn');
@@ -9317,6 +9400,9 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           }
           return qm;
         };
+        const unsolvedOnly = Boolean(document.getElementById('mixUnsolvedOnlyChk')?.checked);
+        const solvedSet = unsolvedOnly && typeof window.rpGetSolvedQuestionSet === 'function' ? window.rpGetSolvedQuestionSet() : new Set();
+        const normMixQ = (q) => String((q && q.q) || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140);
         const allowAllCats = selectedMixCats.size === 0;
         const allowNtpc = allowAllCats || selectedMixCats.has('ntpc');
         const hasTags = selectedMixTags.size > 0;
@@ -9349,8 +9435,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           const j = Math.floor(Math.random() * (i + 1));
           [pool[i], pool[j]] = [pool[j], pool[i]];
         }
-        const picked = pool.slice(0, Math.min(mixCount, pool.length));
-        if (picked.length === 0) return;
+        const rawCntInput = parseInt(document.getElementById('mixCustomCountInput')?.value || '', 10);
+        const effMixCount = (Number.isFinite(rawCntInput) && rawCntInput > 0) ? Math.min(500, rawCntInput) : (mixCount || 20);
+        const picked = pool.slice(0, Math.min(effMixCount, pool.length));
+        if (picked.length === 0) { if (window.showToast) window.showToast('⚠️ चुने गए फ़िल्टर में कोई प्रश्न उपलब्ध नहीं है।'); return; }
         const customMinsVal = parseInt(document.getElementById('mixCustomMinsInput')?.value || '0', 10);
         const timeSec = customMinsVal > 0 ? (customMinsVal * 60) : Math.max(300, Math.round(picked.length * 45));
         const catLabel = allowAllCats ? 'All' : Array.from(selectedMixCats).map(c => c.toUpperCase()).join('+');
@@ -11560,7 +11648,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         deferredPrompt = null;
       });
     })();
-  </script><button class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-lg flex items-center gap-2 cursor-pointer transition" id="rpInstallAppBtn" type="button"><span>📲</span><span>ऐप इंस्टॉल करें</span></button><button class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-lg flex items-center gap-2 cursor-pointer transition" id="rpInstallAppBtn" type="button"><span>📲</span><span>ऐप इंस्टॉल करें</span></button>
+  </script><button class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-lg flex items-center gap-2 cursor-pointer transition" id="rpInstallAppBtn" type="button"><span>📲</span><span>ऐप इंस्टॉल करें</span></button>
 <!-- PDF Library & Unified Admin Panel Logic -->
 <script>
     (function() {
