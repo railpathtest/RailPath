@@ -1,5 +1,9 @@
-const CACHE_NAME = 'railpath-cache-2026-12-09-v5';
-const CORE_ASSETS = ['./', './index.html'];
+const CACHE_NAME = 'railpath-cache-2026-12-12-v1';
+const CORE_ASSETS = [
+  './',
+  './index.html',
+  './railpath_all_tests.json'
+];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -22,13 +26,15 @@ self.addEventListener('message', (event) => {
   }
 });
 
-// Network-first for HTML/navigation so new GitHub deployments always load immediately,
-// falling back to cache only when offline.
+// Network-first with no-store on HTML navigation so GitHub Pages updates load immediately,
+// plus offline fallback for index.html and railpath_all_tests.json.
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
   const req = event.request;
-  const isNav = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
 
+  const isNav = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
   if (isNav) {
     event.respondWith(
       fetch(req, { cache: 'no-store' })
