@@ -8881,13 +8881,13 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         baseCats.forEach(c => {
           if (!c || !c.id || seen.has(c.id)) return;
           seen.add(c.id);
-          const qCount = TESTS_DATA.filter(t => t.category === c.id).reduce((s, t) => s + ((t.questions || []).length), 0);
+          const qCount = TESTS_DATA.filter(t => t && !t._isDynamicMini && t.category === c.id).reduce((s, t) => s + ((t.questions || []).length), 0);
           defs.push({ key: c.id, label: `${c.icon || '📁'} ${c.short || c.name} (${qCount.toLocaleString('en-IN')})` });
         });
         TESTS_DATA.forEach(t => {
-          if (t && t.category && !seen.has(t.category)) {
+          if (t && !t._isDynamicMini && t.category && !seen.has(t.category)) {
             seen.add(t.category);
-            const qCount = TESTS_DATA.filter(x => x.category === t.category).reduce((s, x) => s + ((x.questions || []).length), 0);
+            const qCount = TESTS_DATA.filter(x => x && !x._isDynamicMini && x.category === t.category).reduce((s, x) => s + ((x.questions || []).length), 0);
             defs.push({ key: t.category, label: `📁 ${t.category} (${qCount.toLocaleString('en-IN')})` });
           }
         });
@@ -8896,10 +8896,20 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       const MIX_EXAM_DEFS = [
         { key: 'Group D', label: '🚂 Group D', re: /GROUP[\s-]*D|ग्रुप[\s-]*डी/i },
         { key: 'NTPC', label: '🚆 NTPC', re: /NTPC|एनटीपीसी/i },
-        { key: 'Technician', label: '🔧 Technician', re: /TECH/i },
-        { key: 'ALP', label: '🚄 ALP', re: /\bALP\b|LOCO/i },
-        { key: 'JE', label: '📐 JE', re: /\bJE\b|JUNIOR ENGINEER/i }
+        { key: 'Technician', label: '🔧 Technician', re: /TECH|टेक्नीशियन/i },
+        { key: 'ALP', label: '🚄 ALP', re: /\bALP\b|LOCO|एएलपी/i },
+        { key: 'JE', label: '📐 JE', re: /\bJE\b|JUNIOR\s*ENGINEER|आरआरबी\s*जेई/i }
       ];
+
+      function getMixCatLabelMap() {
+        const map = {};
+        if (typeof window.rpGetAllCategoriesOrdered === 'function') {
+          window.rpGetAllCategoriesOrdered().forEach(c => {
+            if (c && c.id) map[c.id] = `${c.name || ''} ${c.short || ''} ${c.sub || ''}`;
+          });
+        }
+        return map;
+      }
 
       function matchesNtpcSubj(q) {
         if (selectedMixSubjs.size === 0) return true;
@@ -8911,20 +8921,34 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         return false;
       }
 
-      function getQuestionExamKeys(q, isNtpcSource) {
+      function getQuestionExamKeys(q, isNtpcSource, t, catLabelMap) {
         if (isNtpcSource) return ['NTPC'];
-        const mv = String((q && q.m) || '');
-        if (!mv) return [];
-        const keys = [];
-        MIX_EXAM_DEFS.forEach(d => {
-          if (d.re.test(mv)) keys.push(d.key);
-        });
-        return keys;
+        const keys = new Set();
+        const catId = t && t.category ? String(t.category) : '';
+        if (catId === 'ntpc') keys.add('NTPC');
+        if (catId === 'cat_techgrade_iii') keys.add('Technician');
+        if (catId === 'cat_1796801930580') keys.add('ALP');
+        const mv = [
+          q && q.m,
+          q && q.exam,
+          q && q.source,
+          t && t.titleHi,
+          t && t.titleEn,
+          t && t.subject,
+          t && t.subjectHi,
+          (catLabelMap && catId) ? catLabelMap[catId] : ''
+        ].filter(Boolean).join(' ');
+        if (mv) {
+          MIX_EXAM_DEFS.forEach(d => {
+            if (d.re.test(mv)) keys.add(d.key);
+          });
+        }
+        return Array.from(keys);
       }
 
-      function matchesSelectedExams(q, isNtpcSource) {
+      function matchesSelectedExams(q, isNtpcSource, t, catLabelMap) {
         if (selectedMixExams.size === 0) return true;
-        const keys = getQuestionExamKeys(q, isNtpcSource);
+        const keys = getQuestionExamKeys(q, isNtpcSource, t, catLabelMap);
         return keys.some(k => selectedMixExams.has(k));
       }
 
@@ -9044,7 +9068,9 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 
         const subjCounts = new Map();
         Object.keys(MIX_SUBJ_LABELS).forEach(k => subjCounts.set(k, 0));
+        const catLabelMap = getMixCatLabelMap();
         TESTS_DATA.forEach(t => {
+          if (!t || t._isDynamicMini) return;
           if (!allowAllCats && !selectedMixCats.has(t.category)) return;
           (t.questions || []).forEach(q => {
             const subjKey = getMixQuestionSubj(q, t);
@@ -9090,14 +9116,15 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         let totalPool = 0;
 
         TESTS_DATA.forEach(t => {
+          if (!t || t._isDynamicMini) return;
           if (!allowAllCats && !selectedMixCats.has(t.category)) return;
           (t.questions || []).forEach(q => {
             const qSubjNorm = getMixQuestionSubj(q, t);
             if (selectedMixSubjs.size > 0 && !selectedMixSubjs.has(qSubjNorm)) return;
-            getQuestionExamKeys(q, false).forEach(ek => {
+            getQuestionExamKeys(q, false, t, catLabelMap).forEach(ek => {
               examCounts.set(ek, (examCounts.get(ek) || 0) + 1);
             });
-            if (!matchesSelectedExams(q, false)) return;
+            if (!matchesSelectedExams(q, false, t, catLabelMap)) return;
             totalPool += 1;
             const tag = getMixQuestionTopicTag(q, t);
             if (tag) tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
@@ -9122,7 +9149,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         if (examChipsEl) {
           examChipsEl.innerHTML = MIX_EXAM_DEFS.map(d => {
             const cnt = examCounts.get(d.key) || 0;
-            if (cnt === 0 && selectedMixExams.size === 0) return '';
+            if (cnt === 0 && !selectedMixExams.has(d.key)) return '';
             const active = selectedMixExams.has(d.key);
             return `<button type="button" data-mix-exam="${d.key}" class="mix-exam-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${active ? 'bg-emerald-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200'}">${d.label} (${cnt})</button>`;
           }).join('') || '<span class="text-xs text-slate-400">इस श्रेणी में परीक्षा टैग उपलब्ध नहीं।</span>';
@@ -9239,14 +9266,16 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         const allowAllCats = selectedMixCats.size === 0;
         const allowNtpc = allowAllCats || selectedMixCats.has('ntpc');
         const hasTags = selectedMixTags.size > 0;
+        const catLabelMap = getMixCatLabelMap();
         const pool = [];
         TESTS_DATA.forEach(t => {
+          if (!t || t._isDynamicMini) return;
           if (!allowAllCats && !selectedMixCats.has(t.category)) return;
           (t.questions || []).forEach(q => {
             const qSubjNorm = getQSubj(q, t);
             if (selectedMixSubjs.size > 0 && !selectedMixSubjs.has(qSubjNorm)) return;
             if (hasTags && !selectedMixTags.has(getQTag(q, t))) return;
-            if (!matchesSelectedExams(q, false)) return;
+            if (!matchesSelectedExams(q, false, t, catLabelMap)) return;
             if (unsolvedOnly && solvedSet.has(normMixQ(q))) return;
             pool.push(q);
           });
