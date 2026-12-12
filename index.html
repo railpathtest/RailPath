@@ -1088,7 +1088,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <div class="flex items-center gap-2">
 <div class="relative flex-1 flex items-center">
 <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none">🔍</span>
-<input class="w-full pl-9 pr-10 py-2 rounded-full border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" id="searchInput" placeholder="अध्याय या टेस्ट खोजें..." type="text"/>
+<input class="w-full pl-9 pr-10 py-2 rounded-full border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" id="searchInput" placeholder="अध्याय, टेस्ट, प्रश्न, उत्तर या हल खोजें..." type="text"/>
 <button class="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 text-xs font-bold flex items-center justify-center cursor-pointer" id="closeSearchBtn" title="खोज बंद करें" type="button">✕</button>
 </div>
 <button class="px-3 py-2 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs cursor-pointer shrink-0 whitespace-nowrap" id="openGlobalSearchBtn" title="सभी कैटेगरी के प्रश्न और हल खोजें" type="button">🔎 प्रश्न खोजें</button>
@@ -1349,6 +1349,13 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <div class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-3.5 shadow-xs flex items-center justify-center">
 <button class="w-full py-1.5 px-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-xs sm:text-sm font-semibold text-slate-600 transition cursor-pointer" id="catResetProgBtn" type="button">↺ रीसेट</button>
 </div>
+</div>
+<!-- Global Question Search Prompt Banner (shown when typing in Home Search Bar) -->
+<div class="hidden rounded-2xl bg-indigo-50 border border-indigo-200 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2" id="homeSearchGlobalBanner">
+  <div class="text-xs sm:text-sm font-semibold text-indigo-900">
+    🔎 सभी कैटेगरी के प्रश्न, उत्तर और हल एक साथ खोजें: <span class="font-extrabold text-indigo-700" id="homeSearchGlobalTerm"></span>
+  </div>
+  <button class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap" id="homeSearchGlobalGoBtn" type="button">प्रश्न, उत्तर व हल देखें →</button>
 </div>
 <!-- Subject Filter Tabs -->
 <div class="flex flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar border-b border-slate-200 pb-3 hidden" id="subjectTabs"><button class="subj-tab px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer shrink-0 whitespace-nowrap bg-white text-slate-700 border border-slate-200 hover:bg-slate-100" data-subj="All" type="button">सभी (9)</button><button class="subj-tab px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer shrink-0 whitespace-nowrap bg-indigo-600 text-white shadow-sm" data-subj="Mixed" type="button">फुल टेस्ट (9)</button></div>
@@ -9607,14 +9614,41 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         });
       }
 
-      // Show tests automatically when searching
+      // Show tests automatically when searching + offer 1-tap Global Question Search
+      const hsBanner = document.getElementById('homeSearchGlobalBanner');
+      const hsTerm = document.getElementById('homeSearchGlobalTerm');
+      const hsGoBtn = document.getElementById('homeSearchGlobalGoBtn');
+      if (hsGoBtn) {
+        hsGoBtn.addEventListener('click', () => {
+          const val = (searchInput && searchInput.value) ? searchInput.value.trim() : '';
+          if (typeof window.rpOpenGlobalSearch === 'function') window.rpOpenGlobalSearch(val);
+        });
+      }
       if (searchInput) {
         searchInput.addEventListener('input', () => {
-          if (searchInput.value.trim().length > 0) {
+          const val = searchInput.value.trim();
+          if (val.length > 0) {
             if (overview) overview.classList.add('hidden');
             if (testsSection) testsSection.classList.remove('hidden');
             if (activeHeading) activeHeading.textContent = '🔍 खोज परिणाम';
             if (topbarTitle) topbarTitle.textContent = 'Search Results';
+            if (hsBanner && hsTerm) {
+              if (val.length >= 2) {
+                hsTerm.textContent = `"${val}"`;
+                hsBanner.classList.remove('hidden');
+              } else {
+                hsBanner.classList.add('hidden');
+              }
+            }
+          } else if (hsBanner) {
+            hsBanner.classList.add('hidden');
+          }
+        });
+        searchInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            const val = searchInput.value.trim();
+            if (typeof window.rpOpenGlobalSearch === 'function') window.rpOpenGlobalSearch(val);
           }
         });
       }
@@ -17569,9 +17603,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       </div>
       <div class="relative">
         <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
-        <input id="globalSearchInput" type="text" placeholder="जैसे: ओम का नियम, चक्रवृद्धि ब्याज, अनुच्छेद 356, न्यूटन..." class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"/>
+        <input id="globalSearchInput" type="text" placeholder="प्रश्न, विकल्प/उत्तर या हल में से कुछ भी लिखें (जैसे: ओम का नियम, 356, न्यूटन)..." class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"/>
       </div>
-      <div class="text-[11px] text-slate-500 font-semibold" id="globalSearchStats">कम से कम 2 अक्षर लिखें — सभी कैटेगरी से प्रश्न, उत्तर और व्याख्या दिखेंगी।</div>
+      <div class="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="globalSearchCatPills"></div>
+      <div class="text-[11px] text-slate-500 font-semibold" id="globalSearchStats">कम से कम 2 अक्षर लिखें — सभी कैटेगरी के प्रश्न, उत्तर और हल एक साथ दिखेंगे।</div>
     </div>
     <div class="p-3 sm:p-4 overflow-y-auto space-y-3" id="globalSearchResults"></div>
   </div>
@@ -17637,17 +17672,187 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     return solved;
   };
 
-  // Global Question Search
+  // Global Question Search (All Categories: Questions + Answers/Options + Solutions)
   const gModal = document.getElementById('globalSearchModal');
   const gInput = document.getElementById('globalSearchInput');
   const gStats = document.getElementById('globalSearchStats');
   const gRes = document.getElementById('globalSearchResults');
+  const gPills = document.getElementById('globalSearchCatPills');
   const escG = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let gActiveCat = 'all';
 
-  document.getElementById('openGlobalSearchBtn')?.addEventListener('click', () => {
+  function renderGlobalCatPills() {
+    if (!gPills) return;
+    const cats = (typeof window.rpGetAllCategoriesOrdered === 'function')
+      ? window.rpGetAllCategoriesOrdered()
+      : [
+          { id: 'sm', name: 'Science Magnet', icon: '🧪' },
+          { id: 'pyq', name: 'PYQ', icon: '📚' },
+          { id: 'notes', name: 'Class Notes', icon: '📖' },
+          { id: 'ntpc', name: 'NTPC PYQ', icon: '🚆' }
+        ];
+    const pills = [{ id: 'all', label: '🌐 सभी कैटेगरी' }].concat(
+      cats.map(c => ({ id: c.id, label: `${c.icon || '📁'} ${c.name}` }))
+    );
+    gPills.innerHTML = pills.map(p => {
+      const active = gActiveCat === p.id;
+      return `<button type="button" data-gs-cat="${escG(p.id)}" class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition ${active ? 'bg-indigo-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'}">${escG(p.label)}</button>`;
+    }).join('');
+    gPills.querySelectorAll('button[data-gs-cat]').forEach(b => {
+      b.addEventListener('click', () => {
+        gActiveCat = b.getAttribute('data-gs-cat') || 'all';
+        renderGlobalCatPills();
+        runGlobalSearch();
+      });
+    });
+  }
+
+  function runGlobalSearch() {
+    if (!gInput) return;
+    const qVal = (gInput.value || '').trim().toLowerCase();
+    if (qVal.length < 2) {
+      if (gStats) gStats.textContent = 'कम से कम 2 अक्षर लिखें — सभी कैटेगरी के प्रश्न, उत्तर और हल एक साथ दिखेंगे।';
+      if (gRes) gRes.innerHTML = '';
+      return;
+    }
+    const catNameMap = {};
+    if (typeof window.rpGetAllCategoriesOrdered === 'function') {
+      window.rpGetAllCategoriesOrdered().forEach(c => { catNameMap[c.id] = `${c.icon || '📁'} ${c.name}`; });
+    }
+    const hits = [];
+    const seen = new Set();
+    const MAX_HITS = 60;
+
+    if (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) {
+      for (const t of TESTS_DATA) {
+        if (!t || t._isDynamicMini) continue;
+        if (gActiveCat !== 'all' && t.category !== gActiveCat) continue;
+        const qsList = t.questions || [];
+        for (let qi = 0; qi < qsList.length; qi++) {
+          const qq = qsList[qi];
+          if (!qq) continue;
+          const plainQ = String(qq.q || '').replace(/<[^>]+>/g, ' ');
+          const plainOpts = Array.isArray(qq.o) ? qq.o.map(o => String(o || '').replace(/<[^>]+>/g, ' ')).join(' ') : '';
+          const plainS = String(qq.s || '').replace(/<[^>]+>/g, ' ');
+          const hay = `${plainQ} ${plainOpts} ${plainS} ${qq.m || ''} ${qq.chapter || ''} ${t.titleHi || ''}`.toLowerCase();
+          if (!hay.includes(qVal)) continue;
+          const nk = normText(qq.q);
+          if (seen.has(nk)) continue;
+          seen.add(nk);
+          hits.push({
+            qq,
+            cat: t.category,
+            catLabel: catNameMap[t.category] || t.category || '',
+            title: t.titleHi,
+            testId: t.id,
+            qIdx: qi,
+            plainQ: plainQ.replace(/\s+/g, ' ').trim()
+          });
+          if (hits.length >= MAX_HITS) break;
+        }
+        if (hits.length >= MAX_HITS) break;
+      }
+    }
+
+    if (hits.length < MAX_HITS && (gActiveCat === 'all' || gActiveCat === 'ntpc') && Array.isArray(window.NTPC_SHIFTS_DATA)) {
+      const letters = ['A', 'B', 'C', 'D'];
+      for (const sh of window.NTPC_SHIFTS_DATA) {
+        if (!sh || !Array.isArray(sh.questions)) continue;
+        for (let qi = 0; qi < sh.questions.length; qi++) {
+          const rq = sh.questions[qi];
+          if (!rq) continue;
+          const optsArr = [rq.opts?.A || '', rq.opts?.B || '', rq.opts?.C || '', rq.opts?.D || ''];
+          const plainQ = String(rq.q || '').replace(/<[^>]+>/g, ' ');
+          const plainOpts = optsArr.map(o => String(o).replace(/<[^>]+>/g, ' ')).join(' ');
+          const plainS = String(rq.exp || '').replace(/<[^>]+>/g, ' ');
+          const hay = `${plainQ} ${plainOpts} ${plainS} ${rq.subject || ''} ${sh.date || ''}`.toLowerCase();
+          if (!hay.includes(qVal)) continue;
+          const nk = normText(rq.q);
+          if (seen.has(nk)) continue;
+          seen.add(nk);
+          const qqWrap = {
+            q: rq.q || '',
+            o: optsArr,
+            a: Math.max(0, letters.indexOf(rq.ans)),
+            s: rq.exp || '',
+            m: `NTPC ${sh.date || ''} • ${rq.subject || ''}`,
+            _ntpcShiftId: sh.shift_id,
+            _ntpcQno: rq.qno
+          };
+          hits.push({
+            qq: qqWrap,
+            cat: 'ntpc',
+            catLabel: catNameMap.ntpc || '🚆 NTPC PYQ',
+            title: `NTPC Shift-${sh.shift_id} (${sh.date || ''})`,
+            testId: 'ntpc-q::' + sh.shift_id,
+            qIdx: qi,
+            plainQ: plainQ.replace(/\s+/g, ' ').trim()
+          });
+          if (hits.length >= MAX_HITS) break;
+        }
+        if (hits.length >= MAX_HITS) break;
+      }
+    }
+
+    if (gStats) gStats.textContent = hits.length ? `${hits.length}${hits.length >= MAX_HITS ? '+' : ''} प्रश्न मिले (प्रश्न, उत्तर व हल सहित)` : 'कोई प्रश्न नहीं मिला।';
+    const letters = ['A', 'B', 'C', 'D'];
+    if (gRes) {
+      gRes.innerHTML = hits.map((h, i) => {
+        const qq = h.qq;
+        const ansText = (Array.isArray(qq.o) && qq.o[qq.a] != null) ? `${letters[qq.a] || '✓'}) ${qq.o[qq.a]}` : '';
+        return `
+          <div class="rounded-xl border border-slate-200 bg-white p-3 space-y-2 shadow-xs">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <div class="flex flex-wrap items-center gap-1">
+                ${h.catLabel ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">${escG(h.catLabel)}</span>` : ''}
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">${escG(qq.m || h.title || h.cat)}</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-gs-report="${i}" class="text-[10px] font-bold px-2 py-0.5 rounded-full border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer">🚩 रिपोर्ट</button>
+                <span class="text-[10px] font-bold text-slate-400">#${i + 1}</span>
+              </div>
+            </div>
+            <div class="text-xs sm:text-sm font-semibold text-slate-900 leading-snug">${qq.q}</div>
+            ${ansText ? `<div class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1">✓ सही उत्तर: ${ansText}</div>` : ''}
+            ${qq.s ? `<div class="text-[11px] sm:text-xs text-slate-700 bg-slate-50 rounded-lg p-2 border border-slate-100 leading-relaxed">${qq.s}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+      gRes.querySelectorAll('button[data-gs-report]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-gs-report'));
+          const h = hits[idx];
+          if (!h || typeof window.rpOpenReportQuestionModal !== 'function') return;
+          window.rpOpenReportQuestionModal({
+            testId: h.testId || '',
+            qIdx: typeof h.qIdx === 'number' ? h.qIdx : -1,
+            ntpcShiftId: (h.qq && h.qq._ntpcShiftId) || null,
+            ntpcQno: (h.qq && h.qq._ntpcQno) || null,
+            meta: `${h.title || h.cat || 'खोज'} • प्रश्न ${(h.qIdx || 0) + 1}`,
+            qSnippet: (h.plainQ || '').slice(0, 120)
+          });
+        });
+      });
+    }
+  }
+
+  window.rpOpenGlobalSearch = function(prefillQuery) {
     if (!gModal) return;
+    renderGlobalCatPills();
+    if (gInput && typeof prefillQuery === 'string' && prefillQuery.trim()) {
+      gInput.value = prefillQuery.trim();
+      runGlobalSearch();
+    } else if (gInput && gInput.value.trim().length >= 2) {
+      runGlobalSearch();
+    }
     gModal.classList.remove('hidden');
     setTimeout(() => gInput && gInput.focus(), 50);
+  };
+
+  document.getElementById('openGlobalSearchBtn')?.addEventListener('click', () => {
+    const homeSearchEl = document.getElementById('searchInput');
+    const prefill = (homeSearchEl && homeSearchEl.value) ? homeSearchEl.value.trim() : '';
+    window.rpOpenGlobalSearch(prefill);
   });
   document.getElementById('closeGlobalSearchBtn')?.addEventListener('click', () => gModal && gModal.classList.add('hidden'));
   gModal?.addEventListener('click', (e) => { if (e.target === gModal) gModal.classList.add('hidden'); });
@@ -17655,72 +17860,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
   let _gTimer = null;
   gInput?.addEventListener('input', () => {
     clearTimeout(_gTimer);
-    _gTimer = setTimeout(() => {
-      const qVal = (gInput.value || '').trim().toLowerCase();
-      if (qVal.length < 2) {
-        if (gStats) gStats.textContent = 'कम से कम 2 अक्षर लिखें — सभी कैटेगरी से प्रश्न, उत्तर और व्याख्या दिखेंगी।';
-        if (gRes) gRes.innerHTML = '';
-        return;
-      }
-      const hits = [];
-      const seen = new Set();
-      if (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) {
-        for (const t of TESTS_DATA) {
-          if (!t || t._isDynamicMini) continue;
-          const qsList = t.questions || [];
-          for (let qi = 0; qi < qsList.length; qi++) {
-            const qq = qsList[qi];
-            const plainQ = String(qq.q || '').replace(/<[^>]+>/g, ' ');
-            const plainS = String(qq.s || '').replace(/<[^>]+>/g, ' ');
-            const hay = `${plainQ} ${plainS} ${qq.m || ''} ${qq.chapter || ''}`.toLowerCase();
-            if (!hay.includes(qVal)) continue;
-            const nk = normText(qq.q);
-            if (seen.has(nk)) continue;
-            seen.add(nk);
-            hits.push({ qq, cat: t.category, title: t.titleHi, testId: t.id, qIdx: qi, plainQ: plainQ.replace(/\s+/g, ' ').trim() });
-            if (hits.length >= 40) break;
-          }
-          if (hits.length >= 40) break;
-        }
-      }
-      if (gStats) gStats.textContent = hits.length ? `${hits.length}${hits.length >= 40 ? '+' : ''} प्रश्न मिले` : 'कोई प्रश्न नहीं मिला।';
-      const letters = ['A', 'B', 'C', 'D'];
-      if (gRes) {
-        gRes.innerHTML = hits.map((h, i) => {
-          const qq = h.qq;
-          const ansText = (Array.isArray(qq.o) && qq.o[qq.a] != null) ? `${letters[qq.a] || '✓'}) ${qq.o[qq.a]}` : '';
-          return `
-            <div class="rounded-xl border border-slate-200 bg-white p-3 space-y-2 shadow-xs">
-              <div class="flex flex-wrap items-center justify-between gap-1.5">
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">${escG(qq.m || h.title || h.cat)}</span>
-                <div class="flex items-center gap-1.5">
-                  <button type="button" data-gs-report="${i}" class="text-[10px] font-bold px-2 py-0.5 rounded-full border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer">🚩 रिपोर्ट</button>
-                  <span class="text-[10px] font-bold text-slate-400">#${i + 1}</span>
-                </div>
-              </div>
-              <div class="text-xs sm:text-sm font-semibold text-slate-900 leading-snug">${qq.q}</div>
-              ${ansText ? `<div class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1">✓ सही उत्तर: ${ansText}</div>` : ''}
-              ${qq.s ? `<div class="text-[11px] sm:text-xs text-slate-700 bg-slate-50 rounded-lg p-2 border border-slate-100 leading-relaxed">${qq.s}</div>` : ''}
-            </div>
-          `;
-        }).join('');
-        gRes.querySelectorAll('button[data-gs-report]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const idx = Number(btn.getAttribute('data-gs-report'));
-            const h = hits[idx];
-            if (!h || typeof window.rpOpenReportQuestionModal !== 'function') return;
-            window.rpOpenReportQuestionModal({
-              testId: h.testId || '',
-              qIdx: typeof h.qIdx === 'number' ? h.qIdx : -1,
-              ntpcShiftId: (h.qq && h.qq._ntpcShiftId) || null,
-              ntpcQno: (h.qq && h.qq._ntpcQno) || null,
-              meta: `${h.title || h.cat || 'खोज'} • प्रश्न ${(h.qIdx || 0) + 1}`,
-              qSnippet: (h.plainQ || '').slice(0, 120)
-            });
-          });
-        });
-      }
-    }, 180);
+    _gTimer = setTimeout(runGlobalSearch, 180);
   });
 })();
 </script>
