@@ -1,8 +1,12 @@
-const CACHE_NAME = 'railpath-cache-2026-12-12-v1';
+const CACHE_NAME = 'railpath-cache-2026-12-13-v1';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './railpath_all_tests.json'
+  './manifest.json',
+  './railpath_all_tests.json',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -26,8 +30,8 @@ self.addEventListener('message', (event) => {
   }
 });
 
-// Network-first with no-store on HTML navigation so GitHub Pages updates load immediately,
-// plus offline fallback for index.html and railpath_all_tests.json.
+// Network-first with no-store on HTML navigation so updates load immediately,
+// plus full offline fallback for index.html, manifest, icons, and railpath_all_tests.json.
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
