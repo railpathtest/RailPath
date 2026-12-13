@@ -2862,7 +2862,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <section class="flex-1 w-full min-w-0 h-full bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-5 flex flex-col justify-between overflow-hidden" id="questionPanel">
 <div class="flex-1 min-h-0 overflow-y-auto pr-1">
 <div class="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-slate-100">
-<div class="flex items-center gap-2 flex-wrap"><span class="text-sm font-bold text-indigo-700" id="qCounter">प्रश्न 1 / 20</span><span class="hidden text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 items-center gap-1" id="qLiveTimerBadge" title="इस प्रश्न में लगा समय">⏱️ 00:00</span><span class="hidden text-xs font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800" id="qExamTag"></span><span class="hidden text-[11px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-200" id="qRepeatTag"></span></div>
+<div class="flex items-center gap-2 flex-wrap"><span class="text-sm font-bold text-indigo-700" id="qCounter">प्रश्न 1 / 20</span><span class="hidden text-xs font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800" id="qExamTag"></span><span class="hidden text-[11px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-200" id="qRepeatTag"></span></div>
 <div class="flex items-center gap-1.5 shrink-0">
 <button class="text-[11px] font-bold px-2.5 py-1 rounded-full border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer" id="reportQuestionBtn" title="इस प्रश्न में त्रुटि रिपोर्ट करें" type="button">🚩 रिपोर्ट</button>
 </div>
@@ -5159,26 +5159,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     function updateTimerUI() {
       const box = document.getElementById('timerBox');
       const txt = document.getElementById('timerText');
-      const qBadge = document.getElementById('qLiveTimerBadge');
       const curIdx = (typeof state.currentIdx === 'number') ? state.currentIdx : 0;
       const curQSec = (Array.isArray(state.qTimes) && state.qTimes[curIdx] !== undefined) ? Math.max(0, Number(state.qTimes[curIdx] || 0)) : 0;
       const isSolvedInPractice = Boolean(state.practiceMode && state.activeTest && ((state.answers[curIdx] !== null) || (state.revealed && state.revealed[curIdx])));
 
-      if (qBadge) {
-        if (state.activeTest) {
-          qBadge.classList.remove('hidden');
-          qBadge.classList.add('inline-flex');
-          qBadge.textContent = isSolvedInPractice ? `✓ ${formatTime(curQSec)}` : `⏱️ ${formatTime(curQSec)}`;
-          qBadge.className = isSolvedInPractice
-            ? 'inline-flex text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-300 items-center gap-1'
-            : (curQSec >= 60
-              ? 'inline-flex text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-300 items-center gap-1'
-              : 'inline-flex text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 items-center gap-1');
-        } else {
-          qBadge.classList.add('hidden');
-          qBadge.classList.remove('inline-flex');
-        }
-      }
 
       if (!box || !txt) return;
       if (state.practiceMode) {
@@ -5214,11 +5198,17 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       const isEn = state.testLang === 'en';
       document.getElementById('qCounter').textContent = isEn ? `Question ${idx + 1} / ${t.questions.length}` : `प्रश्न ${idx + 1} / ${t.questions.length}`;
       const examTag = document.getElementById('qExamTag');
-      if (q.m) {
-        examTag.textContent = q.m;
-        examTag.classList.remove('hidden');
-      } else {
-        examTag.classList.add('hidden');
+      if (examTag) {
+        if (q.m) {
+          examTag.textContent = String(q.m)
+            .replace(/\bRRB\s+/gi, '')
+            .replace(/\b(NTPC|ALP|JE|Group\s*D|RPF)\s+20\d{2}\b/gi, '$1')
+            .replace(/\s{2,}/g, ' ')
+            .trim();
+          examTag.classList.remove('hidden');
+        } else {
+          examTag.classList.add('hidden');
+        }
       }
       const repeatTag = document.getElementById('qRepeatTag');
       if (repeatTag) {
