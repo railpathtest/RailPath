@@ -10319,6 +10319,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="stats" type="button">📊 एनालिटिक्स</button>
 <button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="settings" type="button">⚙️ ऐप व सुरक्षा</button>
 <button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="users" type="button">👥 लॉग-इन यूज़र्स (<span id="admUsersCountBadge">2</span>)</button>
+<button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="history" type="button">📜 अपडेट हिस्ट्री (<span id="admHistoryCountBadge">0</span>)</button>
 <button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="backup" type="button">💾 बैकअप / रीस्टोर</button>
 </div>
 <!-- Tab 1: Upload HTML Section / Native HTML Test -->
@@ -10934,6 +10935,35 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 </label>
 </div>
 <p class="text-xs font-semibold" id="admBackupStatus">HTML बैकअप तैयार हो रहा है...</p>
+</section>
+<!-- Tab: Update History -->
+<section class="space-y-3 hidden" id="adminTabHistory">
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+<div class="flex items-center justify-between gap-2 flex-wrap">
+<div>
+<h3 class="font-bold text-slate-900 text-sm">📜 एडमिन अपडेट हिस्ट्री (समय के साथ)</h3>
+<p class="text-[11px] text-slate-500">Admin लॉगिन, टेस्ट/प्रश्न अपडेट, कैटेगरी/फ़ोल्डर बदलाव, नोटिस, बैकअप व क्लाउड सिंक का पूरा रिकॉर्ड तारीख और समय के साथ।</p>
+</div>
+<div class="flex items-center gap-2 flex-wrap">
+<button class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold cursor-pointer" id="admHistoryDownloadBtn" type="button">📥 डाउनलोड (JSON)</button>
+<button class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer" id="admHistoryClearBtn" type="button">🗑️ साफ़ करें</button>
+</div>
+</div>
+<div class="flex flex-wrap gap-2">
+<select class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-semibold text-slate-700" id="admHistoryFilter">
+<option value="all">सभी अपडेट्स</option>
+<option value="login">🔐 लॉगिन / सुरक्षा</option>
+<option value="test">📚 टेस्ट / प्रश्न</option>
+<option value="category">🗂️ कैटेगरी / फ़ोल्डर</option>
+<option value="content">📢 नोटिस / PDF / HTML / लिंक्स</option>
+<option value="backup">💾 बैकअप / रीस्टोर / सिंक</option>
+</select>
+<input class="flex-1 min-w-[180px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admHistorySearch" placeholder="अपडेट खोजें..." type="search"/>
+</div>
+<div class="divide-y divide-slate-100 max-h-[60vh] overflow-y-auto text-xs sm:text-sm" id="admHistoryList">
+<div class="py-6 text-center text-slate-400">अभी कोई अपडेट हिस्ट्री नहीं है।</div>
+</div>
+</div>
 </section>
 </main>
 </div>
@@ -13592,6 +13622,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             [PIN_KEY]: localStorage.getItem(PIN_KEY),
             railpath_custom_syllabus_map_v1: localStorage.getItem('railpath_custom_syllabus_map_v1'),
             rrb_ntpc_2026_prog_v1: localStorage.getItem('rrb_ntpc_2026_prog_v1'),
+            rp_admin_update_history_v1: localStorage.getItem('rp_admin_update_history_v1'),
             rp_question_edits_v1: localStorage.getItem('rp_question_edits_v1'),
             rp_custom_tests_v1: localStorage.getItem('rp_custom_tests_v1'),
             rp_custom_categories_v1: localStorage.getItem('rp_custom_categories_v1'),
@@ -13822,7 +13853,9 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           document.getElementById('adminTabSettings')?.classList.toggle('hidden', tab !== 'settings');
           document.getElementById('adminTabPrint').classList.toggle('hidden', tab !== 'print');
           document.getElementById('adminTabUsers')?.classList.toggle('hidden', tab !== 'users');
+          document.getElementById('adminTabHistory')?.classList.toggle('hidden', tab !== 'history');
           document.getElementById('adminTabBackup').classList.toggle('hidden', tab !== 'backup');
+          if (tab === 'history' && typeof window.rpRenderAdminHistory === 'function') window.rpRenderAdminHistory();
           if (tab === 'pdf') {
             loadAndRenderPdfs();
             if (window.syncAllMediaWithCloud) window.syncAllMediaWithCloud();
@@ -17333,20 +17366,37 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       'Indian Literature': '📚 पुस्तकें एवं लेखक (Books & Authors)',
       'Transport Systems in India': '🎯 विविध स्टैटिक GK (Miscellaneous)',
       'Important Govt & PSU Organisations': '🎯 विविध स्टैटिक GK (Miscellaneous)',
-      'Basics of Computers & Applications': '🎯 विविध स्टैटिक GK (Miscellaneous)'
+      'Basics of Computers & Applications': '🎯 विविध स्टैटिक GK (Miscellaneous)',
+      'विविध स्टैटिक GK (Miscellaneous)': '🎯 विविध स्टैटिक GK (Miscellaneous)',
+      'Miscellaneous': '🎯 विविध स्टैटिक GK (Miscellaneous)',
+      'Static GK (Miscellaneous)': '🎯 विविध स्टैटिक GK (Miscellaneous)',
+      'इतिहास (History)': 'इतिहास (History)',
+      'भूगोल (Geography)': 'भूगोल (Geography)',
+      'भारतीय राजव्यवस्था (Polity)': 'भारतीय राजव्यवस्था (Polity)',
+      'अर्थव्यवस्था (Economy)': 'अर्थव्यवस्था (Economy)',
+      '🌐 अंतरराष्ट्रीय संगठन व सम्मेलन (Orgs & Summits)': '🌐 अंतरराष्ट्रीय संगठन व सम्मेलन (Orgs & Summits)',
+      '🎭 कला, नृत्य, संगीत व त्योहार (Art & Culture)': '🎭 कला, नृत्य, संगीत व त्योहार (Art & Culture)',
+      '🏅 खेलकूद (Sports & Games)': '🏅 खेलकूद (Sports & Games)',
+      '🏆 पुरस्कार एवं सम्मान (Awards & Honours)': '🏆 पुरस्कार एवं सम्मान (Awards & Honours)',
+      '📅 महत्वपूर्ण दिवस व थीम (Important Days)': '📅 महत्वपूर्ण दिवस व थीम (Important Days)',
+      '📚 पुस्तकें एवं लेखक (Books & Authors)': '📚 पुस्तकें एवं लेखक (Books & Authors)',
+      '📰 योजनाएँ, नियुक्तियाँ व करेंट अफेयर्स': '📰 योजनाएँ, नियुक्तियाँ व करेंट अफेयर्स',
+      '🚀 विज्ञान, अंतरिक्ष व रक्षा (Space & Defence)': '🚀 विज्ञान, अंतरिक्ष व रक्षा (Space & Defence)',
+      '🎯 विविध स्टैटिक GK (Miscellaneous)': '🎯 विविध स्टैटिक GK (Miscellaneous)'
     };
 
     const classifyStaticGk = (qObj) => {
       const ql = String(qObj.q || '').replace(/<[^>]+>/g, ' ').toLowerCase();
+      if (/2011.*जनगणना|जनगणना.*2011|census\s*2011|2011\s*census/i.test(ql)) return '🎯 विविध स्टैटिक GK (Miscellaneous)';
       if (/ओलंपिक|olympic|विश्व कप|world cup|क्रिकेट|cricket|फुटबॉल|हॉकी|बैडमिंटन|टेनिस|शतरंज|स्क्वैश|निशानेबाजी|पदक|medal|फीफा|आईपीएल|ग्रैंड स्लैम|पैरालंपिक|एशियाई खेल|राष्ट्रमंडल खेल|रणजी|विंबलडन|u-20|कबड्डी|मुक्केबाजी|कुश्ती|तीरंदाजी|खेलो इंडिया/.test(ql)) return '🏅 खेलकूद (Sports & Games)';
       if (/पुरस्कार|award|सम्मान|पद्म|भारत रत्न|नोबेल|बुकर|ऑस्कर|फिल्मफेयर|दादासाहब|ज्ञानपीठ|साहित्य अकादमी|खेल रत्न|रेमन मैगसेसे|पुलित्जर|ग्रैमी/.test(ql)) return '🏆 पुरस्कार एवं सम्मान (Awards & Honours)';
       if (/पुस्तक|book|लेखक|author|संस्मरण|उपन्यास|आत्मकथा|जीवनी|रचनाकार|महाकाव्य|संगम ग्रंथ/.test(ql) && !/अधिनियम|संविधान|विधेयक/.test(ql)) return '📚 पुस्तकें एवं लेखक (Books & Authors)';
       if (/दिवस|थीम|theme/.test(ql) && /मनाया|तिथि|कब|केंद्रित|दिवस 20/.test(ql) && !/ऑपरेशन|मिशन/.test(ql)) return '📅 महत्वपूर्ण दिवस व थीम (Important Days)';
       if (/इसरो|isro|नासा|nasa|डीआरडीओ|drdo|मिसाइल|प्रक्षेपण यान|उपग्रह|अंतरिक्ष|नौसेना|वायुसेना|सैन्य अभ्यास|अर्धसैनिक|ऑपरेशन अलर्ट|चंद्रयान|गगनयान|आदित्य-l1|पनडुब्बी|युद्धपोत|तेजस|राफेल/.test(ql)) return '🚀 विज्ञान, अंतरिक्ष व रक्षा (Space & Defence)';
       if (/नृत्य|कथक|भरतनाट्यम|कुचिपुड़ी|ओडिसी|मणिपुरी|कथकली|मोहिनीअट्टम|सत्त्रिया|संगीत|वाद्य|तबला|सितार|बांसुरी|शहनाई|त्योहार|उत्सव|पेंटिंग|चित्रकला|मंदिर|स्थापत्य|वास्तुकला|यूनेस्को|लोक कला|मेला|बिहू|पोंगल|ओणम|हॉर्नबिल|शास्त्रीय भाषा|भाषा परिवार|अभंग/.test(ql)) return '🎭 कला, नृत्य, संगीत व त्योहार (Art & Culture)';
-      if (/कोशिका|डीएनए|dna|आरएनए|जीन|क्रिसपर|विटामिन|रोग|जीवाणु|विषाणु|कवक|हृदय|रक्त|मस्तिष्क|ब्रेन|यकृत|वृक्क|फेफड़े|हार्मोन|एंजाइम|प्रकाश संश्लेषण|पादप|पौधे|स्तनधारी|प्रोटीन|पाचन|श्वसन|तंत्रिका|कंकाल|मांसपेशी|टीका|माइटोकॉन्ड्रिया|क्लोरोफिल|जाइलम|फ्लोएम|मलेरिया|मधुमेह|aiims|मानव शरीर|ऊतक|परागण|सूत्रीविभाजन|ब्रायोफाइट्स|शैवाल/.test(ql)) return 'जीव विज्ञान (Biology)';
-      if (/रासायनिक|अभिक्रिया|परमाणु|अणु|आवर्त सारणी|अधातु|उत्प्रेरक|अम्ल|क्षार|लवण|पीएच|ऑक्सीजन|हाइड्रोजन|नाइट्रोजन|कार्बन|सोडियम|पोटेशियम|कैल्शियम|क्लोरीन|सल्फर|ओजोन|जंग|मिश्र धातु|बहुलक|सहसंयोजक|आयनिक|ऑक्सीकरण|अपचयन|समस्थानिक|संयोजकता|परमाणुकता|इथेनॉल|मीथेन|क्वथनांक|गलनांक|उर्ध्वपातन|रसायन/.test(ql)) return 'रसायन विज्ञान (Chemistry)';
-      if (/भौतिक|त्वरण|संवेग|गति के नियम|न्यूटन|गुरुत्वाकर्षण|पास्कल|आर्किमिडीज|उत्प्लावन|घनत्व|पृष्ठ तनाव|श्यानता|थर्मामीटर|ध्वनि|आवृत्ति|हर्ट्ज़|अपवर्तन|परावर्तन|लेंस|दर्पण|प्रकीर्णन|विद्युत धारा|प्रतिरोध|ओम का नियम|चुंबक|चुंबकीय|ट्रांसफॉर्मर|सिस्मोग्राफ|बैरोमीटर|अमीटर|वोल्टमीटर|si मात्रक|रेडियोधर्मिता|जड़त्व|तरंगदैर्ध्य|फोकस दूरी/.test(ql)) return 'भौतिक विज्ञान (Physics)';
+      if (/cell\b|echinoderm|vascular|logistic growth|carrying capacity|mitochondria|chlorophyll|photosynthesis|heredity|mendel|punnett|monohybrid|कोशिका|डीएनए|dna|आरएनए|जीन|क्रिसपर|विटामिन|रोग|जीवाणु|विषाणु|कवक|हृदय|रक्त|मस्तिष्क|ब्रेन|यकृत|वृक्क|फेफड़े|हार्मोन|एंजाइम|प्रकाश संश्लेषण|पादप|पौधे|स्तनधारी|प्रोटीन|पाचन|श्वसन|तंत्रिका|कंकाल|मांसपेशी|टीका|माइटोकॉन्ड्रिया|क्लोरोफिल|जाइलम|फ्लोएम|मलेरिया|मधुमेह|aiims|मानव शरीर|ऊतक|परागण|सूत्रीविभाजन|ब्रायोफाइट्स|शैवाल/.test(ql)) return 'जीव विज्ञान (Biology)';
+      if (/dalton|subatomic|boyle|chemical|atom|molecule|acid|base|alkali|रासायनिक|अभिक्रिया|परमाणु|अणु|आवर्त सारणी|अधातु|उत्प्रेरक|अम्ल|क्षार|लवण|पीएच|ऑक्सीजन|हाइड्रोजन|नाइट्रोजन|कार्बन|सोडियम|पोटेशियम|कैल्शियम|क्लोरीन|सल्फर|ओजोन|जंग|मिश्र धातु|बहुलक|सहसंयोजक|आयनिक|ऑक्सीकरण|अपचयन|समस्थानिक|संयोजकता|परमाणुकता|इथेनॉल|मीथेन|क्वथनांक|गलनांक|उर्ध्वपातन|रसायन/.test(ql)) return 'रसायन विज्ञान (Chemistry)';
+      if (/hydraulic|pascal|free fall|potential energy|kinetic energy|concave|convex|prism|spectrum|भौतिक|त्वरण|संवेग|गति के नियम|न्यूटन|गुरुत्वाकर्षण|पास्कल|आर्किमिडीज|उत्प्लावन|घनत्व|पृष्ठ तनाव|श्यानता|थर्मामीटर|ध्वनि|आवृत्ति|हर्ट्ज़|अपवर्तन|परावर्तन|लेंस|दर्पण|प्रकीर्णन|विद्युत धारा|प्रतिरोध|ओम का नियम|चुंबक|चुंबकीय|ट्रांसफॉर्मर|सिस्मोग्राफ|बैरोमीटर|अमीटर|वोल्टमीटर|si मात्रक|रेडियोधर्मिता|जड़त्व|तरंगदैर्ध्य|फोकस दूरी/.test(ql)) return 'भौतिक विज्ञान (Physics)';
       if (/हड़प्पा|सिंधु घाटी|वैदिक|ऋग्वेद|बौद्ध|जैन|मौर्य|अशोक|चंदगुप्त|समुद्रगुप्त|गुप्त|सामंत|हर्षवर्धन|चोल|पल्लव|चालुक्य|राष्ट्रकूट|सल्तनत|खिलजी|तुगलक|लोदी|मुगल|बाबर|अकबर|जहांगीर|शाहजहाँ|औरंगजेब|मराठा|शिवाजी|विजयनगर|बहमनी|भक्ति आंदोलन|सूफी|ईस्ट इंडिया|1857|मंगल पांडे|कांग्रेस|गांधी|नेहरू|तिलक|लाला लाजपत|भगत सिंह|काकोरी|असहयोग|सविनय अवज्ञा|भारत छोड़ो|स्वदेशी|बंगाल विभाजन|लखनऊ समझौते|बारदोली|गवर्नर जनरल|वायसराय|प्लासी|बक्सर|पानीपत|हल्दीघाटी|वांडीवाश|शिलालेख|आर्य समाज|ब्रह्म समाज|प्रार्थना समाज|बहिष्कृत हितकारिणी|महार आंदोलन|फ़राज़ी|अल-बरूनी|अमीर खुसरो|विक्रमशिला|नालंदा|ब्लू वाटर|खारवेल|द्वैध शासन/.test(ql)) return 'इतिहास (History)';
       if (/संविधान|अनुच्छेद|संशोधन|अनुसूची|मौलिक अधिकार|नीति निर्देशक|मौलिक कर्तव्य|संसद|लोकसभा|राज्यसभा|उपराष्ट्रपति|प्रधानमंत्री|राज्यपाल|मुख्यमंत्री|उच्चतम न्यायालय|उच्च न्यायालय|न्यायाधीश|निर्वाचन आयोग|वित्त आयोग|यूपीएससी|नियंत्रक एवं महालेखा|महान्यायवादी|पंचायती राज|नगरपालिका|अधिनियम|विधेयक|अध्यादेश|नागरिकता|nalsa|विधिक सेवा|लोकपाल|प्रस्तावना|कैबिनेट मंत्री|समवर्ती सूची|संघ सूची|राज्य सूची|आपातकाल|महाभियोग/.test(ql) && !/2025|2026|नामीबिया|डोनाल्ड ट्रम्प/.test(ql)) return 'भारतीय राजव्यवस्था (Polity)';
       if (/आसियान|asean|ब्रिक्स|brics|जी-20|g20|संयुक्त राष्ट्र|unfccc|डब्ल्यूएचओ|डब्ल्यूटीओ|आईएमएफ|विश्व बैंक|सार्क|बिम्सटेक|एससीओ|क्वाड|नाटो|शिखर सम्मेलन|कॉप|अंतरराष्ट्रीय संगठन/.test(ql)) return '🌐 अंतरराष्ट्रीय संगठन व सम्मेलन (Orgs & Summits)';
@@ -17392,8 +17442,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           const mRaw = String(q.m || '');
           const cleanM = mRaw.replace(/^.*?•\s*/, '');
           const parts = cleanM.split('|').map(x => x.trim());
-          const rawSub = parts[0] || String(q._sub || q.sub || '');
-          const rawTop = parts[1] || String(q.topic || '');
+          const rawSub = parts[0] || String(q._sub || q.sub || q.subject || '');
+          const rawTop = parts[1] || String(q.topic || q.chapter || '');
 
           if (/^Math/i.test(rawSub)) {
             addQ('Maths', MATH_MAP[rawTop] || rawTop || 'संख्या पद्धति (Number System)', q);
@@ -18313,6 +18363,210 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
   window.addEventListener('appinstalled', () => {
     if (installBtn) installBtn.classList.add('hidden');
     deferredPrompt = null;
+  });
+})();
+</script>
+
+<script>
+(function() {
+  const HIST_KEY = 'rp_admin_update_history_v1';
+  const MAX_HIST = 500;
+  let lastLogSig = '';
+  let lastLogTs = 0;
+
+  function getActorName() {
+    try {
+      const u = (window.rpGetCurrentGoogleUser && window.rpGetCurrentGoogleUser()) || JSON.parse(localStorage.getItem('rp_google_user_v1') || 'null');
+      if (u && (u.name || u.email)) return u.name ? (u.email ? `${u.name} (${u.email})` : u.name) : u.email;
+    } catch (e) {}
+    return 'Admin';
+  }
+
+  function loadHistory() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+
+  function saveHistory(arr) {
+    try {
+      localStorage.setItem(HIST_KEY, JSON.stringify(arr.slice(0, MAX_HIST)));
+    } catch (e) {}
+  }
+
+  function formatRelTime(ts) {
+    const diff = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    if (diff < 60) return 'अभी';
+    if (diff < 3600) return `${Math.floor(diff / 60)} मिनट पहले`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)} घंटे पहले`;
+    return `${Math.floor(diff / 86400)} दिन पहले`;
+  }
+
+  function formatFullTime(ts) {
+    try {
+      return new Date(ts).toLocaleString('en-IN', {
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+      });
+    } catch (e) {
+      return new Date(ts).toISOString();
+    }
+  }
+
+  function updateBadge(arr) {
+    const b = document.getElementById('admHistoryCountBadge');
+    if (b) b.textContent = String((arr || loadHistory()).length);
+  }
+
+  window.rpLogAdminUpdate = function(category, title, details) {
+    const sig = `${category}::${title}::${details || ''}`;
+    const now = Date.now();
+    if (sig === lastLogSig && (now - lastLogTs) < 1500) return;
+    lastLogSig = sig;
+    lastLogTs = now;
+
+    const arr = loadHistory();
+    arr.unshift({
+      id: `hist_${now}_${Math.random().toString(36).slice(2, 6)}`,
+      ts: now,
+      category: category || 'content',
+      title: String(title || 'अपडेट'),
+      details: String(details || ''),
+      actor: getActorName()
+    });
+    saveHistory(arr);
+    updateBadge(arr);
+    const sec = document.getElementById('adminTabHistory');
+    if (sec && !sec.classList.contains('hidden')) {
+      window.rpRenderAdminHistory();
+    }
+  };
+
+  window.rpRenderAdminHistory = function() {
+    const listEl = document.getElementById('admHistoryList');
+    const arr = loadHistory();
+    updateBadge(arr);
+    if (!listEl) return;
+
+    const filterVal = (document.getElementById('admHistoryFilter')?.value || 'all');
+    const q = (document.getElementById('admHistorySearch')?.value || '').trim().toLowerCase();
+
+    const filtered = arr.filter(item => {
+      if (filterVal !== 'all' && item.category !== filterVal) return false;
+      if (q) {
+        const hay = `${item.title} ${item.details} ${item.actor} ${formatFullTime(item.ts)}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = '<div class="py-6 text-center text-slate-400">कोई अपडेट हिस्ट्री नहीं मिली।</div>';
+      return;
+    }
+
+    const badges = {
+      login: { icon: '🔐', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200', label: 'लॉगिन/सुरक्षा' },
+      test: { icon: '📚', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', label: 'टेस्ट/प्रश्न' },
+      category: { icon: '🗂️', cls: 'bg-amber-50 text-amber-700 border-amber-200', label: 'कैटेगरी/फ़ोल्डर' },
+      content: { icon: '📢', cls: 'bg-sky-50 text-sky-700 border-sky-200', label: 'कंटेंट/नोटिस' },
+      backup: { icon: '💾', cls: 'bg-purple-50 text-purple-700 border-purple-200', label: 'बैकअप/सिंक' }
+    };
+
+    const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+    listEl.innerHTML = filtered.map((item, idx) => {
+      const b = badges[item.category] || badges.content;
+      return `
+        <div class="py-3 flex items-start justify-between gap-3">
+          <div class="flex items-start gap-2.5 min-w-0">
+            <span class="text-[11px] font-bold text-slate-400 w-6 shrink-0 pt-0.5">${idx + 1}.</span>
+            <div class="min-w-0 space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold ${b.cls}">${b.icon} ${b.label}</span>
+                <span class="font-bold text-slate-900">${esc(item.title)}</span>
+              </div>
+              ${item.details ? `<p class="text-[11px] text-slate-600 break-words">${esc(item.details)}</p>` : ''}
+              <p class="text-[10px] text-slate-400 font-medium">👤 ${esc(item.actor)}</p>
+            </div>
+          </div>
+          <div class="text-right shrink-0 space-y-0.5">
+            <div class="text-[11px] font-bold text-slate-700 whitespace-nowrap">🕒 ${esc(formatFullTime(item.ts))}</div>
+            <div class="text-[10px] font-semibold text-indigo-600">${esc(formatRelTime(item.ts))}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  };
+
+  // Hook localStorage.setItem to capture all Admin updates automatically
+  const origSetItem = localStorage.setItem.bind(localStorage);
+  localStorage.setItem = function(k, v) {
+    origSetItem(k, v);
+    try {
+      if (k === HIST_KEY) return;
+      if (k === 'rp_admin_unlocked_v1' && v === '1') {
+        window.rpLogAdminUpdate('login', 'Admin पैनल लॉग-इन (अनलॉक)', 'Admin कंट्रोल पैनल खोला गया');
+      } else if (k === 'rp_admin_pin_v1') {
+        window.rpLogAdminUpdate('login', 'Admin PIN अपडेट', 'Admin सुरक्षा PIN बदला/सेव किया गया');
+      } else if (k === 'rp_custom_tests_v1') {
+        let cnt = 0; try { cnt = (JSON.parse(v) || []).length; } catch (e) {}
+        window.rpLogAdminUpdate('test', 'टेस्ट डेटा अपडेट', `कुल कस्टम टेस्ट: ${cnt}`);
+      } else if (k === 'rp_question_edits_v1') {
+        let cnt = 0; try { cnt = Object.keys(JSON.parse(v) || {}).length; } catch (e) {}
+        window.rpLogAdminUpdate('test', 'प्रश्न / व्याख्या अपडेट', `संपादित/अतिरिक्त रिकॉर्ड: ${cnt}`);
+      } else if (k === 'rp_custom_categories_v1' || k === 'rp_category_overrides_v1') {
+        window.rpLogAdminUpdate('category', 'Exam Category अपडेट', 'कैटेगरी सेटिंग्स या क्रम अपडेट किया गया');
+      } else if (k === 'rp_custom_subjects_v1') {
+        window.rpLogAdminUpdate('category', 'विषय / फ़ोल्डर अपडेट', 'विषय फ़ोल्डर सूची अपडेट की गई');
+      } else if (k === 'rp_app_notice_v1') {
+        window.rpLogAdminUpdate('content', 'होम नोटिस अपडेट', 'ऐप का होम स्क्रीन नोटिस बदला गया');
+      } else if (k === 'rp_study_links_v1') {
+        window.rpLogAdminUpdate('content', 'स्टडी लिंक्स अपडेट', 'स्टडी लिंक्स सेक्शन अपडेट किया गया');
+      }
+    } catch (e) {}
+  };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    updateBadge();
+    document.getElementById('admHistoryFilter')?.addEventListener('change', window.rpRenderAdminHistory);
+    document.getElementById('admHistorySearch')?.addEventListener('input', window.rpRenderAdminHistory);
+    document.getElementById('admHistoryClearBtn')?.addEventListener('click', () => {
+      if (!confirm('क्या आप पूरी अपडेट हिस्ट्री साफ़ करना चाहते हैं?')) return;
+      saveHistory([]);
+      updateBadge([]);
+      window.rpRenderAdminHistory();
+    });
+    document.getElementById('admHistoryDownloadBtn')?.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(loadHistory(), null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `railpath_admin_history_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    });
+    document.getElementById('adminLockNowBtn')?.addEventListener('click', () => {
+      window.rpLogAdminUpdate('login', 'Admin पैनल लॉक किया गया', 'Admin सेशन लॉक आउट');
+    });
+    document.getElementById('admExportBackupBtn')?.addEventListener('click', () => {
+      window.rpLogAdminUpdate('backup', 'JSON बैकअप डाउनलोड', 'पूरा बैकअप JSON एक्सपोर्ट किया गया');
+    });
+    document.getElementById('admExportHtmlBtn')?.addEventListener('click', () => {
+      window.rpLogAdminUpdate('backup', 'HTML बैकअप डाउनलोड', 'स्टैंडअलोन HTML बैकअप एक्सपोर्ट किया गया');
+    });
+    document.getElementById('admImportBackupInput')?.addEventListener('change', () => {
+      window.rpLogAdminUpdate('backup', 'बैकअप रीस्टोर किया गया', 'JSON/HTML फ़ाइल से डेटा रीस्टोर किया गया');
+    });
+
+    // Wrap rpSyncCustomTestsToCloud if available
+    if (typeof window.rpSyncCustomTestsToCloud === 'function') {
+      const origSync = window.rpSyncCustomTestsToCloud;
+      window.rpSyncCustomTestsToCloud = async function(...args) {
+        const res = await origSync.apply(this, args);
+        window.rpLogAdminUpdate('backup', 'क्लाउड सिंक पूर्ण', 'टेस्ट और सेटिंग्स क्लाउड पर सिंक किए गए');
+        return res;
+      };
+    }
   });
 })();
 </script>
