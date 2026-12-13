@@ -7756,7 +7756,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               if (typeof window.rpRefreshCategoryDropdowns === 'function') window.rpRefreshCategoryDropdowns();
               if (window.renderHome && !document.getElementById('homeView')?.classList.contains('hidden')) window.renderHome();
             }
-            if (ctSnap.exists() && (Array.isArray(ctSnap.data().tests) || Number(ctSnap.data().testChunkCount || 0) > 0)) {
+            if (false && ctSnap.exists() && (Array.isArray(ctSnap.data().tests) || Number(ctSnap.data().testChunkCount || 0) > 0)) { // Cloud test-data auto-restore disabled
               let cloudTests = Array.isArray(ctSnap.data().tests) ? ctSnap.data().tests.slice() : [];
               const chunkCnt = Number(ctSnap.data().testChunkCount || 0);
               if (chunkCnt > 0) {
