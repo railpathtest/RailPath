@@ -1,12 +1,12 @@
-const CACHE_NAME = 'railpath-cache-2026-12-13-v1';
+const CACHE_NAME = 'railpath-cache-2026-12-13-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './railpath_all_tests.json',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-maskable-512.png'
+  './icon-192.png',
+  './icon-512.png',
+  './icon-maskable-512.png'
 ];
 
 self.addEventListener('install', (event) => {
