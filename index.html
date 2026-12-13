@@ -5229,13 +5229,16 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       document.getElementById('qCounter').textContent = isEn ? `Question ${idx + 1} / ${t.questions.length}` : `प्रश्न ${idx + 1} / ${t.questions.length}`;
       const examTag = document.getElementById('qExamTag');
       if (examTag) {
-        if (q.m) {
-          examTag.textContent = String(q.m)
-            .replace(/\bRRB\s+/gi, '')
-            .replace(/(^|\s)20(?:20|25|26)(?=\s*(?:\(|CBT|•|$))/g, '$1')
-            .replace(/\s+'26(?=\s*(?:\(|CBT|•|$))/g, '')
-            .replace(/\s{2,}/g, ' ')
-            .trim();
+        const formattedTag = (typeof window.rpFormatExamTag === 'function')
+          ? window.rpFormatExamTag(q, t, isEn)
+          : (q.m ? String(q.m)
+              .replace(/\bRRB\s+/gi, '')
+              .replace(/(^|\s)20(?:20|25|26)(?=\s*(?:\(|CBT|•|$))/g, '$1')
+              .replace(/\s+'26(?=\s*(?:\(|CBT|•|$))/g, '')
+              .replace(/\s{2,}/g, ' ')
+              .trim() : '');
+        if (formattedTag) {
+          examTag.textContent = formattedTag;
           examTag.classList.remove('hidden');
         } else {
           examTag.classList.add('hidden');
@@ -5508,7 +5511,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 
       const chMap = new Map();
       testObj.questions.forEach((q, i) => {
-        const chName = String(q.chapter || (String(q.m || '').includes('|') ? String(q.m).split('|').slice(1).join('|').trim() : '') || '').trim();
+        const _qMeta = (typeof window.rpClassifyQuestionMeta === 'function') ? window.rpClassifyQuestionMeta(q, testObj) : null;
+        const chName = String(q.chapter || (_qMeta && _qMeta.topic) || (String(q.m || '').includes('|') ? String(q.m).split('|').slice(1).join('|').trim() : '') || '').trim();
         if (!chName) return;
         if (!chMap.has(chName)) chMap.set(chName, { name: chName, total: 0, correct: 0, wrong: 0, skipped: 0, timeSec: 0 });
         const cObj = chMap.get(chName);
@@ -11593,7 +11597,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       // Register Service Worker on https:// or localhost for full offline refresh support
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
         window.addEventListener('load', () => {
-          const RP_BUILD_VER = '2026-12-13-v11';
+          const RP_BUILD_VER = '2026-12-13-v12';
           try {
             if (localStorage.getItem('rp_sw_build_ver') !== RP_BUILD_VER && 'caches' in window) {
               caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))).catch(() => {});
@@ -16818,8 +16822,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       if (/गुरुत्व|द्रव्यमान|भार|पलायन|केप्लर|आर्किमिडीज|उत्प्लावन/.test(ql)) return 'गुरुत्वाकर्षण (Gravitation)';
       if (/कार्य|ऊर्जा|शक्ति|जूल|वाट|गतिज|स्थितिज/.test(ql)) return 'कार्य, ऊर्जा एवं शक्ति (Work, Energy & Power)';
       if (/ध्वनि|आवृत्ति|तरंग|प्रतिध्वनि|सोनार|डेसीबल/.test(ql)) return 'ध्वनि (Sound)';
-      if (/परावर्तन|समतल दर्पण|अवतल दर्पण|उत्तल दर्पण/.test(ql)) return 'प्रकाश का परावर्तन (Reflection of Light)';
-      if (/अपवर्तन|लेंस|अपवर्तनांक|स्नेल|पूर्ण आंतरिक/.test(ql)) return 'प्रकाश का अपवर्तन (Refraction of Light)';
+      if (/परावर्तन|दर्पण|mirror|reflection/.test(ql)) return 'प्रकाश का परावर्तन (Reflection of Light)';
+      if (/अपवर्तन|लेंस|अपवर्तनांक|स्नेल|पूर्ण आंतरिक|refraction|lens/.test(ql)) return 'प्रकाश का अपवर्तन (Refraction of Light)';
       if (/नेत्र|निकट दृष्टि|दूर दृष्टि|रेटिना|कॉर्निया|जरा-दूर/.test(ql)) return 'मानव नेत्र (Human Eye)';
       if (/प्रिज्म|विक्षेपण|इंद्रधनुष|प्रकीर्णन/.test(ql)) return 'प्रिज्म (Prism)';
       if (/चुंबक|चुंबकीय|फ्लेमिंग|विद्युत चुंबक|प्रेरण|मोटर|जनित्र/.test(ql)) return 'विद्युत धारा का चुंबकीय प्रभाव (Magnetic Effect of Electric Current)';
@@ -16855,6 +16859,227 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     if (/फसल|खाद|उर्वरक|पशुपालन|मत्स्य|मधुमक्खी/.test(ql)) return 'खाद्य संसाधनों में सुधार (Improvement in Food Resources)';
     return 'कोशिका (Cell)';
   }
+
+  const RP_MATH_MAP = window.RP_MATH_MAP = {
+      'Simplification': 'सरलीकरण (Simplification)',
+      'Decimal & Fraction': 'दशमलव एवं भिन्न (Decimal & Fraction)',
+      'AP GP': 'समांतर एवं गुणोत्तर श्रेणी (AP GP)',
+      'Percentage': 'प्रतिशत (Percentage)',
+      'Venn Diagram': 'वेन आरेख (Venn Diagram)',
+      'Profit & Loss': 'लाभ एवं हानि (Profit & Loss)',
+      'Simple & Compound Interest': 'साधारण एवं चक्रवृद्धि ब्याज (Simple & Compound Interest)',
+      'Ratio & Proportion': 'अनुपात एवं समानुपात (Ratio & Proportion)',
+      'Partnership': 'साझेदारी (Partnership)',
+      'Mixture & Alligation': 'मिश्रण एवं एलीगेशन (Mixture & Alligation)',
+      'Age': 'आयु (Age)',
+      'Average': 'औसत (Average)',
+      'Time & Work': 'समय एवं कार्य (Time & Work)',
+      'Pipe & Cistern': 'नल एवं टंकी (Pipe & Cistern)',
+      'Time Speed & Distance': 'समय, चाल एवं दूरी (Time Speed & Distance)',
+      'Train': 'रेलगाड़ी (Train)',
+      'Boat & Stream': 'नाव एवं धारा (Boat & Stream)',
+      'Race': 'दौड़ (Race)',
+      'Permutation & Combination': 'क्रमचय एवं संचय (Permutation & Combination)',
+      'Probability': 'प्रायिकता (Probability)',
+      'Number System': 'संख्या पद्धति (Number System)',
+      '. . . . (LCM & HCF)': 'ल.स. एवं म.स. (LCM & HCF)',
+      'LCM & HCF': 'ल.स. एवं म.स. (LCM & HCF)',
+      'Mensuration (2D)': 'क्षेत्रमिति (2D) (Mensuration (2D))',
+      'Mensuration (3D)': 'क्षेत्रमिति (3D) (Mensuration (3D))',
+      'Algebra': 'बीजगणित (Algebra)',
+      'Trigonometry': 'त्रिकोणमिति (Trigonometry)',
+      'Inverse Trigonometry': 'प्रतिलोम त्रिकोणमिति (Inverse Trigonometry)',
+      'Height & Distance': 'ऊँचाई एवं दूरी (Height & Distance)',
+      'Geometry': 'ज्यामिति (Geometry)',
+      'Coordinate Geometry': 'निर्देशांक ज्यामिति (Co-ordinate Geometry)',
+      'Co-ordinate Geometry': 'निर्देशांक ज्यामिति (Co-ordinate Geometry)',
+      'Elementary Statistics': 'प्रारंभिक सांख्यिकी (Elementary Statistics)',
+      'Statistics': 'प्रारंभिक सांख्यिकी (Elementary Statistics)',
+      'Data Interpretation': 'प्रारंभिक सांख्यिकी (Elementary Statistics)'
+    };
+
+  const RP_REAS_MAP = window.RP_REAS_MAP = {
+      'Analogies': 'सादृश्य (समानता) (Analogies)',
+      'Alphabetical & Number Series': 'अक्षर एवं संख्या श्रृंखला (Alphabetical & Number Series)',
+      'Coding-Decoding': 'कोडिंग-डिकोडिंग (Coding-Decoding)',
+      'Mathematical Operations': 'गणितीय संक्रियाएँ (Mathematical Operations)',
+      'Relationships': 'संबंध (Relationships)',
+      'Syllogism': 'न्यायवाक्य (Syllogism)',
+      'Jumbling': 'जंबलिंग (Jumbling)',
+      'Venn Diagram': 'वेन आरेख (Venn Diagram)',
+      'Data Interpretation & Sufficiency': 'आँकड़ा व्याख्या एवं पर्याप्तता (Data Interpretation & Sufficiency)',
+      'Conclusions & Decision Making': 'निष्कर्ष एवं निर्णय लेना (Conclusions & Decision Making)',
+      'Similarities & Differences': 'समानताएँ एवं भिन्नताएँ (Similarities & Differences)',
+      'Analytical Reasoning': 'विश्लेषणात्मक तर्क (Analytical Reasoning)',
+      'Classification': 'वर्गीकरण (Classification)',
+      'Directions': 'दिशा ज्ञान (Directions)',
+      'Statement – Arguments & Assumptions': 'कथन – तर्क एवं पूर्वधारणाएँ (Statement – Arguments & Assumptions)'
+    };
+
+  const RP_GK_MAP = window.RP_GK_MAP = {
+      'History of India & Freedom Struggle': 'इतिहास (History)',
+      'History': 'इतिहास (History)',
+      'Indian Polity & Governance': 'भारतीय राजव्यवस्था (Polity)',
+      'Polity': 'भारतीय राजव्यवस्था (Polity)',
+      'Geography – India & World': 'भूगोल (Geography)',
+      'Geography': 'भूगोल (Geography)',
+      'Environmental Issues': 'भूगोल (Geography)',
+      'Indian Economy': 'अर्थव्यवस्था (Economy)',
+      'Economy': 'अर्थव्यवस्था (Economy)',
+      'Art & Culture of India': '🎭 कला, नृत्य, संगीत व त्योहार (Art & Culture)',
+      'Art & Culture': '🎭 कला, नृत्य, संगीत व त्योहार (Art & Culture)',
+      'Monuments & Places of India': '🎭 कला, नृत्य, संगीत व त्योहार (Art & Culture)',
+      'Games & Sports': '🏅 खेलकूद (Sports & Games)',
+      'Sports': '🏅 खेलकूद (Sports & Games)',
+      'Awards & Honours': '🏆 पुरस्कार एवं सम्मान (Awards & Honours)',
+      'UN & Important World Organisations': '🌐 अंतरराष्ट्रीय संगठन व सम्मेलन (Orgs & Summits)',
+      'Scientific & Technological Developments': '🚀 विज्ञान, अंतरिक्ष व रक्षा (Space & Defence)',
+      'Current Events (National & International)': '📰 योजनाएँ, नियुक्तियाँ व करेंट अफेयर्स',
+      'Current Affairs': '📰 योजनाएँ, नियुक्तियाँ व करेंट अफेयर्स',
+      'Flagship Government Programmes': '📰 योजनाएँ, नियुक्तियाँ व करेंट अफेयर्स',
+      'Indian Railways (Railway GK & Updates)': '📰 योजनाएँ, नियुक्तियाँ व करेंट अफेयर्स',
+      'Important Days': '📅 महत्वपूर्ण दिवस व थीम (Important Days)',
+      'Books & Authors': '📚 पुस्तकें एवं लेखक (Books & Authors)',
+      'Indian Literature': '📚 पुस्तकें एवं लेखक (Books & Authors)',
+      'Transport Systems in India': '🎯 विविध स्टैटिक GK (Miscellaneous)',
+      'Important Govt & PSU Organisations': '🎯 विविध स्टैटिक GK (Miscellaneous)',
+      'Basics of Computers & Applications': '🎯 विविध स्टैटिक GK (Miscellaneous)'
+    };
+
+  const rpClassifyStaticGk = window.rpClassifyStaticGk = (qObj) => {
+      const ql = String(qObj.q || '').replace(/<[^>]+>/g, ' ').toLowerCase();
+      if (/ओलंपिक|olympic|विश्व कप|world cup|क्रिकेट|cricket|फुटबॉल|हॉकी|बैडमिंटन|टेनिस|शतरंज|स्क्वैश|निशानेबाजी|पदक|medal|फीफा|आईपीएल|ग्रैंड स्लैम|पैरालंपिक|एशियाई खेल|राष्ट्रमंडल खेल|रणजी|विंबलडन|u-20|कबड्डी|मुक्केबाजी|कुश्ती|तीरंदाजी|खेलो इंडिया/.test(ql)) return '🏅 खेलकूद (Sports & Games)';
+      if (/पुरस्कार|award|सम्मान|पद्म|भारत रत्न|नोबेल|बुकर|ऑस्कर|फिल्मफेयर|दादासाहब|ज्ञानपीठ|साहित्य अकादमी|खेल रत्न|रेमन मैगसेसे|पुलित्जर|ग्रैमी/.test(ql)) return '🏆 पुरस्कार एवं सम्मान (Awards & Honours)';
+      if (/पुस्तक|book|लेखक|author|संस्मरण|उपन्यास|आत्मकथा|जीवनी|रचनाकार|महाकाव्य|संगम ग्रंथ/.test(ql) && !/अधिनियम|संविधान|विधेयक/.test(ql)) return '📚 पुस्तकें एवं लेखक (Books & Authors)';
+      if (/दिवस|थीम|theme/.test(ql) && /मनाया|तिथि|कब|केंद्रित|दिवस 20/.test(ql) && !/ऑपरेशन|मिशन/.test(ql)) return '📅 महत्वपूर्ण दिवस व थीम (Important Days)';
+      if (/इसरो|isro|नासा|nasa|डीआरडीओ|drdo|मिसाइल|प्रक्षेपण यान|उपग्रह|अंतरिक्ष|नौसेना|वायुसेना|सैन्य अभ्यास|अर्धसैनिक|ऑपरेशन अलर्ट|चंद्रयान|गगनयान|आदित्य-l1|पनडुब्बी|युद्धपोत|तेजस|राफेल/.test(ql)) return '🚀 विज्ञान, अंतरिक्ष व रक्षा (Space & Defence)';
+      if (/नृत्य|कथक|भरतनाट्यम|कुचिपुड़ी|ओडिसी|मणिपुरी|कथकली|मोहिनीअट्टम|सत्त्रिया|संगीत|वाद्य|तबला|सितार|बांसुरी|शहनाई|त्योहार|उत्सव|पेंटिंग|चित्रकला|मंदिर|स्थापत्य|वास्तुकला|यूनेस्को|लोक कला|मेला|बिहू|पोंगल|ओणम|हॉर्नबिल|शास्त्रीय भाषा|भाषा परिवार|अभंग/.test(ql)) return '🎭 कला, नृत्य, संगीत व त्योहार (Art & Culture)';
+      if (/कोशिका|डीएनए|dna|आरएनए|जीन|क्रिसपर|विटामिन|रोग|जीवाणु|विषाणु|कवक|हृदय|रक्त|मस्तिष्क|ब्रेन|यकृत|वृक्क|फेफड़े|हार्मोन|एंजाइम|प्रकाश संश्लेषण|पादप|पौधे|स्तनधारी|प्रोटीन|पाचन|श्वसन|तंत्रिका|कंकाल|मांसपेशी|टीका|माइटोकॉन्ड्रिया|क्लोरोफिल|जाइलम|फ्लोएम|मलेरिया|मधुमेह|aiims|मानव शरीर|ऊतक|परागण|सूत्रीविभाजन|ब्रायोफाइट्स|शैवाल/.test(ql)) return 'जीव विज्ञान (Biology)';
+      if (/रासायनिक|अभिक्रिया|परमाणु|अणु|आवर्त सारणी|अधातु|उत्प्रेरक|अम्ल|क्षार|लवण|पीएच|ऑक्सीजन|हाइड्रोजन|नाइट्रोजन|कार्बन|सोडियम|पोटेशियम|कैल्शियम|क्लोरीन|सल्फर|ओजोन|जंग|मिश्र धातु|बहुलक|सहसंयोजक|आयनिक|ऑक्सीकरण|अपचयन|समस्थानिक|संयोजकता|परमाणुकता|इथेनॉल|मीथेन|क्वथनांक|गलनांक|उर्ध्वपातन|रसायन/.test(ql)) return 'रसायन विज्ञान (Chemistry)';
+      if (/भौतिक|त्वरण|संवेग|गति के नियम|न्यूटन|गुरुत्वाकर्षण|पास्कल|आर्किमिडीज|उत्प्लावन|घनत्व|पृष्ठ तनाव|श्यानता|थर्मामीटर|ध्वनि|आवृत्ति|हर्ट्ज़|अपवर्तन|परावर्तन|लेंस|दर्पण|प्रकीर्णन|विद्युत धारा|प्रतिरोध|ओम का नियम|चुंबक|चुंबकीय|ट्रांसफॉर्मर|सिस्मोग्राफ|बैरोमीटर|अमीटर|वोल्टमीटर|si मात्रक|रेडियोधर्मिता|जड़त्व|तरंगदैर्ध्य|फोकस दूरी/.test(ql)) return 'भौतिक विज्ञान (Physics)';
+      if (/हड़प्पा|सिंधु घाटी|वैदिक|ऋग्वेद|बौद्ध|जैन|मौर्य|अशोक|चंदगुप्त|समुद्रगुप्त|गुप्त|सामंत|हर्षवर्धन|चोल|पल्लव|चालुक्य|राष्ट्रकूट|सल्तनत|खिलजी|तुगलक|लोदी|मुगल|बाबर|अकबर|जहांगीर|शाहजहाँ|औरंगजेब|मराठा|शिवाजी|विजयनगर|बहमनी|भक्ति आंदोलन|सूफी|ईस्ट इंडिया|1857|मंगल पांडे|कांग्रेस|गांधी|नेहरू|तिलक|लाला लाजपत|भगत सिंह|काकोरी|असहयोग|सविनय अवज्ञा|भारत छोड़ो|स्वदेशी|बंगाल विभाजन|लखनऊ समझौते|बारदोली|गवर्नर जनरल|वायसराय|प्लासी|बक्सर|पानीपत|हल्दीघाटी|वांडीवाश|शिलालेख|आर्य समाज|ब्रह्म समाज|प्रार्थना समाज|बहिष्कृत हितकारिणी|महार आंदोलन|फ़राज़ी|अल-बरूनी|अमीर खुसरो|विक्रमशिला|नालंदा|ब्लू वाटर|खारवेल|द्वैध शासन/.test(ql)) return 'इतिहास (History)';
+      if (/संविधान|अनुच्छेद|संशोधन|अनुसूची|मौलिक अधिकार|नीति निर्देशक|मौलिक कर्तव्य|संसद|लोकसभा|राज्यसभा|उपराष्ट्रपति|प्रधानमंत्री|राज्यपाल|मुख्यमंत्री|उच्चतम न्यायालय|उच्च न्यायालय|न्यायाधीश|निर्वाचन आयोग|वित्त आयोग|यूपीएससी|नियंत्रक एवं महालेखा|महान्यायवादी|पंचायती राज|नगरपालिका|अधिनियम|विधेयक|अध्यादेश|नागरिकता|nalsa|विधिक सेवा|लोकपाल|प्रस्तावना|कैबिनेट मंत्री|समवर्ती सूची|संघ सूची|राज्य सूची|आपातकाल|महाभियोग/.test(ql) && !/2025|2026|नामीबिया|डोनाल्ड ट्रम्प/.test(ql)) return 'भारतीय राजव्यवस्था (Polity)';
+      if (/आसियान|asean|ब्रिक्स|brics|जी-20|g20|संयुक्त राष्ट्र|unfccc|डब्ल्यूएचओ|डब्ल्यूटीओ|आईएमएफ|विश्व बैंक|सार्क|बिम्सटेक|एससीओ|क्वाड|नाटो|शिखर सम्मेलन|कॉप|अंतरराष्ट्रीय संगठन/.test(ql)) return '🌐 अंतरराष्ट्रीय संगठन व सम्मेलन (Orgs & Summits)';
+      if (/अर्थव्यवस्था|अर्थशास्त्र|आर्थिक|जीडीपी|gdp|जीएनपी|राष्ट्रीय आय|प्रति व्यक्ति आय|आरबीआई|rbi|रेपो|मुद्रास्फीति|मौद्रिक नीति|मौद्रिक प्रणाली|बजट|राजकोषीय|जीएसटी|gst|सेबी|नाबार्ड|पंचवर्षीय योजना|नीति आयोग|गरीबी|बेरोजगारी|मानव विकास|hdi|तृतीयक|1991|lpg सुधार|fdi|अवमूल्यन|लघु उद्योग|स्वयं सहायता समूह|shg|वित्त मंत्री|विनिर्माण|उदारीकरण/.test(ql)) return 'अर्थव्यवस्था (Economy)';
+      if (/2025|2026|2024|जनवरी 20|फरवरी 20|मार्च 20|अप्रैल 20|मई 20|जून 20|जुलाई 20|अगस्त 20|सितंबर 20|अक्टूबर 20|नवंबर 20|दिसंबर 20|नियुक्त|योजना|सूचकांक|रैंकिंग|संधि|पोर्टल|अभियान/.test(ql)) return '📰 योजनाएँ, नियुक्तियाँ व करेंट अफेयर्स';
+      if (/भूगोल|नदी|डेल्टा|पर्वत|हिमालय|दर्रा|पठार|मरुस्थल|थार|मैदान|तटीय|झील|बांध|जलप्रपात|द्वीप|महासागर|सागर|जलसंधि|जलवायु|मानसून|वर्षा|मिट्टी|मृदा|वनस्पति|वन्यजीव|राष्ट्रीय उद्यान|अभयारण्य|जीवमंडल|खनिज|कोयला|लौह अयस्क|स्टील प्लांट|बंदरगाह|राजमार्ग|जनगणना|जनसंख्या|साक्षरता|लिंगानुपात|अक्षांश|देशांतर|सौरमंडल|ग्रह|वायुमंडल|ग्रीनहाउस|ज्वालामुखी|भूकंप|चट्टान|भूस्खलन|भूमि सीमा|pm2\.5/.test(ql)) return 'भूगोल (Geography)';
+      return '🎯 विविध स्टैटिक GK (Miscellaneous)';
+    };
+
+
+  window.rpClassifyQuestionMeta = function(q, testObj) {
+    if (!q || typeof q !== 'object') return { subject: '', topic: '' };
+    const mRaw = String(q.m || '').trim();
+    const hasDot = mRaw.includes('•');
+    const afterDot = hasDot ? mRaw.split('•').slice(1).join('•').trim() : (mRaw.includes('|') ? mRaw : '');
+    const parts = afterDot ? afterDot.split('|').map(x => x.trim()) : [];
+    const rawSub = parts[0] || String(q._sub || q.sub || '').trim();
+    const rawTop = parts[1] || String(q.topic || '').trim();
+    const qChap = String(q.chapter || '').trim();
+
+    let subj = '';
+    let topic = '';
+
+    if (/^Math/i.test(rawSub)) {
+      subj = 'Maths';
+      topic = RP_MATH_MAP[rawTop] || rawTop || qChap || 'संख्या पद्धति (Number System)';
+    } else if (/^Reason/i.test(rawSub)) {
+      subj = 'Reasoning';
+      topic = RP_REAS_MAP[rawTop] || rawTop || qChap || 'विश्लेषणात्मक तर्क (Analytical Reasoning)';
+    } else if (/^Phys/i.test(rawSub) || /^Chem/i.test(rawSub) || /^Bio/i.test(rawSub)) {
+      subj = 'Science';
+      topic = mapScienceChapter(rawSub, rawTop, q);
+    } else if (/^Science/i.test(rawSub) || /^General\s*Science/i.test(rawSub) || rawTop === 'General Science & Life Science (Class 10)') {
+      subj = 'Science';
+      const det = rpClassifyStaticGk(q);
+      const sciSub = (det === 'भौतिक विज्ञान (Physics)' || det === 'रसायन विज्ञान (Chemistry)' || det === 'जीव विज्ञान (Biology)') ? det : rawSub;
+      topic = mapScienceChapter(sciSub, rawTop, q);
+    } else if (/^Comp/i.test(rawSub)) {
+      subj = 'Computer';
+      topic = rawTop || qChap || 'कंप्यूटर का परिचय (Computer Basics)';
+    } else if (/^Current/i.test(rawSub)) {
+      subj = 'GK & GS';
+      topic = RP_GK_MAP[rawTop] || 'योजनाएँ, नियुक्तियाँ व करेंट अफेयर्स';
+    } else if (rawTop === 'Static GK' || !rawTop || /^GK/i.test(rawSub) || /^General\s*Awareness/i.test(rawSub)) {
+      const mappedExact = (rawTop && rawTop !== 'Static GK') ? RP_GK_MAP[rawTop] : '';
+      if (mappedExact) {
+        if (mappedExact === 'भौतिक विज्ञान (Physics)' || mappedExact === 'रसायन विज्ञान (Chemistry)' || mappedExact === 'जीव विज्ञान (Biology)') {
+          subj = 'Science';
+          topic = mapScienceChapter(mappedExact, rawTop, q);
+        } else {
+          subj = 'GK & GS';
+          topic = mappedExact;
+        }
+      } else {
+        const gkTopic = rpClassifyStaticGk(q);
+        if (gkTopic === 'भौतिक विज्ञान (Physics)' || gkTopic === 'रसायन विज्ञान (Chemistry)' || gkTopic === 'जीव विज्ञान (Biology)') {
+          subj = 'Science';
+          topic = mapScienceChapter(gkTopic, rawTop, q);
+        } else {
+          subj = 'GK & GS';
+          topic = gkTopic;
+        }
+      }
+    } else {
+      const mappedGk = RP_GK_MAP[rawTop];
+      if (mappedGk === 'भौतिक विज्ञान (Physics)' || mappedGk === 'रसायन विज्ञान (Chemistry)' || mappedGk === 'जीव विज्ञान (Biology)') {
+        subj = 'Science';
+        topic = mapScienceChapter(mappedGk, rawTop, q);
+      } else if (mappedGk) {
+        subj = 'GK & GS';
+        topic = mappedGk;
+      } else {
+        subj = rawSub || (testObj && testObj.subject) || 'GK & GS';
+        topic = rawTop || qChap || rpClassifyStaticGk(q);
+      }
+    }
+
+    if (testObj && testObj.subject && !/^(Mixed|NTPC CBT I|Full|CBT)/i.test(testObj.subject)) {
+      if (!subj) subj = testObj.subject;
+      if ((!topic || topic === '🎯 विविध स्टैटिक GK (Miscellaneous)') && testObj.titleHi) {
+        const p = parseTopicAndSet(testObj.titleHi);
+        if (p && p.topic && !/^Test[-\s]*\d+/i.test(p.topic)) topic = p.topic;
+      }
+    }
+
+    topic = String(topic || '').replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\s]+/u, '').trim();
+    return { subject: subj, topic };
+  };
+
+  window.rpFormatExamTag = function(q, testObj, isEn) {
+    if (!q || typeof q !== 'object') return '';
+    const mRaw = String(q.m || '').trim();
+    const cleanPrefix = (str) => String(str || '')
+      .replace(/\bRRB\s+/gi, '')
+      .replace(/(^|\s)20(?:20|25|26)(?=\s*(?:\(|CBT|•|$))/g, '$1')
+      .replace(/\s+'26(?=\s*(?:\(|CBT|•|$))/g, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+
+    let examPrefix = '';
+    if (mRaw) {
+      if (mRaw.includes('•')) {
+        examPrefix = cleanPrefix(mRaw.split('•')[0]);
+      } else if (!mRaw.includes('|')) {
+        examPrefix = cleanPrefix(mRaw);
+      }
+    }
+
+    const meta = window.rpClassifyQuestionMeta(q, testObj);
+    let subj = meta.subject || '';
+    let topic = meta.topic || '';
+
+    if (isEn && topic) {
+      const enMatch = topic.match(/\(([^()]+)\)\s*$/);
+      if (enMatch) topic = enMatch[1].trim();
+    }
+
+    const rightPart = (subj && topic) ? `${subj} | ${topic}` : (subj || topic);
+    if (examPrefix && rightPart) return `${examPrefix} • ${rightPart}`;
+    if (examPrefix) return examPrefix;
+    if (rightPart) return rightPart;
+    return cleanPrefix(mRaw);
+  };
 
   const MASTER_CHAPTERS = {
     Maths: [
@@ -17027,111 +17252,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       if (TESTS_DATA[i] && TESTS_DATA[i]._isDynamicMini) TESTS_DATA.splice(i, 1);
     }
 
-    const MATH_MAP = {
-      'Simplification': 'सरलीकरण (Simplification)',
-      'Decimal & Fraction': 'दशमलव एवं भिन्न (Decimal & Fraction)',
-      'AP GP': 'समांतर एवं गुणोत्तर श्रेणी (AP GP)',
-      'Percentage': 'प्रतिशत (Percentage)',
-      'Venn Diagram': 'वेन आरेख (Venn Diagram)',
-      'Profit & Loss': 'लाभ एवं हानि (Profit & Loss)',
-      'Simple & Compound Interest': 'साधारण एवं चक्रवृद्धि ब्याज (Simple & Compound Interest)',
-      'Ratio & Proportion': 'अनुपात एवं समानुपात (Ratio & Proportion)',
-      'Partnership': 'साझेदारी (Partnership)',
-      'Mixture & Alligation': 'मिश्रण एवं एलीगेशन (Mixture & Alligation)',
-      'Age': 'आयु (Age)',
-      'Average': 'औसत (Average)',
-      'Time & Work': 'समय एवं कार्य (Time & Work)',
-      'Pipe & Cistern': 'नल एवं टंकी (Pipe & Cistern)',
-      'Time Speed & Distance': 'समय, चाल एवं दूरी (Time Speed & Distance)',
-      'Train': 'रेलगाड़ी (Train)',
-      'Boat & Stream': 'नाव एवं धारा (Boat & Stream)',
-      'Race': 'दौड़ (Race)',
-      'Permutation & Combination': 'क्रमचय एवं संचय (Permutation & Combination)',
-      'Probability': 'प्रायिकता (Probability)',
-      'Number System': 'संख्या पद्धति (Number System)',
-      '. . . . (LCM & HCF)': 'ल.स. एवं म.स. (LCM & HCF)',
-      'LCM & HCF': 'ल.स. एवं म.स. (LCM & HCF)',
-      'Mensuration (2D)': 'क्षेत्रमिति (2D) (Mensuration (2D))',
-      'Mensuration (3D)': 'क्षेत्रमिति (3D) (Mensuration (3D))',
-      'Algebra': 'बीजगणित (Algebra)',
-      'Trigonometry': 'त्रिकोणमिति (Trigonometry)',
-      'Inverse Trigonometry': 'प्रतिलोम त्रिकोणमिति (Inverse Trigonometry)',
-      'Height & Distance': 'ऊँचाई एवं दूरी (Height & Distance)',
-      'Geometry': 'ज्यामिति (Geometry)',
-      'Coordinate Geometry': 'निर्देशांक ज्यामिति (Co-ordinate Geometry)',
-      'Co-ordinate Geometry': 'निर्देशांक ज्यामिति (Co-ordinate Geometry)',
-      'Elementary Statistics': 'प्रारंभिक सांख्यिकी (Elementary Statistics)',
-      'Statistics': 'प्रारंभिक सांख्यिकी (Elementary Statistics)',
-      'Data Interpretation': 'प्रारंभिक सांख्यिकी (Elementary Statistics)'
-    };
-
-    const REAS_MAP = {
-      'Analogies': 'सादृश्य (समानता) (Analogies)',
-      'Alphabetical & Number Series': 'अक्षर एवं संख्या श्रृंखला (Alphabetical & Number Series)',
-      'Coding-Decoding': 'कोडिंग-डिकोडिंग (Coding-Decoding)',
-      'Mathematical Operations': 'गणितीय संक्रियाएँ (Mathematical Operations)',
-      'Relationships': 'संबंध (Relationships)',
-      'Syllogism': 'न्यायवाक्य (Syllogism)',
-      'Jumbling': 'जंबलिंग (Jumbling)',
-      'Venn Diagram': 'वेन आरेख (Venn Diagram)',
-      'Data Interpretation & Sufficiency': 'आँकड़ा व्याख्या एवं पर्याप्तता (Data Interpretation & Sufficiency)',
-      'Conclusions & Decision Making': 'निष्कर्ष एवं निर्णय लेना (Conclusions & Decision Making)',
-      'Similarities & Differences': 'समानताएँ एवं भिन्नताएँ (Similarities & Differences)',
-      'Analytical Reasoning': 'विश्लेषणात्मक तर्क (Analytical Reasoning)',
-      'Classification': 'वर्गीकरण (Classification)',
-      'Directions': 'दिशा ज्ञान (Directions)',
-      'Statement – Arguments & Assumptions': 'कथन – तर्क एवं पूर्वधारणाएँ (Statement – Arguments & Assumptions)'
-    };
-
-    const GK_MAP = {
-      'History of India & Freedom Struggle': 'इतिहास (History)',
-      'History': 'इतिहास (History)',
-      'Indian Polity & Governance': 'भारतीय राजव्यवस्था (Polity)',
-      'Polity': 'भारतीय राजव्यवस्था (Polity)',
-      'Geography – India & World': 'भूगोल (Geography)',
-      'Geography': 'भूगोल (Geography)',
-      'Environmental Issues': 'भूगोल (Geography)',
-      'Indian Economy': 'अर्थव्यवस्था (Economy)',
-      'Economy': 'अर्थव्यवस्था (Economy)',
-      'Art & Culture of India': '🎭 कला, नृत्य, संगीत व त्योहार (Art & Culture)',
-      'Art & Culture': '🎭 कला, नृत्य, संगीत व त्योहार (Art & Culture)',
-      'Monuments & Places of India': '🎭 कला, नृत्य, संगीत व त्योहार (Art & Culture)',
-      'Games & Sports': '🏅 खेलकूद (Sports & Games)',
-      'Sports': '🏅 खेलकूद (Sports & Games)',
-      'Awards & Honours': '🏆 पुरस्कार एवं सम्मान (Awards & Honours)',
-      'UN & Important World Organisations': '🌐 अंतरराष्ट्रीय संगठन व सम्मेलन (Orgs & Summits)',
-      'Scientific & Technological Developments': '🚀 विज्ञान, अंतरिक्ष व रक्षा (Space & Defence)',
-      'Current Events (National & International)': '📰 योजनाएँ, नियुक्तियाँ व करेंट अफेयर्स',
-      'Current Affairs': '📰 योजनाएँ, नियुक्तियाँ व करेंट अफेयर्स',
-      'Flagship Government Programmes': '📰 योजनाएँ, नियुक्तियाँ व करेंट अफेयर्स',
-      'Indian Railways (Railway GK & Updates)': '📰 योजनाएँ, नियुक्तियाँ व करेंट अफेयर्स',
-      'Important Days': '📅 महत्वपूर्ण दिवस व थीम (Important Days)',
-      'Books & Authors': '📚 पुस्तकें एवं लेखक (Books & Authors)',
-      'Indian Literature': '📚 पुस्तकें एवं लेखक (Books & Authors)',
-      'Transport Systems in India': '🎯 विविध स्टैटिक GK (Miscellaneous)',
-      'Important Govt & PSU Organisations': '🎯 विविध स्टैटिक GK (Miscellaneous)',
-      'Basics of Computers & Applications': '🎯 विविध स्टैटिक GK (Miscellaneous)'
-    };
-
-    const classifyStaticGk = (qObj) => {
-      const ql = String(qObj.q || '').replace(/<[^>]+>/g, ' ').toLowerCase();
-      if (/ओलंपिक|olympic|विश्व कप|world cup|क्रिकेट|cricket|फुटबॉल|हॉकी|बैडमिंटन|टेनिस|शतरंज|स्क्वैश|निशानेबाजी|पदक|medal|फीफा|आईपीएल|ग्रैंड स्लैम|पैरालंपिक|एशियाई खेल|राष्ट्रमंडल खेल|रणजी|विंबलडन|u-20|कबड्डी|मुक्केबाजी|कुश्ती|तीरंदाजी|खेलो इंडिया/.test(ql)) return '🏅 खेलकूद (Sports & Games)';
-      if (/पुरस्कार|award|सम्मान|पद्म|भारत रत्न|नोबेल|बुकर|ऑस्कर|फिल्मफेयर|दादासाहब|ज्ञानपीठ|साहित्य अकादमी|खेल रत्न|रेमन मैगसेसे|पुलित्जर|ग्रैमी/.test(ql)) return '🏆 पुरस्कार एवं सम्मान (Awards & Honours)';
-      if (/पुस्तक|book|लेखक|author|संस्मरण|उपन्यास|आत्मकथा|जीवनी|रचनाकार|महाकाव्य|संगम ग्रंथ/.test(ql) && !/अधिनियम|संविधान|विधेयक/.test(ql)) return '📚 पुस्तकें एवं लेखक (Books & Authors)';
-      if (/दिवस|थीम|theme/.test(ql) && /मनाया|तिथि|कब|केंद्रित|दिवस 20/.test(ql) && !/ऑपरेशन|मिशन/.test(ql)) return '📅 महत्वपूर्ण दिवस व थीम (Important Days)';
-      if (/इसरो|isro|नासा|nasa|डीआरडीओ|drdo|मिसाइल|प्रक्षेपण यान|उपग्रह|अंतरिक्ष|नौसेना|वायुसेना|सैन्य अभ्यास|अर्धसैनिक|ऑपरेशन अलर्ट|चंद्रयान|गगनयान|आदित्य-l1|पनडुब्बी|युद्धपोत|तेजस|राफेल/.test(ql)) return '🚀 विज्ञान, अंतरिक्ष व रक्षा (Space & Defence)';
-      if (/नृत्य|कथक|भरतनाट्यम|कुचिपुड़ी|ओडिसी|मणिपुरी|कथकली|मोहिनीअट्टम|सत्त्रिया|संगीत|वाद्य|तबला|सितार|बांसुरी|शहनाई|त्योहार|उत्सव|पेंटिंग|चित्रकला|मंदिर|स्थापत्य|वास्तुकला|यूनेस्को|लोक कला|मेला|बिहू|पोंगल|ओणम|हॉर्नबिल|शास्त्रीय भाषा|भाषा परिवार|अभंग/.test(ql)) return '🎭 कला, नृत्य, संगीत व त्योहार (Art & Culture)';
-      if (/कोशिका|डीएनए|dna|आरएनए|जीन|क्रिसपर|विटामिन|रोग|जीवाणु|विषाणु|कवक|हृदय|रक्त|मस्तिष्क|ब्रेन|यकृत|वृक्क|फेफड़े|हार्मोन|एंजाइम|प्रकाश संश्लेषण|पादप|पौधे|स्तनधारी|प्रोटीन|पाचन|श्वसन|तंत्रिका|कंकाल|मांसपेशी|टीका|माइटोकॉन्ड्रिया|क्लोरोफिल|जाइलम|फ्लोएम|मलेरिया|मधुमेह|aiims|मानव शरीर|ऊतक|परागण|सूत्रीविभाजन|ब्रायोफाइट्स|शैवाल/.test(ql)) return 'जीव विज्ञान (Biology)';
-      if (/रासायनिक|अभिक्रिया|परमाणु|अणु|आवर्त सारणी|अधातु|उत्प्रेरक|अम्ल|क्षार|लवण|पीएच|ऑक्सीजन|हाइड्रोजन|नाइट्रोजन|कार्बन|सोडियम|पोटेशियम|कैल्शियम|क्लोरीन|सल्फर|ओजोन|जंग|मिश्र धातु|बहुलक|सहसंयोजक|आयनिक|ऑक्सीकरण|अपचयन|समस्थानिक|संयोजकता|परमाणुकता|इथेनॉल|मीथेन|क्वथनांक|गलनांक|उर्ध्वपातन|रसायन/.test(ql)) return 'रसायन विज्ञान (Chemistry)';
-      if (/भौतिक|त्वरण|संवेग|गति के नियम|न्यूटन|गुरुत्वाकर्षण|पास्कल|आर्किमिडीज|उत्प्लावन|घनत्व|पृष्ठ तनाव|श्यानता|थर्मामीटर|ध्वनि|आवृत्ति|हर्ट्ज़|अपवर्तन|परावर्तन|लेंस|दर्पण|प्रकीर्णन|विद्युत धारा|प्रतिरोध|ओम का नियम|चुंबक|चुंबकीय|ट्रांसफॉर्मर|सिस्मोग्राफ|बैरोमीटर|अमीटर|वोल्टमीटर|si मात्रक|रेडियोधर्मिता|जड़त्व|तरंगदैर्ध्य|फोकस दूरी/.test(ql)) return 'भौतिक विज्ञान (Physics)';
-      if (/हड़प्पा|सिंधु घाटी|वैदिक|ऋग्वेद|बौद्ध|जैन|मौर्य|अशोक|चंदगुप्त|समुद्रगुप्त|गुप्त|सामंत|हर्षवर्धन|चोल|पल्लव|चालुक्य|राष्ट्रकूट|सल्तनत|खिलजी|तुगलक|लोदी|मुगल|बाबर|अकबर|जहांगीर|शाहजहाँ|औरंगजेब|मराठा|शिवाजी|विजयनगर|बहमनी|भक्ति आंदोलन|सूफी|ईस्ट इंडिया|1857|मंगल पांडे|कांग्रेस|गांधी|नेहरू|तिलक|लाला लाजपत|भगत सिंह|काकोरी|असहयोग|सविनय अवज्ञा|भारत छोड़ो|स्वदेशी|बंगाल विभाजन|लखनऊ समझौते|बारदोली|गवर्नर जनरल|वायसराय|प्लासी|बक्सर|पानीपत|हल्दीघाटी|वांडीवाश|शिलालेख|आर्य समाज|ब्रह्म समाज|प्रार्थना समाज|बहिष्कृत हितकारिणी|महार आंदोलन|फ़राज़ी|अल-बरूनी|अमीर खुसरो|विक्रमशिला|नालंदा|ब्लू वाटर|खारवेल|द्वैध शासन/.test(ql)) return 'इतिहास (History)';
-      if (/संविधान|अनुच्छेद|संशोधन|अनुसूची|मौलिक अधिकार|नीति निर्देशक|मौलिक कर्तव्य|संसद|लोकसभा|राज्यसभा|उपराष्ट्रपति|प्रधानमंत्री|राज्यपाल|मुख्यमंत्री|उच्चतम न्यायालय|उच्च न्यायालय|न्यायाधीश|निर्वाचन आयोग|वित्त आयोग|यूपीएससी|नियंत्रक एवं महालेखा|महान्यायवादी|पंचायती राज|नगरपालिका|अधिनियम|विधेयक|अध्यादेश|नागरिकता|nalsa|विधिक सेवा|लोकपाल|प्रस्तावना|कैबिनेट मंत्री|समवर्ती सूची|संघ सूची|राज्य सूची|आपातकाल|महाभियोग/.test(ql) && !/2025|2026|नामीबिया|डोनाल्ड ट्रम्प/.test(ql)) return 'भारतीय राजव्यवस्था (Polity)';
-      if (/आसियान|asean|ब्रिक्स|brics|जी-20|g20|संयुक्त राष्ट्र|unfccc|डब्ल्यूएचओ|डब्ल्यूटीओ|आईएमएफ|विश्व बैंक|सार्क|बिम्सटेक|एससीओ|क्वाड|नाटो|शिखर सम्मेलन|कॉप|अंतरराष्ट्रीय संगठन/.test(ql)) return '🌐 अंतरराष्ट्रीय संगठन व सम्मेलन (Orgs & Summits)';
-      if (/अर्थव्यवस्था|अर्थशास्त्र|आर्थिक|जीडीपी|gdp|जीएनपी|राष्ट्रीय आय|प्रति व्यक्ति आय|आरबीआई|rbi|रेपो|मुद्रास्फीति|मौद्रिक नीति|मौद्रिक प्रणाली|बजट|राजकोषीय|जीएसटी|gst|सेबी|नाबार्ड|पंचवर्षीय योजना|नीति आयोग|गरीबी|बेरोजगारी|मानव विकास|hdi|तृतीयक|1991|lpg सुधार|fdi|अवमूल्यन|लघु उद्योग|स्वयं सहायता समूह|shg|वित्त मंत्री|विनिर्माण|उदारीकरण/.test(ql)) return 'अर्थव्यवस्था (Economy)';
-      if (/2025|2026|2024|जनवरी 20|फरवरी 20|मार्च 20|अप्रैल 20|मई 20|जून 20|जुलाई 20|अगस्त 20|सितंबर 20|अक्टूबर 20|नवंबर 20|दिसंबर 20|नियुक्त|योजना|सूचकांक|रैंकिंग|संधि|पोर्टल|अभियान/.test(ql)) return '📰 योजनाएँ, नियुक्तियाँ व करेंट अफेयर्स';
-      if (/भूगोल|नदी|डेल्टा|पर्वत|हिमालय|दर्रा|पठार|मरुस्थल|थार|मैदान|तटीय|झील|बांध|जलप्रपात|द्वीप|महासागर|सागर|जलसंधि|जलवायु|मानसून|वर्षा|मिट्टी|मृदा|वनस्पति|वन्यजीव|राष्ट्रीय उद्यान|अभयारण्य|जीवमंडल|खनिज|कोयला|लौह अयस्क|स्टील प्लांट|बंदरगाह|राजमार्ग|जनगणना|जनसंख्या|साक्षरता|लिंगानुपात|अक्षांश|देशांतर|सौरमंडल|ग्रह|वायुमंडल|ग्रीनहाउस|ज्वालामुखी|भूकंप|चट्टान|भूस्खलन|भूमि सीमा|pm2\.5/.test(ql)) return 'भूगोल (Geography)';
-      return '🎯 विविध स्टैटिक GK (Miscellaneous)';
-    };
+    const MATH_MAP = window.RP_MATH_MAP;
+    const REAS_MAP = window.RP_REAS_MAP;
+    const GK_MAP = window.RP_GK_MAP;
+    const classifyStaticGk = window.rpClassifyStaticGk;
 
     const byCat = new Map();
     eligibleFull.forEach(t => {
@@ -18024,7 +18148,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             <div class="flex flex-wrap items-center justify-between gap-1.5">
               <div class="flex flex-wrap items-center gap-1">
                 ${h.catLabel ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">${escG(h.catLabel)}</span>` : ''}
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">${escG(qq.m || h.title || h.cat)}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">${escG((typeof window.rpFormatExamTag === 'function' ? window.rpFormatExamTag(qq, null, false) : '') || qq.m || h.title || h.cat)}</span>
               </div>
               <div class="flex items-center gap-1.5">
                 <button type="button" data-gs-report="${i}" class="text-[10px] font-bold px-2 py-0.5 rounded-full border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer">🚩 रिपोर्ट</button>
