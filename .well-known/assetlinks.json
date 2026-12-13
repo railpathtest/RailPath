@@ -1,8 +1,0 @@
-[{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "io.github.railpathtest.twa",
-        "sha256_cert_fingerprints": ["AE:5A:F7:A5:DB:40:1F:ED:45:1B:BA:3D:41:3F:44:9A:AA:CC:45:76:66:C9:30:EA:9E:5C:0B:FA:BD:E6:A4:45"]
-      }
-    }]
