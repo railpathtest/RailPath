@@ -14275,6 +14275,11 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 
       window.rpGetTestNegMode = function(testObj) {
         if (!testObj) return 'default';
+        try {
+          const catNegMap = JSON.parse(localStorage.getItem('rp_cat_neg_mode_v1') || '{}') || {};
+          const catId = testObj.category || '';
+          if (catId && catNegMap[catId] && catNegMap[catId] !== 'default') return catNegMap[catId];
+        } catch (e) {}
         if (testObj.negMode && testObj.negMode !== 'default') return testObj.negMode;
         const secMap = loadSectionTimers();
         const key = `${testObj.category || 'sm'}::${testObj.subject || 'Physics'}`;
@@ -17308,7 +17313,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 font-medium">
                   <span>📝 ${qLen} प्रश्न</span>
                   <span>⏱️ ${mins} मिनट</span>
-                  <span>⚖️ +1 / -1/3</span>
+                  <span>${negBadgeLabel}</span>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5">
                   <button type="button" data-ntpc-start="${escN(t.id)}" class="py-2.5 px-3 rounded-xl ${pausedTest ? 'bg-amber-500 hover:bg-amber-600' : 'bg-indigo-600 hover:bg-indigo-700'} text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer flex items-center justify-center gap-1.5">
@@ -17499,7 +17504,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
                   <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 font-medium">
                     <span>📝 ${qLen} प्रश्न</span>
                     <span>⏱️ ${mins} मिनट</span>
-                    <span>⚖️ +1 / -1/3</span>
+                    <span>${negBadgeLabel}</span>
                     ${prog ? `<span class="text-emerald-600 font-bold">✓ ${prog.accuracy}%</span>` : ''}
                   </div>
                   <div class="grid grid-cols-2 gap-2.5">
@@ -17566,6 +17571,15 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       </div>
     ` : '';
 
+    let activeCatNegMode = '1/3';
+    try {
+      const catNegMap = JSON.parse(localStorage.getItem('rp_cat_neg_mode_v1') || '{}') || {};
+      if (catNegMap[activeCat] && ['1/3', '1/4', 'off'].includes(catNegMap[activeCat])) {
+        activeCatNegMode = catNegMap[activeCat];
+      }
+    } catch (e) {}
+    const negBadgeLabel = activeCatNegMode === 'off' ? '⚖️ +1 / 0 (बंद)' : (activeCatNegMode === '1/4' ? '⚖️ +1 / -1/4' : '⚖️ +1 / -1/3');
+
     const _prevScrollY = window.scrollY || window.pageYOffset || 0;
     cont.innerHTML = `
       <div class="space-y-4">
@@ -17580,8 +17594,13 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             <div class="text-[11px] font-bold text-slate-500">सटीकता</div>
             <div class="text-lg sm:text-xl font-extrabold text-emerald-600 mt-1">${avgAcc !== null ? avgAcc + '%' : '—'}</div>
           </div>
-          <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-xs flex items-center justify-center">
-            <button type="button" id="ntpcResetProgBtn" class="w-full py-1.5 px-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-700 text-xs font-bold transition cursor-pointer">↻ रीसेट</button>
+          <div class="bg-white rounded-2xl border border-slate-200 p-2.5 sm:p-3 shadow-xs flex flex-col justify-between gap-1.5">
+            <select id="ntpcNegModeSelect" aria-label="नेगेटिव मार्किंग" title="नेगेटिव मार्किंग चुनें" class="w-full py-1 px-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 text-indigo-800 text-[11px] font-bold cursor-pointer focus:outline-none">
+              <option value="1/3" ${activeCatNegMode === '1/3' ? 'selected' : ''}>⚖️ -1/3</option>
+              <option value="1/4" ${activeCatNegMode === '1/4' ? 'selected' : ''}>⚖️ -1/4</option>
+              <option value="off" ${activeCatNegMode === 'off' ? 'selected' : ''}>⚖️ बंद (0)</option>
+            </select>
+            <button type="button" id="ntpcResetProgBtn" class="w-full py-1 px-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-700 text-[11px] font-bold transition cursor-pointer">↻ रीसेट</button>
           </div>
         </div>
 
@@ -17641,6 +17660,22 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     if (closeCompBtn) {
       closeCompBtn.addEventListener('click', () => {
         ui.showCompleted = false;
+        window.renderNtpcSection();
+      });
+    }
+
+    const negSel = document.getElementById('ntpcNegModeSelect');
+    if (negSel) {
+      negSel.addEventListener('change', () => {
+        try {
+          const catNegMap = JSON.parse(localStorage.getItem('rp_cat_neg_mode_v1') || '{}') || {};
+          catNegMap[activeCat] = negSel.value;
+          localStorage.setItem('rp_cat_neg_mode_v1', JSON.stringify(catNegMap));
+        } catch (e) {}
+        if (window.showToast) {
+          const msg = negSel.value === 'off' ? '⚖️ नेगेटिव मार्किंग बंद कर दी गई' : `⚖️ नेगेटिव मार्किंग: -${negSel.value}`;
+          window.showToast(msg);
+        }
         window.renderNtpcSection();
       });
     }
