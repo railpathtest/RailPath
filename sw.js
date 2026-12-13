@@ -1,4 +1,4 @@
-const CACHE_NAME = 'railpath-cache-2026-12-12-v1';
+const CACHE_NAME = 'railpath-cache-2026-12-13-v11';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -45,7 +45,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(req).then((c) => c || caches.match('./index.html')))
+        .catch(() => caches.match(req, { ignoreSearch: true }).then((c) => c || caches.match('./index.html')))
     );
     return;
   }
@@ -59,6 +59,6 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req))
+      .catch(() => caches.match(req, { ignoreSearch: true }))
   );
 });
