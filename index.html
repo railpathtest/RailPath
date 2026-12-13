@@ -17087,8 +17087,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     const hasDot = mRaw.includes('•');
     const afterDot = hasDot ? mRaw.split('•').slice(1).join('•').trim() : (mRaw.includes('|') ? mRaw : '');
     const parts = afterDot ? afterDot.split('|').map(x => x.trim()) : [];
-    const rawSub = parts[0] || String(q._sub || q.sub || '').trim();
-    const rawTop = parts[1] || String(q.topic || '').trim();
+    const rawSub = parts[0] || String(q.subject || q._sub || q.sub || '').trim();
+    const rawTop = parts[1] || String(q.topic || q.chapter || '').trim();
     const qChap = String(q.chapter || '').trim();
 
     let subj = '';
@@ -17180,7 +17180,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       if (mRaw.includes('•')) {
         examPrefix = cleanPrefix(mRaw.split('•')[0]);
       } else if (!mRaw.includes('|')) {
-        examPrefix = cleanPrefix(mRaw);
+        const pyqM = mRaw.match(/^(.+?\(\d{2}\/\d{2}\/\d{4}(?:\/\s*S\d+)?\))\s+/);
+        examPrefix = cleanPrefix(pyqM ? pyqM[1] : mRaw);
       }
     }
 
@@ -17432,10 +17433,17 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             if (norm && existingQSet.has(norm)) return;
           }
           const mRaw = String(q.m || '');
-          const cleanM = mRaw.replace(/^.*?•\s*/, '');
-          const parts = cleanM.split('|').map(x => x.trim());
-          const rawSub = parts[0] || String(q._sub || q.sub || '');
-          const rawTop = parts[1] || String(q.topic || '');
+          let rawSub = '';
+          let rawTop = '';
+          if (mRaw.includes('•') || mRaw.includes('|')) {
+            const cleanM = mRaw.replace(/^.*?•\s*/, '');
+            const parts = cleanM.split('|').map(x => x.trim());
+            rawSub = parts[0] || String(q.subject || q._sub || q.sub || '');
+            rawTop = parts[1] || String(q.chapter || q.topic || '');
+          } else {
+            rawSub = String(q.subject || q._sub || q.sub || '');
+            rawTop = String(q.chapter || q.topic || '');
+          }
 
           if (/^Math/i.test(rawSub)) {
             addQ('Maths', MATH_MAP[rawTop] || rawTop || 'संख्या पद्धति (Number System)', q);
