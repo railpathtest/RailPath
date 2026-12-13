@@ -17099,7 +17099,12 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       subj = 'GK';
       topic = RP_GK_MAP[rawTop] || 'योजनाएँ, नियुक्तियाँ व करेंट अफेयर्स';
     } else if (rawTop === 'Static GK' || !rawTop || /^GK/i.test(rawSub) || /^General\s*Awareness/i.test(rawSub)) {
-      const mappedExact = (rawTop && rawTop !== 'Static GK') ? RP_GK_MAP[rawTop] : '';
+      const gkCanonList = Object.values(RP_GK_MAP || {});
+      const rawTopNoEmoji = String(rawTop || '').replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\s]+/u, '').trim();
+      const matchedCanonGk = gkCanonList.find(v => v === rawTop || v.replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\s]+/u, '').trim() === rawTopNoEmoji);
+      const mappedExact = (rawTop && rawTop !== 'Static GK' && rawTop !== 'विविध स्टैटिक GK (Miscellaneous)' && rawTop !== '🎯 विविध स्टैटिक GK (Miscellaneous)')
+        ? (RP_GK_MAP[rawTop] || matchedCanonGk || '')
+        : '';
       if (mappedExact) {
         if (mappedExact === 'भौतिक विज्ञान (Physics)' || mappedExact === 'रसायन विज्ञान (Chemistry)' || mappedExact === 'जीव विज्ञान (Biology)') {
           subj = 'Science';
@@ -17167,9 +17172,31 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     let subj = meta.subject || '';
     let topic = meta.topic || '';
 
-    if (isEn && topic) {
-      const enMatch = topic.match(/\(([^()]+)\)\s*$/);
-      if (enMatch) topic = enMatch[1].trim();
+    if (topic) {
+      topic = topic.replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\s]+/u, '').trim();
+      if (topic.endsWith(')')) {
+        let depth = 0, startIdx = -1;
+        for (let i = topic.length - 1; i >= 0; i--) {
+          if (topic[i] === ')') depth++;
+          else if (topic[i] === '(') {
+            depth--;
+            if (depth === 0) { startIdx = i; break; }
+          }
+        }
+        if (startIdx !== -1) {
+          const inner = topic.slice(startIdx + 1, -1).trim();
+          if (inner && /[A-Za-z]/.test(inner) && !/[\u0900-\u097F]/.test(inner)) {
+            topic = inner;
+          }
+        }
+      }
+      if (/[\u0900-\u097F]/.test(topic)) {
+        if (/करेंट अफेयर्स|योजनाएँ/.test(topic)) topic = 'Current Affairs & Schemes';
+        else {
+          const asciiPart = topic.replace(/[\u0900-\u097F]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
+          if (/[A-Za-z]/.test(asciiPart)) topic = asciiPart.replace(/^[\s•|\-–—:]+|[\s•|\-–—:]+$/g, '').trim();
+        }
+      }
     }
 
     const rightPart = (subj && topic) ? `${subj} | ${topic}` : (subj || topic);
@@ -17400,11 +17427,11 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             addQ('Reasoning', REAS_MAP[rawTop] || rawTop || 'विश्लेषणात्मक तर्क (Analytical Reasoning)', q);
           } else if (/^Phys/i.test(rawSub) || /^Chem/i.test(rawSub) || /^Bio/i.test(rawSub) || /^Science/i.test(rawSub) || rawTop === 'General Science & Life Science (Class 10)') {
             addQ('Science', mapScienceChapter(rawSub, rawTop, q), q);
-          } else if (/^Comp/i.test(rawSub) && catId === 'ntpc') {
-            addQ('Computer', 'कंप्यूटर का परिचय (Computer Basics)', q);
+          } else if (/^Comp/i.test(rawSub)) {
+            addQ('Computer', rawTop || 'कंप्यूटर का परिचय (Computer Basics)', q);
           } else if (/^Current/i.test(rawSub)) {
             addQ('GK & GS', GK_MAP[rawTop] || '📰 योजनाएँ, नियुक्तियाँ व करेंट अफेयर्स', q);
-          } else if (rawTop === 'Static GK' || !rawTop) {
+          } else if (rawTop === 'Static GK' || !rawTop || rawTop === 'विविध स्टैटिक GK (Miscellaneous)' || rawTop === '🎯 विविध स्टैटिक GK (Miscellaneous)') {
             const gkTopic = classifyStaticGk(q);
             if (gkTopic === 'भौतिक विज्ञान (Physics)' || gkTopic === 'रसायन विज्ञान (Chemistry)' || gkTopic === 'जीव विज्ञान (Biology)') {
               addQ('Science', mapScienceChapter(gkTopic, rawTop, q), q);
@@ -17412,7 +17439,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               addQ('GK & GS', gkTopic, q);
             }
           } else {
-            const mappedGk = GK_MAP[rawTop] || '🎯 विविध स्टैटिक GK (Miscellaneous)';
+            const gkVals = Object.values(GK_MAP || {});
+            const rawNoEm = rawTop.replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\s]+/u, '').trim();
+            const canonGk = gkVals.find(v => v === rawTop || v.replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\s]+/u, '').trim() === rawNoEm);
+            const mappedGk = GK_MAP[rawTop] || canonGk || classifyStaticGk(q);
             if (mappedGk === 'भौतिक विज्ञान (Physics)' || mappedGk === 'रसायन विज्ञान (Chemistry)' || mappedGk === 'जीव विज्ञान (Biology)') {
               addQ('Science', mapScienceChapter(mappedGk, rawTop, q), q);
             } else {
