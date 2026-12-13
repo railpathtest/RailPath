@@ -3232,11 +3232,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <div class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" id="clearCacheModal">
 <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl">
 <h3 class="text-lg font-bold text-slate-800 mb-2">🧹 कैश डेटा डिलीट करें?</h3>
-<p class="text-sm text-slate-600 mb-3">यह ब्राउज़र कैश, अनुवाद कैश (Translation Cache) और अस्थायी डेटा को साफ़ कर देगा। आपकी टेस्ट प्रगति सुरक्षित रहेगी।</p>
-<label class="flex items-start gap-2 text-xs text-slate-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5 mb-4 cursor-pointer">
-<input class="mt-0.5 w-4 h-4 accent-amber-600 shrink-0" id="clearCacheIncludeEdits" type="checkbox"/>
-<span>लोकल एडमिन एडिट्स व ओवरराइड्स (Edits / Overrides) भी हटाएँ और डिफ़ॉल्ट डेटा रीलोड करें</span>
-</label>
+<p class="text-sm text-slate-600 mb-4">यह ब्राउज़र कैश, ऑफ़लाइन सेव डेटा (IndexedDB, PDFs, कस्टम कैश) और अनुवाद कैश को पूरी तरह डिलीट कर देगा। आपकी टेस्ट प्रगति सुरक्षित रहेगी।</p>
+
 <div class="flex justify-end gap-2">
 <button class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer" id="cancelClearCacheBtn" type="button">नहीं</button>
 <button class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold cursor-pointer" id="confirmClearCacheBtn" type="button">हाँ, डिलीट करें</button>
@@ -6311,28 +6308,50 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         renderHome();
       });
 
-      window.rpClearCacheData = async function(includeEdits) {
+      window.rpClearCacheData = async function() {
         try {
           if (typeof window.rpClearTransCache === 'function') window.rpClearTransCache();
-          const cacheKeys = [
+          try { sessionStorage.clear(); } catch (e) {}
+          const offlineKeys = [
             'rp_trans_cache_v1',
             'rp_client_cache_ver_v1',
             'rp_seen_app_version_v1',
             'rp_sw_build_ver',
             'rp_html_backup_applied',
-            'rp_offline_dirty'
+            'rp_offline_dirty',
+            'rp_custom_tests_v1',
+            'rp_question_edits_v1',
+            'rp_test_overrides_v1',
+            'rp_category_overrides_v1',
+            'rp_category_order_v1',
+            'rp_test_order_v1',
+            'rp_subject_order_v1',
+            'rp_custom_categories_v1',
+            'rp_custom_subjects_v1',
+            'rp_section_timers_v1',
+            'railpath_admin_custom_data_v1',
+            'railpath_admin_notice_v1'
           ];
-          cacheKeys.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
-          if (includeEdits) {
-            [
-              'rp_question_edits_v1',
-              'rp_test_overrides_v1',
-              'rp_category_overrides_v1',
-              'rp_category_order_v1',
-              'rp_test_order_v1',
-              'rp_subject_order_v1'
-            ].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+          offlineKeys.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+
+          if ('indexedDB' in window) {
+            const dbNames = new Set(['railpath_ext_db_v1', 'railpath_pdf_db_v1']);
+            if (typeof indexedDB.databases === 'function') {
+              try {
+                const dbs = await indexedDB.databases();
+                (dbs || []).forEach(db => { if (db && db.name) dbNames.add(db.name); });
+              } catch (e) {}
+            }
+            await Promise.all(Array.from(dbNames).map(name => new Promise(res => {
+              try {
+                const req = indexedDB.deleteDatabase(name);
+                req.onsuccess = () => res();
+                req.onerror = () => res();
+                req.onblocked = () => res();
+              } catch (e) { res(); }
+            })));
           }
+
           if ('caches' in window) {
             const names = await caches.keys().catch(() => []);
             await Promise.all(names.map(n => caches.delete(n).catch(() => {})));
@@ -6342,14 +6361,12 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             await Promise.all(regs.map(r => r.unregister().catch(() => {})));
           }
         } catch (e) {}
-        if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
-        if (window.showToast) window.showToast('✅ कैश डेटा सफलतापूर्वक डिलीट हो गया!');
+        if (window.showToast) window.showToast('✅ सारा ऑफ़लाइन व कैश डेटा डिलीट हो गया! पेज रीलोड हो रहा है...');
+        setTimeout(() => { try { window.location.reload(); } catch (e) {} }, 600);
       };
 
       document.getElementById('clearCacheDataBtn')?.addEventListener('click', () => {
         document.getElementById('closeSidebarBtn')?.click();
-        const chk = document.getElementById('clearCacheIncludeEdits');
-        if (chk) chk.checked = false;
         document.getElementById('clearCacheModal')?.classList.remove('hidden');
       });
       document.getElementById('cancelClearCacheBtn')?.addEventListener('click', () => {
@@ -6359,9 +6376,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         if (e.target.id === 'clearCacheModal') document.getElementById('clearCacheModal')?.classList.add('hidden');
       });
       document.getElementById('confirmClearCacheBtn')?.addEventListener('click', async () => {
-        const includeEdits = Boolean(document.getElementById('clearCacheIncludeEdits')?.checked);
         document.getElementById('clearCacheModal')?.classList.add('hidden');
-        await window.rpClearCacheData(includeEdits);
+        await window.rpClearCacheData();
       });
 
       document.getElementById('prevBtn').addEventListener('click', () => {
