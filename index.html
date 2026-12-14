@@ -1066,13 +1066,16 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <img alt="Profile" class="w-full h-full object-cover" id="user-avatar" src="https://lh3.googleusercontent.com/a/ACg8ocKEMy7PoNQZAY4zofdO7PhxhcyKXXtcdEtfiI2jZNONOHcdF67s=s96-c"/>
 <span class="hidden w-full h-full bg-indigo-600 text-white text-sm font-bold flex items-center justify-center" id="user-avatar-fallback">B</span>
 </button>
-<div class="hidden absolute right-0 top-11 w-56 bg-white border border-slate-200 rounded-2xl shadow-lg p-3 z-50" id="user-profile-menu">
+<div class="hidden absolute right-0 top-11 w-64 bg-white border border-slate-200 rounded-2xl shadow-lg p-3 z-50" id="user-profile-menu">
 <div class="pb-2.5 mb-2 border-b border-slate-100">
 <div class="text-xs font-bold text-slate-800 truncate" id="user-name">Balkrishna kumar</div>
-<div class="text-[11px] font-semibold text-emerald-600 mt-0.5" id="cloud-sync-badge">☁️ सिंक्ड</div>
-<div class="text-[11px] font-semibold text-indigo-600 mt-0.5" id="user-login-count">🔐 लॉग-इन: 179 बार</div>
+<div class="text-[11px] font-semibold text-emerald-600 mt-0.5 whitespace-nowrap truncate" id="cloud-sync-badge">☁️ सिंक्ड</div>
+<div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1.5" id="cloud-sync-progress-wrap">
+<div class="h-full bg-emerald-500 rounded-full transition-all duration-300 ease-out" id="cloud-sync-progress-bar" style="width: 100%;"></div>
 </div>
-<button class="w-full flex items-center justify-center gap-1.5 px-3 py-2 mb-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition cursor-pointer" id="btn-cloud-sync-now" type="button">
+<div class="text-[11px] font-semibold text-indigo-600 mt-1 whitespace-nowrap truncate" id="user-login-count">🔐 लॉग-इन: 179 बार</div>
+</div>
+<button class="w-full flex items-center justify-center gap-1.5 px-3 py-2 mb-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition cursor-pointer whitespace-nowrap" id="btn-cloud-sync-now" type="button">
 <span>🔄</span><span>अभी सिंक करें</span>
 </button>
 <button class="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-500 text-rose-700 hover:text-white text-xs font-bold transition cursor-pointer" id="btn-google-logout" type="button">
@@ -1092,6 +1095,9 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 </div>
 <button class="px-3 py-2 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs cursor-pointer shrink-0 whitespace-nowrap" id="openGlobalSearchBtn" title="सभी कैटेगरी के प्रश्न और हल खोजें" type="button">🔎 प्रश्न खोजें</button>
 </div>
+</div>
+<div class="hidden absolute left-0 right-0 bottom-0 h-[3px] bg-slate-200/70 overflow-hidden pointer-events-none" id="rp-header-sync-line">
+<div class="h-full bg-indigo-600 transition-all duration-300 ease-out" id="rp-header-sync-fill" style="width: 0%;"></div>
 </div>
 </header>
 <!-- Main Content Container -->
@@ -6978,7 +6984,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         if (!window.__rpFirebaseReady && window.__rpTryInitFirebase) {
           await window.__rpTryInitFirebase();
         }
-        if (window.saveProgressToCloud) {
+        if (window.saveProgressToCloud && currentUser) {
           await window.saveProgressToCloud();
           if (window.syncAllMediaWithCloud) await window.syncAllMediaWithCloud();
         }
@@ -7071,31 +7077,99 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       authToast.classList.remove("hidden");
     }
 
+    let _rpSyncProgTimer = null;
+    let _rpSyncHideTimer = null;
+    let _rpSyncPct = 100;
+    function updateSyncProgressLine(pct, barColorCls, showHeaderLine) {
+      const menuBar = document.getElementById("cloud-sync-progress-bar");
+      const hdrLine = document.getElementById("rp-header-sync-line");
+      const hdrFill = document.getElementById("rp-header-sync-fill");
+      if (menuBar) {
+        menuBar.style.width = `${pct}%`;
+        menuBar.className = `h-full rounded-full transition-all duration-300 ease-out ${barColorCls}`;
+      }
+      if (hdrLine && hdrFill) {
+        if (showHeaderLine) hdrLine.classList.remove("hidden");
+        hdrFill.style.width = `${pct}%`;
+        hdrFill.className = `h-full transition-all duration-300 ease-out ${barColorCls}`;
+      }
+    }
     function setSyncStatus(text) {
-      let displayTxt = text;
-      if (text === "☁️ सिंक्ड" && typeof window.getNtpcProg === 'function') {
+      const cleanText = String(text || '').replace(/\s+/g, ' ').trim();
+      let displayTxt = cleanText;
+      if (cleanText === "☁️ सिंक्ड" && typeof window.getNtpcProg === 'function') {
         const np = window.getNtpcProg() || {};
         const shCnt = Object.keys(np.completedShifts || {}).length;
         const mnCnt = Object.keys(np.completedMiniSets || {}).length;
         displayTxt = `☁️ सिंक्ड (NTPC: ${shCnt} शिफ्ट, ${mnCnt} सेट)`;
       }
-      if (syncBadge) syncBadge.textContent = displayTxt;
+      if (_rpSyncProgTimer) { clearInterval(_rpSyncProgTimer); _rpSyncProgTimer = null; }
+      if (_rpSyncHideTimer) { clearTimeout(_rpSyncHideTimer); _rpSyncHideTimer = null; }
+      const isSyncing = cleanText.includes('⏳');
+      const isError = cleanText.includes('⚠️') || cleanText.includes('त्रुटि');
+      const isOffline = cleanText.includes('📴') || cleanText.includes('ऑफलाइन') || cleanText.includes('ऑफ़लाइन');
+      if (isSyncing) {
+        _rpSyncPct = 18;
+        updateSyncProgressLine(_rpSyncPct, 'bg-indigo-600', true);
+        _rpSyncProgTimer = setInterval(() => {
+          _rpSyncPct = Math.min(92, _rpSyncPct + Math.max(3, Math.round((92 - _rpSyncPct) * 0.25)));
+          updateSyncProgressLine(_rpSyncPct, 'bg-indigo-600', true);
+          if (syncBadge) syncBadge.textContent = `${displayTxt} (${_rpSyncPct}%)`;
+          if (_rpSyncPct >= 92 && _rpSyncProgTimer) {
+            clearInterval(_rpSyncProgTimer);
+            _rpSyncProgTimer = null;
+          }
+        }, 220);
+      } else if (isError) {
+        _rpSyncPct = 100;
+        updateSyncProgressLine(100, 'bg-rose-500', true);
+        _rpSyncHideTimer = setTimeout(() => {
+          const hdrLine = document.getElementById("rp-header-sync-line");
+          if (hdrLine) hdrLine.classList.add("hidden");
+        }, 1200);
+      } else if (isOffline) {
+        _rpSyncPct = 40;
+        updateSyncProgressLine(40, 'bg-slate-400', false);
+        const hdrLine = document.getElementById("rp-header-sync-line");
+        if (hdrLine) hdrLine.classList.add("hidden");
+      } else {
+        _rpSyncPct = 100;
+        updateSyncProgressLine(100, 'bg-emerald-500', true);
+        _rpSyncHideTimer = setTimeout(() => {
+          const hdrLine = document.getElementById("rp-header-sync-line");
+          const hdrFill = document.getElementById("rp-header-sync-fill");
+          if (hdrLine) hdrLine.classList.add("hidden");
+          if (hdrFill) hdrFill.style.width = '0%';
+        }, 800);
+      }
+      if (syncBadge) {
+        syncBadge.textContent = isSyncing ? `${displayTxt} (${_rpSyncPct}%)` : displayTxt;
+        syncBadge.title = displayTxt;
+        let colorCls = 'text-emerald-600';
+        if (isSyncing) colorCls = 'text-indigo-600';
+        else if (isError) colorCls = 'text-rose-600';
+        else if (isOffline) colorCls = 'text-slate-500';
+        syncBadge.className = `text-[11px] font-semibold mt-0.5 whitespace-nowrap truncate ${colorCls}`;
+      }
       const stBadge = document.getElementById("st-sync-badge");
       if (stBadge) {
-        stBadge.textContent = text;
+        stBadge.textContent = cleanText;
+        stBadge.title = cleanText;
+        stBadge.classList.add("whitespace-nowrap", "truncate", "max-w-[185px]", "sm:max-w-none");
         stBadge.classList.toggle("hidden", !currentUser);
       }
       const admBadge = document.getElementById("admCloudSyncBadge");
       if (admBadge) {
-        admBadge.textContent = text;
-        if (text.includes('⏳')) {
-          admBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap';
-        } else if (text.includes('⚠️') || text.includes('त्रुटि')) {
-          admBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap';
-        } else if (text.includes('📴') || text.includes('ऑफलाइन')) {
-          admBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap';
+        admBadge.textContent = cleanText;
+        admBadge.title = cleanText;
+        if (cleanText.includes('⏳')) {
+          admBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap truncate max-w-[185px] sm:max-w-none';
+        } else if (cleanText.includes('⚠️') || cleanText.includes('त्रुटि')) {
+          admBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap truncate max-w-[185px] sm:max-w-none';
+        } else if (cleanText.includes('📴') || cleanText.includes('ऑफलाइन') || cleanText.includes('ऑफ़लाइन')) {
+          admBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap truncate max-w-[185px] sm:max-w-none';
         } else {
-          admBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap';
+          admBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap truncate max-w-[185px] sm:max-w-none';
         }
       }
     }
@@ -7175,16 +7249,45 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       if (cloudApp.notice && typeof cloudApp.notice === 'object') {
         try { localStorage.setItem(APP_META_KEYS.notice, JSON.stringify(cloudApp.notice)); } catch (e) {}
       }
-      if (Array.isArray(cloudApp.reports)) {
-        try {
-          const localReports = JSON.parse(localStorage.getItem(APP_META_KEYS.reports) || '[]') || [];
-          const repMap = {};
-          localReports.forEach(r => { if (r && r.id) repMap[String(r.id)] = r; });
-          cloudApp.reports.forEach(r => { if (r && r.id) repMap[String(r.id)] = r; });
-          const mergedReports = Object.values(repMap).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-          localStorage.setItem(APP_META_KEYS.reports, JSON.stringify(mergedReports));
-        } catch (e) {}
-      }
+      let reportsNeedsUpload = false;
+      try {
+        const localReports = JSON.parse(localStorage.getItem(APP_META_KEYS.reports) || '[]') || [];
+        const deletedMap = JSON.parse(localStorage.getItem('rp_reports_deleted_v1') || '{}') || {};
+        const reportsDirtyAt = Number(localStorage.getItem('rp_reports_dirty_at') || 0);
+        const cloudReports = Array.isArray(cloudApp.reports) ? cloudApp.reports : [];
+        const repMap = {};
+        const cloudIds = new Set();
+        cloudReports.forEach(r => {
+          if (!r || !r.id) return;
+          const rid = String(r.id);
+          cloudIds.add(rid);
+          const delTs = Number(deletedMap[rid] || 0);
+          const rTs = Number(r.updatedAt || r.createdAt || 0);
+          if (delTs && delTs >= rTs) {
+            reportsNeedsUpload = true;
+            return;
+          }
+          repMap[rid] = r;
+        });
+        localReports.forEach(r => {
+          if (!r || !r.id) return;
+          const rid = String(r.id);
+          if (!cloudIds.has(rid)) {
+            repMap[rid] = r;
+            reportsNeedsUpload = true;
+          } else {
+            const cld = repMap[rid];
+            const locTs = Number(r.updatedAt || r.createdAt || 0);
+            const cldTs = Number((cld && (cld.updatedAt || cld.createdAt)) || 0);
+            if (!cld || locTs > cldTs || (reportsDirtyAt > Number(cloudApp.updatedAt || 0) && Boolean(r.resolved) !== Boolean(cld.resolved))) {
+              repMap[rid] = r;
+              reportsNeedsUpload = true;
+            }
+          }
+        });
+        const mergedReports = Object.values(repMap).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        localStorage.setItem(APP_META_KEYS.reports, JSON.stringify(mergedReports));
+      } catch (e) {}
       if (typeof cloudApp.adminPin === 'string' && cloudApp.adminPin.trim()) {
         try { localStorage.setItem(APP_META_KEYS.pin, cloudApp.adminPin); } catch (e) {}
       }
@@ -7201,7 +7304,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       if (window.railpathMediaBridge && window.railpathMediaBridge.refreshMetaUI) {
         window.railpathMediaBridge.refreshMetaUI();
       }
-      return false;
+      return reportsNeedsUpload;
     }
 
     function blobToDataUrlCloud(blob) {
@@ -8144,14 +8247,19 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     let _rpCloudSaving = false;
     let _rpCloudSaveQueued = false;
     window.saveProgressToCloud = async function () {
-      if (!currentUser) return;
+      if (navigator.onLine === false) {
+        try { localStorage.setItem('rp_offline_dirty', String(Date.now())); } catch (e) {}
+        setSyncStatus("📴 ऑफलाइन (लोकल सेव)");
+        return;
+      }
+      if (!currentUser || !db || !doc || !setDoc) return;
       if (_rpCloudSaving) {
         _rpCloudSaveQueued = true;
         return;
       }
       _rpCloudSaving = true;
       try {
-        setSyncStatus("⏳ सेव हो रहा है...");
+        setSyncStatus("⏳ सिंक हो रहा है...");
         const ref = doc(db, "users", currentUser.uid, "data", "rrb_sci_mock_1_35_progress");
         const np = (typeof window.getNtpcProg === 'function') ? window.getNtpcProg() : null;
         const compactPaused = {};
@@ -8195,7 +8303,11 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           throw mainRes.reason;
         }
         if (mainRes.status === 'fulfilled' && ntpcRes.status === 'fulfilled') {
-          try { localStorage.removeItem('rp_offline_dirty'); } catch (e) {}
+          try {
+            localStorage.removeItem('rp_offline_dirty');
+            localStorage.removeItem('rp_reports_dirty_at');
+            localStorage.removeItem('rp_reports_deleted_v1');
+          } catch (e) {}
         }
         setSyncStatus("☁️ सिंक्ड");
       } catch (err) {
@@ -8330,17 +8442,31 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           }
           const stUp = window.applyCloudSyllabusTracker ? window.applyCloudSyllabusTracker(sData.syllabusTracker) : false;
           const drUp = window.applyCloudDailyRoutine ? window.applyCloudDailyRoutine(sData.dailyRoutine) : false;
-          if (sData.appSettings) applyAppSettingsFromCloud(sData.appSettings);
+          let appUp = false;
+          if (sData.appSettings) {
+            appUp = applyAppSettingsFromCloud(sData.appSettings) || appUp;
+          } else {
+            try {
+              const localReps = JSON.parse(localStorage.getItem(APP_META_KEYS.reports) || '[]') || [];
+              if (localReps.length > 0 || localStorage.getItem('rp_reports_dirty_at')) appUp = true;
+            } catch (e) {}
+          }
           if (typeof renderHome === 'function' && !document.getElementById('homeView')?.classList.contains('hidden')) renderHome();
           if (state.categoryFilter === 'ntpc' && typeof window.renderNtpcSection === 'function') window.renderNtpcSection();
           if (state.showAnalytics && typeof renderAnalytics === 'function') renderAnalytics();
-          return needsUp || ntpcUp || stUp || drUp;
+          return needsUp || ntpcUp || stUp || drUp || appUp;
         };
 
         window.syncFromCloud = async function(silent) {
+          if (navigator.onLine === false) {
+            if (!silent) setSyncStatus("📴 ऑफलाइन (लोकल सेव)");
+            return;
+          }
           if (!currentUser || !db || !doc || !getDoc) return;
           try {
             if (!silent) setSyncStatus("⏳ सिंक हो रहा है...");
+            let hasDirtyLocal = false;
+            try { hasDirtyLocal = Boolean(localStorage.getItem('rp_offline_dirty') || localStorage.getItem('rp_reports_dirty_at')); } catch (e) {}
             const sRef = doc(db, "users", currentUser.uid, "data", "rrb_sci_mock_1_35_progress");
             const nRef = doc(db, "users", currentUser.uid, "data", "railpath_ntpc_progress");
             const [sSnap, nSnap] = await Promise.all([getDoc(sRef), getDoc(nRef).catch(() => null)]);
@@ -8357,7 +8483,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               }
               return;
             }
-            const needsUp = window.applyCloudSnapshotData(sData);
+            const needsUp = window.applyCloudSnapshotData(sData) || hasDirtyLocal;
             if (needsUp) {
               await window.saveProgressToCloud();
             } else {
@@ -8498,9 +8624,9 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             progressNeedsUpload = true;
           }
           const drNeedsUpload = window.applyCloudDailyRoutine ? window.applyCloudDailyRoutine(data.dailyRoutine) : false;
-          const appNeedsUpload = !data.appSettings;
+          let appNeedsUpload = !data.appSettings;
           if (data.appSettings) {
-            applyAppSettingsFromCloud(data.appSettings);
+            appNeedsUpload = applyAppSettingsFromCloud(data.appSettings) || appNeedsUpload;
           }
 
           // Google Login Counter (increment once per browser session)
@@ -8596,7 +8722,11 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             ]);
           }
 
-          try { localStorage.removeItem('rp_offline_dirty'); } catch (e) {}
+          try {
+            localStorage.removeItem('rp_offline_dirty');
+            localStorage.removeItem('rp_reports_dirty_at');
+            localStorage.removeItem('rp_reports_deleted_v1');
+          } catch (e) {}
           setSyncStatus("☁️ सिंक्ड");
           if (typeof renderHome === 'function' && !document.getElementById('homeView')?.classList.contains('hidden')) renderHome();
           if (window.syncRailPathToSyllabus) window.syncRailPathToSyllabus(state.progress);
@@ -12750,8 +12880,26 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         try { return JSON.parse(localStorage.getItem(REPORTS_KEY) || '[]') || []; } catch (e) { return []; }
       }
       function saveReports(arr) {
-        try { localStorage.setItem(REPORTS_KEY, JSON.stringify(arr)); } catch (e) {}
-        if (window.saveProgressToCloud) window.saveProgressToCloud();
+        const nowTs = Date.now();
+        try {
+          const prev = loadReports();
+          const nextIds = new Set((arr || []).map(r => r && r.id ? String(r.id) : ''));
+          const delMap = JSON.parse(localStorage.getItem('rp_reports_deleted_v1') || '{}') || {};
+          prev.forEach(r => {
+            if (r && r.id && !nextIds.has(String(r.id))) {
+              delMap[String(r.id)] = nowTs;
+            }
+          });
+          localStorage.setItem('rp_reports_deleted_v1', JSON.stringify(delMap));
+          localStorage.setItem(REPORTS_KEY, JSON.stringify(arr));
+          localStorage.setItem('rp_offline_dirty', String(nowTs));
+          localStorage.setItem('rp_reports_dirty_at', String(nowTs));
+        } catch (e) {}
+        if (navigator.onLine !== false && window.saveProgressToCloud) {
+          window.saveProgressToCloud();
+        } else if (navigator.onLine === false && window.rpSetSyncStatus) {
+          window.rpSetSyncStatus("📴 ऑफलाइन (लोकल सेव)");
+        }
       }
 
       const reportModal = document.getElementById('reportQuestionModal');
@@ -12807,8 +12955,9 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           qSnippet: (document.getElementById('qText')?.textContent || '').trim().slice(0, 120)
         };
         const reports = loadReports();
+        const repNow = Date.now();
         reports.unshift({
-          id: 'rep-' + Date.now(),
+          id: 'rep-' + repNow,
           testId: p.testId,
           qIdx: p.qIdx,
           ntpcShiftId: p.ntpcShiftId || null,
@@ -12817,13 +12966,16 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           qSnippet: p.qSnippet || '',
           reason: reportReason?.value || 'गलत उत्तर / विकल्प',
           note: (reportNote?.value || '').trim(),
-          createdAt: Date.now(),
+          createdAt: repNow,
+          updatedAt: repNow,
           resolved: false
         });
         saveReports(reports);
         if (typeof renderAdminReports === 'function') renderAdminReports();
         if (reportStatus) {
-          reportStatus.textContent = '✅ आपकी रिपोर्ट Admin को भेज दी गई है!';
+          reportStatus.textContent = (navigator.onLine === false)
+            ? '✅ रिपोर्ट ऑफ़लाइन सेव हो गई! ऑनलाइन आने पर अपने-आप सिंक होगी।'
+            : '✅ आपकी रिपोर्ट Admin को भेज दी गई है!';
           reportStatus.classList.remove('hidden');
         }
         pendingReportPayload = null;
@@ -13315,7 +13467,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           if (window.rpRefreshAllViews) window.rpRefreshAllViews();
         } catch (err) {}
         if (reportId) {
-          const reps = loadReports().map(r => r.id === reportId ? Object.assign({}, r, { resolved: true }) : r);
+          const reps = loadReports().map(r => r.id === reportId ? Object.assign({}, r, { resolved: true, updatedAt: Date.now() }) : r);
           saveReports(reps);
           renderAdminReports();
         }
@@ -13499,7 +13651,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         } catch (err) {}
 
         // Mark report as resolved
-        const reps = loadReports().map(r => r.id === reportId ? Object.assign({}, r, { resolved: true }) : r);
+        const reps = loadReports().map(r => r.id === reportId ? Object.assign({}, r, { resolved: true, updatedAt: Date.now() }) : r);
         saveReports(reps);
         renderAdminReports();
 
@@ -13571,14 +13723,14 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             if (window.rpApplyQuestionEdits) window.rpApplyQuestionEdits(edits);
             if (window.rpRefreshAllViews) window.rpRefreshAllViews();
           } catch (err) {}
-          reports = reports.map(r => r.id === id ? Object.assign({}, r, { resolved: true }) : r);
+          reports = reports.map(r => r.id === id ? Object.assign({}, r, { resolved: true, updatedAt: Date.now() }) : r);
           saveReports(reports);
           renderAdminReports();
           if (window.showToast) window.showToast('✅ रिपोर्ट किया गया प्रश्न टेस्ट से हटा दिया गया!');
           return;
         }
         if (act === 'toggle') {
-          reports = reports.map(r => r.id === id ? Object.assign({}, r, { resolved: !r.resolved }) : r);
+          reports = reports.map(r => r.id === id ? Object.assign({}, r, { resolved: !r.resolved, updatedAt: Date.now() }) : r);
         } else {
           reports = reports.filter(r => r.id !== id);
         }
