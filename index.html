@@ -4849,16 +4849,19 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           `;
         }).join('');
 
+        const isMultiSet = totalSets > 1;
         return `
-          <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 class="font-bold text-slate-900 text-sm sm:text-base">${grpIdx}. ${grp.chapName}</h3>
-              <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold shrink-0">${totalQ} प्रश्न • ${totalSets} सेट</span>
+          <div class="${isMultiSet ? 'col-span-full ' : ''}bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3 flex flex-col justify-between">
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="font-bold text-slate-900 text-sm sm:text-base">${grpIdx}. ${grp.chapName}</h3>
+                <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold shrink-0">${totalQ} प्रश्न • ${totalSets} सेट</span>
+              </div>
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold">पूर्ण: ${doneSets} / ${totalSets}</span>
+              </div>
             </div>
-            <div>
-              <span class="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold">पूर्ण: ${doneSets} / ${totalSets}</span>
-            </div>
-            <div class="space-y-2.5 pt-1">
+            <div class="${isMultiSet ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3' : 'space-y-2.5'} pt-1">
               ${setsHtml}
             </div>
           </div>
@@ -13082,10 +13085,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               if (subjEl && p0.subject) subjEl.value = p0.subject;
               const minsEl = document.getElementById('admHtmlMins');
               if (minsEl && p0.mins) minsEl.value = p0.mins;
-              if (admHtmlTargetSelect && p0.category) {
-                const hasOpt = Array.from(admHtmlTargetSelect.options).some(o => o.value === p0.category);
-                if (hasOpt) admHtmlTargetSelect.value = p0.category;
-              }
+
               showHtmlStatus(`✅ ${p0.questions.length} प्रश्न मिले — सीधे बाकी टेस्ट के इंटरफ़ेस में जुड़ जाएगा!`, false);
             } else if (preview && preview.length > 1) {
               const totQ = preview.reduce((s, t) => s + (t.questions?.length || 0), 0);
@@ -14543,7 +14543,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 
           // Case 1: Array of test objects ([{ title/name, questions: [...] }, ...]) or wrapper object ({ tests/sets/shifts/papers/data: [...] })
           const wrapperArr = !Array.isArray(parsed) && parsed && typeof parsed === 'object'
-            ? (parsed.tests || parsed.sets || parsed.shifts || parsed.papers || parsed.quizzes || (Array.isArray(parsed.data) ? parsed.data : null) || (parsed.test && typeof parsed.test === 'object' ? [parsed.test] : null) || (parsed.quiz && typeof parsed.quiz === 'object' ? [parsed.quiz] : null))
+            ? (parsed.TESTS_DATA || parsed.tests || parsed.sets || parsed.shifts || parsed.papers || parsed.quizzes || (Array.isArray(parsed.data) ? parsed.data : null) || (parsed.test && typeof parsed.test === 'object' ? [parsed.test] : null) || (parsed.quiz && typeof parsed.quiz === 'object' ? [parsed.quiz] : null))
             : null;
           const multiArr = (Array.isArray(parsed) && parsed.length && parsed.some(x => getTestQuestions(x) !== null))
             ? parsed
@@ -14899,9 +14899,35 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         window.__rpLastUploadedBulkFileName = String(f.name || '').replace(/\.(json|csv|txt)$/i, '').trim();
         const reader = new FileReader();
         reader.onload = () => {
-          document.getElementById('admBulkQText').value = String(reader.result || '');
+          const rawTxt = String(reader.result || '');
+          document.getElementById('admBulkQText').value = rawTxt;
           const titleInp = document.getElementById('admNewTestTitleHi');
-          if (titleInp && !titleInp.value.trim() && window.__rpLastUploadedBulkFileName) {
+          const titleEnInp = document.getElementById('admNewTestTitleEn');
+          const catSel = document.getElementById('admNewTestCat');
+          const subjSel = document.getElementById('admNewTestSubj');
+          const minsInp = document.getElementById('admNewTestMins');
+          let parsedSingle = null;
+          try {
+            if (typeof window.rpParseBulkTests === 'function') {
+              const gs = window.rpParseBulkTests(rawTxt, { titleHi: '', subject: '', mins: 15, category: '' });
+              if (Array.isArray(gs) && gs.length === 1) parsedSingle = gs[0];
+            }
+          } catch (err) {}
+          if (parsedSingle) {
+            if (titleInp) titleInp.value = parsedSingle.titleHi || window.__rpLastUploadedBulkFileName || '';
+            if (titleEnInp && parsedSingle.titleEn) titleEnInp.value = parsedSingle.titleEn;
+
+            if (subjSel && parsedSingle.subject) {
+              if (!Array.from(subjSel.options).some(o => o.value === parsedSingle.subject)) {
+                const opt = document.createElement('option');
+                opt.value = parsedSingle.subject;
+                opt.textContent = parsedSingle.subject;
+                subjSel.insertBefore(opt, subjSel.querySelector('option[value="__new_subj__"]') || null);
+              }
+              subjSel.value = parsedSingle.subject;
+            }
+            if (minsInp && parsedSingle.mins) minsInp.value = parsedSingle.mins;
+          } else if (titleInp && !titleInp.value.trim() && window.__rpLastUploadedBulkFileName) {
             titleInp.value = window.__rpLastUploadedBulkFileName;
           }
           updateBulkPreview();
@@ -16065,7 +16091,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           const tHi = (g.titleHi || effTitleHi || `Test ${idx + 1}`).trim();
           const tEn = (g.titleEn || tHi).trim();
           const tSubj = (g.subject || subj || 'Mixed').trim();
-          const tCat = resolveValidCategory(g.category, cat);
+          const tCat = cat || resolveValidCategory(g.category, 'sm');
           const tMins = Math.max(1, parseInt(g.mins || mins, 10) || mins);
           const negVal = document.getElementById('admNewTestNeg')?.value || 'default';
           return {
@@ -16100,10 +16126,17 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         const totalQs = createdTests.reduce((s, t) => s + t.questions.length, 0);
         const syncErrCode = ctSyncRes && ctSyncRes.error ? (ctSyncRes.error.code || ctSyncRes.error.message || '') : '';
         const ctSyncLbl = (ctSyncRes && ctSyncRes.offline) ? '📴 ऑफलाइन (लोकल सेव)' : (ctSyncRes && ctSyncRes.error ? `⚠️ सिंक त्रुटि${syncErrCode ? ' (' + syncErrCode + ')' : ''}` : '☁️ क्लाउड सिंक: हो गया');
+        if (createdTests.length && typeof state !== 'undefined') {
+          state.categoryFilter = createdTests[0].category;
+          state.subjectFilter = createdTests[0].subject;
+        }
+        const catShort = (typeof window.rpGetCategoryShortTitle === 'function' && createdTests.length)
+          ? window.rpGetCategoryShortTitle(createdTests[0].category)
+          : (createdTests[0]?.category || '');
         if (stEl) {
           stEl.textContent = createdTests.length > 1
-            ? `✅ ${createdTests.length} अलग-अलग टेस्ट (${totalQs} प्रश्न) जुड़ गए! • ${ctSyncLbl}`
-            : `✅ "${createdTests[0].titleHi}" (${totalQs} प्रश्न) जुड़ गया! • ${ctSyncLbl}`;
+            ? `✅ ${createdTests.length} अलग-अलग टेस्ट (${totalQs} प्रश्न) [${catShort}] में जुड़ गए! • ${ctSyncLbl}`
+            : `✅ "${createdTests[0].titleHi}" (${totalQs} प्रश्न) [${catShort} • ${createdTests[0].subject}] में जुड़ गया! • ${ctSyncLbl}`;
         }
         document.getElementById('admNewTestTitleHi').value = '';
         document.getElementById('admNewTestTitleEn').value = '';
@@ -16112,7 +16145,9 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         window.rpRefreshCategoryDropdowns();
         refreshSubjectDropdown();
         renderAdminCustomTestsList();
-        if (typeof window.renderHome === 'function') window.renderHome();
+        if (typeof window.rpRenderAdminHtmlList === 'function') window.rpRenderAdminHtmlList();
+        if (typeof window.__rpRefreshAllUi === 'function') window.__rpRefreshAllUi();
+        else if (typeof window.renderHome === 'function') window.renderHome();
       });
 
       // B. Question Search & Direct Edit
