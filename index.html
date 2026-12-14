@@ -3468,20 +3468,31 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             if (b.localStorage[k] === null || b.localStorage[k] === undefined) return;
             if (k === 'rp_custom_tests_v1') {
               try {
-                window.__rpMergeCustomTestsIntoData(JSON.parse(b.localStorage[k]));
+                const incoming = JSON.parse(b.localStorage[k]) || [];
+                let existingLocal = [];
+                try { existingLocal = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (_) {}
+                const mergedMap = new Map();
+                if (Array.isArray(incoming)) incoming.forEach(ct => { if (ct && ct.id) mergedMap.set(ct.id, ct); });
+                if (Array.isArray(existingLocal)) existingLocal.forEach(ct => { if (ct && ct.id) mergedMap.set(ct.id, ct); });
+                const mergedList = Array.from(mergedMap.values());
+                window.__rpMergeCustomTestsIntoData(mergedList);
+                try { localStorage.setItem('rp_custom_tests_v1', JSON.stringify(mergedList)); } catch (_) {}
               } catch (e) {}
+              return;
             }
-            try { localStorage.setItem(k, b.localStorage[k]); } catch (ex) {
-              if (k === 'rp_custom_tests_v1') {
-                try { localStorage.removeItem('rp_custom_tests_v1'); } catch (_) {}
-              }
-            }
+            try { localStorage.setItem(k, b.localStorage[k]); } catch (ex) {}
           });
         }
         if (typeof restoreBackupPayload === 'function') {
           await restoreBackupPayload(b, true);
         }
       }
+      try {
+        const localCustom = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || [];
+        if (Array.isArray(localCustom) && localCustom.length) {
+          window.__rpMergeCustomTestsIntoData(localCustom);
+        }
+      } catch (e) {}
       if (persistToIdb && window.__rpSaveExtDb) {
         await window.__rpSaveExtDb(payload);
       }
@@ -13023,12 +13034,32 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 
       const admHtmlModeSelect = document.getElementById('admHtmlModeSelect');
       const admHtmlIframeMetaRow = document.getElementById('admHtmlIframeMetaRow');
-      admHtmlFile?.addEventListener('change', () => {
+      admHtmlFile?.addEventListener('change', async () => {
         const files = Array.from(admHtmlFile?.files || []);
         if (!files.length || !admHtmlTitle) return;
         if (files.length === 1) {
           const baseName = files[0].name.replace(/\.(html?|htm)$/i, '').trim();
           if (baseName) admHtmlTitle.value = baseName;
+          try {
+            const content = await files[0].text();
+            const preview = window.rpExtractTestsFromHtml(content, { title: '', subject: '', mins: 15, category: admHtmlTargetSelect?.value || 'sm' });
+            if (preview && preview.length === 1) {
+              const p0 = preview[0];
+              if (p0.titleHi) admHtmlTitle.value = p0.titleHi;
+              const subjEl = document.getElementById('admHtmlSubj');
+              if (subjEl && p0.subject) subjEl.value = p0.subject;
+              const minsEl = document.getElementById('admHtmlMins');
+              if (minsEl && p0.mins) minsEl.value = p0.mins;
+              if (admHtmlTargetSelect && p0.category) {
+                const hasOpt = Array.from(admHtmlTargetSelect.options).some(o => o.value === p0.category);
+                if (hasOpt) admHtmlTargetSelect.value = p0.category;
+              }
+              showHtmlStatus(`✅ ${p0.questions.length} प्रश्न मिले — सीधे बाकी टेस्ट के इंटरफ़ेस में जुड़ जाएगा!`, false);
+            } else if (preview && preview.length > 1) {
+              const totQ = preview.reduce((s, t) => s + (t.questions?.length || 0), 0);
+              showHtmlStatus(`✅ ${preview.length} टेस्ट (${totQ} प्रश्न) मिले — सीधे बाकी टेस्ट के इंटरफ़ेस में जुड़ जाएँगे!`, false);
+            }
+          } catch (e) {}
         } else {
           admHtmlTitle.value = '';
           showHtmlStatus(`📑 ${files.length} HTML फ़ाइलें चुनी गईं — हर फ़ाइल अपने नाम से अलग टेस्ट बनेगी!`, false);
@@ -13079,7 +13110,54 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           };
         };
 
-        // 1. Try extracting embedded JSON/JS arrays (TESTS_DATA, NTPC_SHIFTS_DATA, QUESTIONS, or <script type="application/json">)
+        const extractBalancedLiteral = (code, startIdx) => {
+          const openCh = code[startIdx];
+          if (openCh !== '{' && openCh !== '[') return '';
+          let depth = 0;
+          let inStr = null;
+          let esc = false;
+          let inLineComment = false;
+          let inBlockComment = false;
+          for (let i = startIdx; i < code.length; i++) {
+            const ch = code[i];
+            const next = code[i + 1];
+            if (inLineComment) {
+              if (ch === '\n' || ch === '\r') inLineComment = false;
+              continue;
+            }
+            if (inBlockComment) {
+              if (ch === '*' && next === '/') { inBlockComment = false; i++; }
+              continue;
+            }
+            if (inStr) {
+              if (esc) { esc = false; continue; }
+              if (ch === '\\') { esc = true; continue; }
+              if (ch === inStr) { inStr = null; }
+              continue;
+            }
+            if (ch === '/' && next === '/') { inLineComment = true; i++; continue; }
+            if (ch === '/' && next === '*') { inBlockComment = true; i++; continue; }
+            if (ch === '"' || ch === "'" || ch === '`') { inStr = ch; continue; }
+            if (ch === '{' || ch === '[') depth++;
+            else if (ch === '}' || ch === ']') {
+              depth--;
+              if (depth === 0) return code.slice(startIdx, i + 1);
+            }
+          }
+          return '';
+        };
+
+        const parseJsOrJsonLiteral = (lit) => {
+          if (!lit) return null;
+          try { return JSON.parse(lit); } catch (e1) {}
+          try { return JSON.parse(lit.replace(/,\s*([}\]])/g, '$1')); } catch (e2) {}
+          if (/^(?:\{|\[)/.test(lit) && !/(?:document\.|window\.|fetch\s*\(|eval\s*\(|Function\s*\()/.test(lit)) {
+            try { return (new Function('"use strict"; return (' + lit + ');'))(); } catch (e3) {}
+          }
+          return null;
+        };
+
+        // 1. Try extracting embedded JSON/JS objects & arrays (TEST_DATA, TESTS_DATA, NTPC_SHIFTS_DATA, QUESTIONS, or <script type="application/json">)
         const scriptMatches = [...raw.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)];
         for (const sm of scriptMatches) {
           const body = (sm[1] || '').trim();
@@ -13091,38 +13169,63 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               if (res && res.length) return res;
             } catch (e) {}
           }
-          // JS variable assignment with JSON array (e.g. const TESTS_DATA = [...]; or const questions = [...];)
-          const assignRegex = /(?:var|let|const|window\.)\s*([A-Za-z0-9_$.]+)\s*=\s*(\[[\s\S]*?\]);/g;
+          // JS variable assignment with balanced JSON/JS object or array (e.g. const TEST_DATA = {...}; or const TESTS_DATA = [...];)
+          const assignHeadRegex = /(?:var|let|const|window\.)\s*([A-Za-z0-9_$.]+)\s*=\s*([\[{])/g;
           let am;
-          while ((am = assignRegex.exec(body)) !== null) {
-            const arrStr = am[2];
-            if (!arrStr || arrStr.length < 20) continue;
-            if (!/"(?:q|question)"\s*:/.test(arrStr)) continue;
+          while ((am = assignHeadRegex.exec(body)) !== null) {
+            const litStart = am.index + am[0].length - 1;
+            const litStr = extractBalancedLiteral(body, litStart);
+            if (!litStr || litStr.length < 20) continue;
+            if (!/(?:["']?(?:q|question|questions|items|mcqs)["']?\s*:)/.test(litStr)) continue;
+            const parsed = parseJsOrJsonLiteral(litStr);
+            if (!parsed || typeof parsed !== 'object') continue;
             try {
-              const parsed = JSON.parse(arrStr);
-              if (Array.isArray(parsed) && parsed.length) {
-                if (Array.isArray(parsed[0]?.questions)) {
-                  const testsOut = parsed.map((t, idx) => {
-                    const qs = (t.questions || []).map(mapQ).filter(Boolean);
-                    const tHi = String(t.titleHi || t.title || t.name || (t.shift_id ? `Shift ${t.shift_id} — ${t.date || ''}` : '') || defTitle || `HTML Test ${idx + 1}`).trim();
-                    return {
-                      titleHi: tHi,
-                      titleEn: String(t.titleEn || tHi).trim(),
-                      subject: String(t.subject || defSubj).trim(),
-                      mins: Math.max(1, parseInt(t.mins || (t.timeSec ? Math.round(t.timeSec / 60) : defMins), 10) || defMins),
-                      category: defCat,
-                      questions: qs
-                    };
-                  }).filter(t => t.questions.length > 0);
-                  if (testsOut.length) return testsOut;
-                } else {
-                  const qs = parsed.map(mapQ).filter(Boolean);
-                  if (qs.length) {
-                    return [{ titleHi: defTitle || 'HTML Test', titleEn: defTitle || 'HTML Test', subject: defSubj, mins: defMins, category: defCat, questions: qs }];
-                  }
-                }
+              if (typeof window.rpParseBulkTests === 'function') {
+                const bulkRes = window.rpParseBulkTests(JSON.stringify(parsed), {
+                  titleHi: defTitle,
+                  titleEn: defTitle,
+                  subject: defSubj,
+                  mins: defMins,
+                  category: defCat
+                });
+                if (bulkRes && bulkRes.length) return bulkRes;
               }
             } catch (e) {}
+            if (Array.isArray(parsed) && parsed.length) {
+              if (Array.isArray(parsed[0]?.questions)) {
+                const testsOut = parsed.map((t, idx) => {
+                  const qs = (t.questions || []).map(mapQ).filter(Boolean);
+                  const tHi = String(t.titleHi || t.title || t.name || (t.shift_id ? `Shift ${t.shift_id} — ${t.date || ''}` : '') || defTitle || `HTML Test ${idx + 1}`).trim();
+                  return {
+                    titleHi: tHi,
+                    titleEn: String(t.titleEn || tHi).trim(),
+                    subject: String(t.subject || defSubj).trim(),
+                    mins: Math.max(1, parseInt(t.mins || (t.timeSec ? Math.round(t.timeSec / 60) : defMins), 10) || defMins),
+                    category: String(t.category || defCat).trim(),
+                    questions: qs
+                  };
+                }).filter(t => t.questions.length > 0);
+                if (testsOut.length) return testsOut;
+              } else {
+                const qs = parsed.map(mapQ).filter(Boolean);
+                if (qs.length) {
+                  return [{ titleHi: defTitle || 'HTML Test', titleEn: defTitle || 'HTML Test', subject: defSubj, mins: defMins, category: defCat, questions: qs }];
+                }
+              }
+            } else if (!Array.isArray(parsed) && Array.isArray(parsed.questions)) {
+              const qs = parsed.questions.map(mapQ).filter(Boolean);
+              if (qs.length) {
+                const tHi = String(parsed.titleHi || parsed.title || parsed.name || defTitle || 'HTML Test').trim();
+                return [{
+                  titleHi: tHi,
+                  titleEn: String(parsed.titleEn || tHi).trim(),
+                  subject: String(parsed.subject || defSubj).trim(),
+                  mins: Math.max(1, parseInt(parsed.mins || (parsed.timeSec ? Math.round(parsed.timeSec / 60) : defMins), 10) || defMins),
+                  category: String(parsed.category || defCat).trim(),
+                  questions: qs
+                }];
+              }
+            }
           }
         }
 
@@ -13204,30 +13307,41 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             const singleTitle = (files.length === 1 && rawTitle) ? rawTitle : baseFileTitle;
 
             let handledAsNative = false;
-            if (mode === 'native_test' && targetCategory !== 'new') {
+            if (mode === 'native_test') {
+              const effCatFallback = targetCategory === 'new' ? 'sm' : targetCategory;
               const extracted = window.rpExtractTestsFromHtml(content, {
                 title: singleTitle,
                 subject: subj,
                 mins,
-                category: targetCategory
+                category: effCatFallback
               });
               if (extracted.length > 0) {
-                const created = extracted.map((g, idx) => ({
-                  id: `custom-${baseTs}-${fIdx}-${idx}`,
-                  num: (files.length > 1 || extracted.length > 1) ? String(totalNativeTests + idx + 1) : 'New',
-                  category: targetCategory,
-                  subject: g.subject || subj,
-                  subjectHi: subjHiMap[g.subject || subj] || (g.subject || subj),
-                  titleHi: (extracted.length === 1) ? singleTitle : (g.titleHi || singleTitle),
-                  titleEn: (extracted.length === 1) ? singleTitle : (g.titleEn || g.titleHi || singleTitle),
-                  timeSec: (g.mins || mins) * 60,
-                  questions: g.questions
-                }));
+                const created = extracted.map((g, idx) => {
+                  const chosenCat = targetCategory !== 'new' ? targetCategory : (g.category || 'sm');
+                  const chosenSubj = g.subject || subj;
+                  const chosenTitleHi = (extracted.length === 1 && rawTitle && rawTitle !== baseFileTitle) ? rawTitle : (g.titleHi || singleTitle);
+                  const chosenTitleEn = (extracted.length === 1 && rawTitle && rawTitle !== baseFileTitle) ? rawTitle : (g.titleEn || chosenTitleHi);
+                  return {
+                    id: `custom-${baseTs}-${fIdx}-${idx}`,
+                    num: (files.length > 1 || extracted.length > 1) ? String(totalNativeTests + idx + 1) : 'New',
+                    category: chosenCat,
+                    subject: chosenSubj,
+                    subjectHi: subjHiMap[chosenSubj] || chosenSubj,
+                    titleHi: chosenTitleHi,
+                    titleEn: chosenTitleEn,
+                    timeSec: (g.mins || mins) * 60,
+                    questions: g.questions
+                  };
+                });
                 created.forEach(ct => {
                   cts.push(ct);
                   if (typeof TESTS_DATA !== 'undefined') TESTS_DATA.push(ct);
                   totalNativeQs += (ct.questions || []).length;
                 });
+                if (created.length && typeof state !== 'undefined') {
+                  state.categoryFilter = created[0].category;
+                  state.subjectFilter = created[0].subject;
+                }
                 totalNativeTests += created.length;
                 handledAsNative = true;
               }
@@ -13255,7 +13369,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             try { localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (e) {}
             if (window.rpSyncCustomTestsToCloud) htmlSyncRes = await window.rpSyncCustomTestsToCloud(cts);
             if (typeof window.rpRefreshCategoryDropdowns === 'function') window.rpRefreshCategoryDropdowns();
-            if (typeof window.renderHome === 'function') window.renderHome();
+            if (typeof window.__rpRefreshAllUi === 'function') window.__rpRefreshAllUi();
+            else if (typeof window.renderHome === 'function') window.renderHome();
           }
           if (totalIframePages > 0) {
             await loadAndRenderHtmlSections();
