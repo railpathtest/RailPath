@@ -3586,12 +3586,176 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       });
     };
 
+    window.rpRenderUnifiedAttemptBar = function(testObj, activeMode, activeIdx) {
+      const bar = document.getElementById('resAttemptHistoryBar');
+      if (!bar || !testObj || testObj.isRandom) {
+        if (bar) { bar.classList.add('hidden'); bar.innerHTML = ''; }
+        return;
+      }
+      let testEntry = null;
+      if (testObj.isNtpc && typeof window.getNtpcProg === 'function') {
+        const np = window.getNtpcProg() || {};
+        testEntry = testObj.ntpcShiftId
+          ? (np.completedShifts || {})[testObj.ntpcShiftId]
+          : (testObj.ntpcSetId ? (np.completedMiniSets || {})[testObj.ntpcSetId] : null);
+      } else {
+        testEntry = (state.progress || {})[testObj.id] || null;
+      }
+      const pracEntry = (state.practiceProgress || {})[testObj.id] || null;
+      const testAtts = window.rpGetAttempts(testEntry);
+      const pracAtts = window.rpGetAttempts(pracEntry);
+      const totalAll = testAtts.length + pracAtts.length;
+      if (totalAll === 0) {
+        bar.classList.add('hidden');
+        bar.innerHTML = '';
+        return;
+      }
+      const totalQs = (testObj.questions || []).length;
+      const makePill = (att, idx, total, mode) => {
+        const isPrac = mode === 'practice';
+        const num = total - idx;
+        const isAct = (activeMode === mode && idx === activeIdx);
+        const dt = att.completedAt ? new Date(att.completedAt).toLocaleString('hi-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+        const sc = att.score || att.bestStr || (att.best != null ? String(att.best) : '0');
+        const label = isPrac ? `📖 अभ्यास #${num}` : `🎯 प्रयास #${num}`;
+        const actCls = isPrac
+          ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
+          : 'bg-indigo-600 text-white border-indigo-600 shadow-xs';
+        const idleCls = isPrac
+          ? 'bg-sky-50/70 hover:bg-sky-100/80 text-sky-900 border-sky-200'
+          : 'bg-slate-50 hover:bg-indigo-50 text-slate-700 border-slate-200';
+        const subCls = isAct ? (isPrac ? 'text-sky-100' : 'text-indigo-100') : 'text-slate-500';
+        const delCls = isAct
+          ? 'bg-white/20 hover:bg-rose-500 text-white'
+          : 'bg-rose-50 hover:bg-rose-500 text-rose-600 hover:text-white';
+        return `
+          <div class="inline-flex items-stretch rounded-xl border overflow-hidden shrink-0 ${isAct ? actCls : idleCls}">
+            <button type="button" data-u-mode="${mode}" data-u-idx="${idx}" class="res-u-pill px-2.5 py-1.5 text-left text-xs transition cursor-pointer">
+              <div class="font-bold">${label}${idx === 0 ? ' (नवीनतम)' : ''} • ${sc}/${totalQs} (${att.accuracy ?? 0}%)</div>
+              ${dt ? `<div class="text-[10px] ${subCls}">🕒 ${dt}</div>` : ''}
+            </button>
+            <button type="button" data-del-mode="${mode}" data-del-idx="${idx}" title="यह ${isPrac ? 'अभ्यास' : 'प्रयास'} हटाएँ" class="res-u-del px-2 flex items-center justify-center text-[11px] font-bold transition cursor-pointer ${delCls}">✕</button>
+          </div>
+        `;
+      };
+
+      const testPills = testAtts.map((att, idx) => makePill(att, idx, testAtts.length, 'test')).join('');
+      const pracPills = pracAtts.map((att, idx) => makePill(att, idx, pracAtts.length, 'practice')).join('');
+      bar.innerHTML = `
+        <div class="text-xs font-bold text-slate-700 mb-2">📜 सभी प्रयास व अभ्यास (प्रयास: ${testAtts.length} • अभ्यास: ${pracAtts.length}): <span class="font-normal text-slate-500">देखने के लिए क्लिक करें या ✕ से 1-1 करके हटाएँ</span></div>
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">${testPills}${pracPills}</div>
+      `;
+      bar.classList.remove('hidden');
+
+      bar.querySelectorAll('.res-u-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const mode = btn.getAttribute('data-u-mode');
+          const idx = Number(btn.getAttribute('data-u-idx')) || 0;
+          if (mode === 'practice') {
+            viewSavedResult(testObj, idx, true);
+          } else if (testObj.isNtpc) {
+            if (testObj.ntpcShiftId && typeof window.openNtpcShiftReview === 'function') window.openNtpcShiftReview(testObj.ntpcShiftId, idx);
+            else if (testObj.ntpcSetId && typeof window.openNtpcMiniReview === 'function') window.openNtpcMiniReview(testObj.ntpcSetId, idx);
+            else viewSavedResult(testObj, idx, false);
+          } else {
+            viewSavedResult(testObj, idx, false);
+          }
+        });
+      });
+
+      bar.querySelectorAll('.res-u-del').forEach(btn => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const mode = btn.getAttribute('data-del-mode');
+          const idx = Number(btn.getAttribute('data-del-idx')) || 0;
+          const isPrac = mode === 'practice';
+          if (!window.confirm(`क्या आप इस ${isPrac ? 'अभ्यास' : 'प्रयास'} का परिणाम हटाना चाहते हैं?`)) return;
+
+          if (isPrac) {
+            const list = window.rpGetAttempts((state.practiceProgress || {})[testObj.id]).slice();
+            list.splice(idx, 1);
+            if (!state.practiceProgress) state.practiceProgress = {};
+            if (list.length > 0) {
+              state.practiceProgress[testObj.id] = Object.assign({}, list[0], { attempts: list });
+            } else {
+              delete state.practiceProgress[testObj.id];
+            }
+            saveProgress();
+          } else if (testObj.isNtpc && typeof window.getNtpcProg === 'function') {
+            const np = window.getNtpcProg() || {};
+            if (testObj.ntpcShiftId && np.completedShifts && np.completedShifts[testObj.ntpcShiftId]) {
+              const list = window.rpGetAttempts(np.completedShifts[testObj.ntpcShiftId]).slice();
+              list.splice(idx, 1);
+              if (list.length > 0) np.completedShifts[testObj.ntpcShiftId] = Object.assign({}, list[0], { attempts: list });
+              else delete np.completedShifts[testObj.ntpcShiftId];
+            } else if (testObj.ntpcSetId && np.completedMiniSets && np.completedMiniSets[testObj.ntpcSetId]) {
+              const list = window.rpGetAttempts(np.completedMiniSets[testObj.ntpcSetId]).slice();
+              list.splice(idx, 1);
+              if (list.length > 0) np.completedMiniSets[testObj.ntpcSetId] = Object.assign({}, list[0], { attempts: list });
+              else delete np.completedMiniSets[testObj.ntpcSetId];
+            }
+            if (typeof window.saveNtpcProg === 'function') window.saveNtpcProg(np);
+            saveProgress();
+          } else {
+            const list = window.rpGetAttempts((state.progress || {})[testObj.id]).slice();
+            list.splice(idx, 1);
+            if (list.length > 0) {
+              state.progress[testObj.id] = Object.assign({}, list[0], { attempts: list });
+            } else {
+              delete state.progress[testObj.id];
+            }
+            saveProgress();
+          }
+
+          if (typeof renderHome === 'function') renderHome();
+          if (typeof window.renderNtpcSection === 'function') window.renderNtpcSection();
+
+          // Refresh current result view with remaining attempt, or go back home if none left
+          let remTestEntry = null;
+          if (testObj.isNtpc && typeof window.getNtpcProg === 'function') {
+            const np2 = window.getNtpcProg() || {};
+            remTestEntry = testObj.ntpcShiftId ? (np2.completedShifts || {})[testObj.ntpcShiftId] : (testObj.ntpcSetId ? (np2.completedMiniSets || {})[testObj.ntpcSetId] : null);
+          } else {
+            remTestEntry = (state.progress || {})[testObj.id] || null;
+          }
+          const remTest = window.rpGetAttempts(remTestEntry);
+          const remPrac = window.rpGetAttempts((state.practiceProgress || {})[testObj.id]);
+          if (isPrac && remPrac.length > 0) {
+            viewSavedResult(testObj, Math.min(idx, remPrac.length - 1), true);
+          } else if (!isPrac && remTest.length > 0) {
+            const nextI = Math.min(idx, remTest.length - 1);
+            if (testObj.isNtpc) {
+              if (testObj.ntpcShiftId && typeof window.openNtpcShiftReview === 'function') window.openNtpcShiftReview(testObj.ntpcShiftId, nextI);
+              else if (testObj.ntpcSetId && typeof window.openNtpcMiniReview === 'function') window.openNtpcMiniReview(testObj.ntpcSetId, nextI);
+              else viewSavedResult(testObj, nextI, false);
+            } else {
+              viewSavedResult(testObj, nextI, false);
+            }
+          } else if (remTest.length > 0) {
+            if (testObj.isNtpc) {
+              if (testObj.ntpcShiftId && typeof window.openNtpcShiftReview === 'function') window.openNtpcShiftReview(testObj.ntpcShiftId, 0);
+              else if (testObj.ntpcSetId && typeof window.openNtpcMiniReview === 'function') window.openNtpcMiniReview(testObj.ntpcSetId, 0);
+              else viewSavedResult(testObj, 0, false);
+            } else {
+              viewSavedResult(testObj, 0, false);
+            }
+          } else if (remPrac.length > 0) {
+            viewSavedResult(testObj, 0, true);
+          } else {
+            document.getElementById('resultView')?.classList.add('hidden');
+            document.getElementById('homeView')?.classList.remove('hidden');
+          }
+        });
+      });
+    };
+
     let state = {
       categoryFilter: 'sm',
       subjectFilter: 'Physics',
       searchQuery: '',
       negativeMarking: true,
       progress: {},
+      practiceProgress: {},
       activeTest: null,
       currentIdx: 0,
       answers: [],
@@ -3764,6 +3928,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           const parsed = JSON.parse(raw);
           if (parsed && typeof parsed === 'object') {
             state.progress = parsed.progress || {};
+            state.practiceProgress = parsed.practiceProgress || {};
             if (typeof parsed.negativeMarking === 'boolean') {
               state.negativeMarking = parsed.negativeMarking;
             }
@@ -3880,6 +4045,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           progress: state.progress,
+          practiceProgress: state.practiceProgress || {},
           negativeMarking: state.negativeMarking,
           pausedTest: state.pausedTest,
           pausedTests: state.pausedTests || {},
@@ -4807,6 +4973,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           const setNo = x.setNum || (sIdx + 1);
           const qLen = (t.questions || []).length;
           const prog = state.progress[t.id];
+          const pracProg = (state.practiceProgress || {})[t.id];
           const mins = Math.max(1, Math.round((t.timeSec || qLen * 45) / 60));
           const pausedTest = window.getPausedTestInfo(t.id, false);
           const pausedPrac = window.getPausedTestInfo(t.id, true);
@@ -4840,7 +5007,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
                   <span>${pausedPrac ? 'जारी रखें' : 'अभ्यास'}</span>
                 </button>
               </div>
-              ${prog ? `
+              ${(prog || pracProg) ? `
                 <button type="button" data-result-id="${t.id}" class="view-result-btn w-full py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs sm:text-sm font-bold transition cursor-pointer flex items-center justify-center gap-1.5">
                   <span>📊</span><span>परिणाम देखें</span>
                 </button>
@@ -5735,14 +5902,18 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       }
     };
 
-    function viewSavedResult(testObj, attemptIdx) {
-      const prog = state.progress[testObj.id];
+    function viewSavedResult(testObj, attemptIdx, isPractice) {
+      let usePractice = (typeof isPractice === 'boolean') ? isPractice : false;
+      if (isPractice === undefined && !state.progress[testObj.id] && (state.practiceProgress || {})[testObj.id]) {
+        usePractice = true;
+      }
+      const prog = usePractice ? ((state.practiceProgress || {})[testObj.id]) : state.progress[testObj.id];
       if (!prog) return;
       const attempts = window.rpGetAttempts(prog);
       const aIdx = (typeof attemptIdx === 'number' && attemptIdx >= 0 && attemptIdx < attempts.length) ? attemptIdx : 0;
       const activeAtt = attempts[aIdx] || prog;
       state.activeTest = testObj;
-      state.practiceMode = false;
+      state.practiceMode = usePractice;
       state.answers = Array.isArray(activeAtt.answers)
         ? testObj.questions.map((_, i) => (i < activeAtt.answers.length && activeAtt.answers[i] !== undefined) ? activeAtt.answers[i] : null)
         : new Array(testObj.questions.length).fill(null);
@@ -5755,9 +5926,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       const badgeText = testObj.isRandom ? 'Mix' : (testObj.category === 'pyq' ? `PYQ-${testObj.num}` : (testObj.category === 'notes' ? `Notes-${testObj.num}` : `Test-${testObj.num}`));
       document.getElementById('resBadge').textContent = badgeText;
       const attNumLabel = attempts.length > 1 ? ` (प्रयास #${attempts.length - aIdx})` : '';
-      document.getElementById('resTitle').textContent = `${testObj.titleHi} — सहेजा गया परिणाम${attNumLabel}`;
+      const modeLabel = usePractice ? 'अभ्यास परिणाम' : 'टेस्ट परिणाम';
+      document.getElementById('resTitle').textContent = `${testObj.titleHi} — ${modeLabel}${attNumLabel}`;
       const tt = typeof activeAtt.timeTaken === 'number' ? formatTime(activeAtt.timeTaken) : '—';
-      document.getElementById('resTimeInfo').textContent = `लिया गया समय: ${tt} / ${formatTime(testObj.timeSec)}`;
+      document.getElementById('resTimeInfo').textContent = usePractice ? `कुल अभ्यास समय: ${tt}` : `लिया गया समय: ${tt} / ${formatTime(testObj.timeSec)}`;
 
       let vsrC = 0, vsrW = 0, vsrS = 0;
       testObj.questions.forEach((q, i) => {
@@ -5781,7 +5953,11 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       document.getElementById('resSkipped').textContent = finVsrS;
       document.getElementById('resAccuracy').textContent = `${finVsrAcc}%`;
       if (typeof window.renderAttemptHistoryBar === 'function') {
-        window.renderAttemptHistoryBar(attempts, aIdx, testObj.questions.length, (nextIdx) => viewSavedResult(testObj, nextIdx));
+        if (typeof window.rpRenderUnifiedAttemptBar === 'function') {
+          window.rpRenderUnifiedAttemptBar(testObj, usePractice ? 'practice' : 'test', aIdx);
+        } else {
+          window.renderAttemptHistoryBar(attempts, aIdx, testObj.questions.length, (nextIdx) => viewSavedResult(testObj, nextIdx, usePractice));
+        }
       }
       if (typeof window.renderSectionAnalysis === 'function') {
         window.renderSectionAnalysis(testObj, state.answers, activeAtt.qTimes || null, activeAtt.timeTaken, attempts.length > 0 ? `प्रयास #${attempts.length - aIdx}` : '');
@@ -5874,8 +6050,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           completedAt: Date.now()
         });
       }
-      if (!t.isRandom && !t.isNtpc && !state.practiceMode) {
-        const prevAttempts = window.rpGetAttempts(state.progress[t.id]);
+      if (!t.isRandom) {
         const newAttempt = {
           score: scoreStr,
           correct,
@@ -5888,11 +6063,20 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           qTimes: [...(state.qTimes || [])],
           completedAt: Date.now()
         };
-        const allAttempts = [newAttempt, ...prevAttempts].slice(0, 20);
-        state.progress[t.id] = Object.assign({}, newAttempt, { attempts: allAttempts });
-        saveProgress();
-        if (window.syncRailPathToSyllabus) {
-          window.syncRailPathToSyllabus(state.progress, t);
+        if (state.practiceMode) {
+          if (!state.practiceProgress || typeof state.practiceProgress !== 'object') state.practiceProgress = {};
+          const prevPracAttempts = window.rpGetAttempts(state.practiceProgress[t.id]);
+          const allPracAttempts = [newAttempt, ...prevPracAttempts].slice(0, 20);
+          state.practiceProgress[t.id] = Object.assign({}, newAttempt, { attempts: allPracAttempts });
+          saveProgress();
+        } else if (!t.isNtpc) {
+          const prevAttempts = window.rpGetAttempts(state.progress[t.id]);
+          const allAttempts = [newAttempt, ...prevAttempts].slice(0, 20);
+          state.progress[t.id] = Object.assign({}, newAttempt, { attempts: allAttempts });
+          saveProgress();
+          if (window.syncRailPathToSyllabus) {
+            window.syncRailPathToSyllabus(state.progress, t);
+          }
         }
       }
       if (typeof window.rpAutoTickDailyRoutine === 'function') {
@@ -5913,23 +6097,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       document.getElementById('resWrong').textContent = wrong;
       document.getElementById('resSkipped').textContent = skipped;
       document.getElementById('resAccuracy').textContent = `${accuracy}%`;
-      if (typeof window.renderAttemptHistoryBar === 'function') {
-        if (!state.practiceMode && !t.isRandom) {
-          if (t.isNtpc && typeof window.getNtpcProg === 'function') {
-            const np = window.getNtpcProg() || {};
-            const entry = t.ntpcShiftId ? (np.completedShifts || {})[t.ntpcShiftId] : (t.ntpcSetId ? (np.completedMiniSets || {})[t.ntpcSetId] : null);
-            const atts = window.rpGetAttempts(entry);
-            window.renderAttemptHistoryBar(atts, 0, t.questions.length, (idx) => {
-              if (t.ntpcShiftId && typeof window.openNtpcShiftReview === 'function') window.openNtpcShiftReview(t.ntpcShiftId, idx);
-              else if (t.ntpcSetId && typeof window.openNtpcMiniReview === 'function') window.openNtpcMiniReview(t.ntpcSetId, idx);
-            });
-          } else {
-            const atts = window.rpGetAttempts(state.progress[t.id]);
-            window.renderAttemptHistoryBar(atts, 0, t.questions.length, (idx) => viewSavedResult(t, idx));
-          }
-        } else {
-          window.renderAttemptHistoryBar([], 0, t.questions.length);
-        }
+      if (typeof window.rpRenderUnifiedAttemptBar === 'function' && !t.isRandom) {
+        window.rpRenderUnifiedAttemptBar(t, state.practiceMode ? 'practice' : 'test', 0);
+      } else if (typeof window.renderAttemptHistoryBar === 'function') {
+        window.renderAttemptHistoryBar([], 0, t.questions.length);
       }
       if (typeof window.renderSectionAnalysis === 'function') {
         window.renderSectionAnalysis(t, state.answers, state.qTimes, timeTaken, 'नवीनतम प्रयास');
@@ -8291,6 +8462,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           : (state.pausedTest || null);
         const payload = {
           progress: state.progress,
+          practiceProgress: state.practiceProgress || {},
           negativeMarking: state.negativeMarking,
           pausedTest: compactSinglePaused,
           pausedTests: compactPaused,
@@ -8430,6 +8602,24 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             }
           });
           state.progress = mProg;
+          const cPracProg = sData.practiceProgress || {};
+          const mPracProg = Object.assign({}, cPracProg);
+          Object.keys(state.practiceProgress || {}).forEach((k) => {
+            const loc = state.practiceProgress[k];
+            const cld = cPracProg[k];
+            if (!cld) {
+              mPracProg[k] = loc;
+              needsUp = true;
+            } else {
+              const locTs = (loc && (loc.completedAt || loc.timestamp || loc.updatedAt)) || 0;
+              const cldTs = (cld && (cld.completedAt || cld.timestamp || cld.updatedAt)) || 0;
+              const mAtts = window.rpMergeAttempts(loc, cld);
+              const latest = mAtts[0] || ((locTs >= cldTs) ? loc : cld);
+              mPracProg[k] = Object.assign({}, latest, { attempts: mAtts });
+              if (locTs > cldTs || mAtts.length > window.rpGetAttempts(cld).length) needsUp = true;
+            }
+          });
+          state.practiceProgress = mPracProg;
           if (sData.submittedPausedAt && typeof sData.submittedPausedAt === 'object') {
             const mSub = Object.assign({}, state.submittedPausedAt || {});
             Object.keys(sData.submittedPausedAt).forEach(sk => {
@@ -10440,7 +10630,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 </div>
 <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2">
 <h4 class="font-bold text-slate-800 text-xs sm:text-sm">अपलोड किए गए टेस्ट व HTML सेक्शन</h4>
-<div class="divide-y divide-slate-100 text-xs" id="admHtmlList"><div class="py-4 text-center text-slate-400">अभी कोई HTML सेक्शन अपलोड नहीं किया गया है।</div></div>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs" id="admHtmlList"><div class="py-4 text-center text-slate-400">अभी कोई HTML सेक्शन अपलोड नहीं किया गया है।</div></div>
 </div>
 </section>
 <!-- Tab 1B: PDF Manager (Inline inside Admin Panel) -->
@@ -13033,15 +13223,18 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           const mins = Math.max(1, Math.round((ct.timeSec || 900) / 60));
           const qCount = (ct.questions || []).length;
           return `
-          <div class="py-2.5 flex items-center justify-between gap-2 flex-wrap" data-adm-native-id="${escHtml(ct.id)}">
-            <div class="min-w-0 flex-1">
-              <div class="font-bold text-slate-900 truncate">📝 ${escHtml(ct.titleHi || ct.titleEn || 'Test')} <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">${escHtml(getCatLabel(ct.category))}</span></div>
-              <div class="text-[11px] text-slate-500 truncate">${escHtml(ct.subjectHi || ct.subject || 'Mixed')} • ${mins} मिनट • ${qCount} प्रश्न</div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 flex flex-col justify-between gap-2.5" data-adm-native-id="${escHtml(ct.id)}">
+            <div class="min-w-0 space-y-1">
+              <div class="font-bold text-slate-900 truncate">📝 ${escHtml(ct.titleHi || ct.titleEn || 'Test')}</div>
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-semibold">${escHtml(getCatLabel(ct.category))}</span>
+                <span>${escHtml(ct.subjectHi || ct.subject || 'Mixed')} • ${mins}m • ${qCount} प्रश्न</span>
+              </div>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" data-adm-native-act="open" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold cursor-pointer">▶️ खोलें</button>
-              <button type="button" data-adm-native-act="edit" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold cursor-pointer">✏️ Edit</button>
-              <button type="button" data-adm-native-act="del" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">🗑️</button>
+            <div class="flex items-center gap-1.5 pt-1 border-t border-slate-200/70">
+              <button type="button" data-adm-native-act="open" class="flex-1 px-2 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold cursor-pointer text-center">▶️ खोलें</button>
+              <button type="button" data-adm-native-act="edit" class="flex-1 px-2 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold cursor-pointer text-center">✏️ Edit</button>
+              <button type="button" data-adm-native-act="del" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">🗑️</button>
             </div>
           </div>`;
         }).join('');
@@ -18250,7 +18443,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
                     <span>${pausedPrac ? '⏸ जारी रखें' : '📖 अभ्यास'}</span>
                   </button>
                 </div>
-                ${prog ? `
+                ${(prog || ((state.practiceProgress || {})[t.id])) ? `
                   <button type="button" data-ntpc-res="${escN(t.id)}" class="w-full py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5">
                     <span>📊</span><span>परिणाम देखें</span>
                   </button>
@@ -18445,7 +18638,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
                       <span>${pausedPrac ? '⏸ जारी रखें' : '📖 अभ्यास'}</span>
                     </button>
                   </div>
-                  ${prog ? `
+                  ${(prog || ((state.practiceProgress || {})[t.id])) ? `
                     <button type="button" data-ntpc-res="${escN(t.id)}" class="w-full py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5">
                       <span>📊</span><span>परिणाम देखें</span>
                     </button>
@@ -18682,7 +18875,17 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       btn.addEventListener('click', () => {
         const tid = btn.getAttribute('data-ntpc-res');
         const test = TESTS_DATA.find(x => x.id === tid);
-        if (test && typeof viewSavedResult === 'function') viewSavedResult(test);
+        if (test && typeof viewSavedResult === 'function') {
+          if (test.isNtpc && typeof window.getNtpcProg === 'function') {
+            const np = window.getNtpcProg() || {};
+            const hasTest = test.ntpcShiftId ? !!(np.completedShifts || {})[test.ntpcShiftId] : !!(np.completedMiniSets || {})[test.ntpcSetId];
+            if (hasTest) {
+              if (test.ntpcShiftId && typeof window.openNtpcShiftReview === 'function') { window.openNtpcShiftReview(test.ntpcShiftId, 0); return; }
+              if (test.ntpcSetId && typeof window.openNtpcMiniReview === 'function') { window.openNtpcMiniReview(test.ntpcSetId, 0); return; }
+            }
+          }
+          viewSavedResult(test);
+        }
       });
     });
   };
