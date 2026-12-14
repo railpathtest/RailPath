@@ -1269,30 +1269,30 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <div>
 <div class="text-xs font-bold text-amber-600 uppercase tracking-wide">RRB 2025–26 परीक्षा प्रश्न</div>
 <div class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">📚 PYQ</div>
-<div class="text-xs text-slate-600 mt-0.5">90 टेस्ट • 1,720 प्रश्न</div>
+<div class="text-xs text-slate-600 mt-0.5">88 टेस्ट • 1,731 प्रश्न</div>
 </div>
-<span class="px-3 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold shrink-0">90 टेस्ट</span>
+<span class="px-3 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold shrink-0">88 टेस्ट</span>
 </button><button class="cat-tab text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 shadow-sm transition cursor-pointer flex items-center justify-between gap-3" data-cat="notes" type="button">
 <div>
 <div class="text-xs font-bold text-emerald-600 uppercase tracking-wide">38 अध्याय • 20Q / 15 Min</div>
 <div class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">📖 Class Notes Test</div>
-<div class="text-xs text-slate-600 mt-0.5">76 टेस्ट • 1,520 प्रश्न</div>
+<div class="text-xs text-slate-600 mt-0.5">76 टेस्ट • 1,517 प्रश्न</div>
 </div>
 <span class="px-3 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold shrink-0">76 टेस्ट</span>
 </button><button class="cat-tab custom-cat-tab text-left p-4 rounded-2xl border-2 border-indigo-600 bg-indigo-50/70 shadow-sm transition cursor-pointer flex items-center justify-between gap-3" data-cat="ntpc" type="button">
 <div>
 <div class="text-xs font-bold text-indigo-600 uppercase tracking-wide">CEN 06/2025 • CBT-1</div>
 <div class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">🚆 NTPC PYQ</div>
-<div class="text-xs text-slate-600 mt-0.5">24 शिफ्ट • 2,400 प्रश्न • विषय-वार व फुल टेस्ट</div>
+<div class="text-xs text-slate-600 mt-0.5">23 शिफ्ट • 2,300 प्रश्न • विषय-वार व फुल टेस्ट</div>
 </div>
-<span class="px-3 py-1 rounded-xl bg-indigo-600 text-white text-xs font-bold shrink-0">24 शिफ्ट</span>
+<span class="px-3 py-1 rounded-xl bg-indigo-600 text-white text-xs font-bold shrink-0">23 शिफ्ट</span>
 </button><button class="cat-tab custom-cat-tab text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 shadow-sm transition cursor-pointer flex items-center justify-between gap-3" data-cat="cat_1796801930580" type="button">
 <div>
 <div class="text-xs font-bold text-indigo-600 uppercase tracking-wide">CEN 1/2026</div>
 <div class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">📁 ALP PYQ</div>
-<div class="text-xs text-slate-600 mt-0.5">9 टेस्ट • 675 प्रश्न</div>
+<div class="text-xs text-slate-600 mt-0.5">9 शिफ्ट • 671 प्रश्न • विषय-वार व फुल टेस्ट</div>
 </div>
-<span class="px-3 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold shrink-0">9 टेस्ट</span>
+<span class="px-3 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold shrink-0">9 शिफ्ट</span>
 </button></div>
 </div>
 <div class="hidden" id="homeRow3Grid"></div>
@@ -3108,9 +3108,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <button class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center cursor-pointer" id="admEditQCloseBtn" type="button">✕</button>
 </div>
 <div class="p-4 sm:p-5 overflow-y-auto space-y-3 flex-1 text-xs sm:text-sm">
-<div>
-<label class="block font-bold text-slate-700 mb-1">टैग (q.m — Exam / Subject / Chapter)</label>
-<input class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900" id="admEditQTag" placeholder="उदा. NTPC(16/03/2026/ S2) • Physics प्रिज्म (Prism)" type="text"/>
+<div class="relative">
+<label class="block font-bold text-slate-700 mb-1">Tag (q.m — Exam / Subject / Chapter in English)</label>
+<input autocomplete="off" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900" id="admEditQTag" placeholder="e.g. NTPC(16/03/2026/ S2) • Physics | Prism (1 word likhne par suggestion aayega)" type="text"/>
+<div class="hidden absolute left-0 right-0 top-full mt-1 z-30 max-h-48 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg divide-y divide-slate-100 text-xs" id="admEditQTagSuggest"></div>
 </div>
 <div>
 <label class="block font-bold text-slate-700 mb-1">प्रश्न (Question)</label>
@@ -4486,18 +4487,22 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         });
 
         orderedCats.forEach(cat => {
-          const cTests = TESTS_DATA.filter(t => t.category === cat.id);
+          const cTests = TESTS_DATA.filter(t => t && !t._isDynamicMini && t.category === cat.id);
           const cQs = cTests.reduce((sum, t) => sum + ((t.questions || []).length), 0);
           let statsLine = `${cTests.length} टेस्ट • ${cQs.toLocaleString('en-IN')} प्रश्न`;
           let badgeText = `${cTests.length} टेस्ट`;
           if (cat.id === 'ntpc') {
-            const fullCount = cTests.filter(t => t.subject === 'NTPC CBT I' || (t.questions && t.questions.length >= 90)).length || 24;
-            statsLine = `${fullCount} शिफ्ट • 2,400 प्रश्न • विषय-वार व फुल टेस्ट`;
+            const fullShifts = cTests.filter(t => t.subject === 'NTPC CBT I' || (t.questions && t.questions.length >= 90));
+            const shiftList = fullShifts.length ? fullShifts : cTests;
+            const fullCount = shiftList.length;
+            const fullQs = shiftList.reduce((sum, t) => sum + ((t.questions || []).length), 0);
+            statsLine = `${fullCount} शिफ्ट • ${fullQs.toLocaleString('en-IN')} प्रश्न • विषय-वार व फुल टेस्ट`;
             badgeText = `${fullCount} शिफ्ट`;
           } else if (cat.id === 'cat_1796801930580') {
             const fullShifts = cTests.filter(t => t.subject === 'Mixed' || (t.questions && t.questions.length >= 70));
-            const fullCount = fullShifts.length || 9;
-            const fullQs = fullShifts.reduce((sum, t) => sum + ((t.questions || []).length), 0) || 675;
+            const shiftList = fullShifts.length ? fullShifts : cTests;
+            const fullCount = shiftList.length;
+            const fullQs = shiftList.reduce((sum, t) => sum + ((t.questions || []).length), 0);
             statsLine = `${fullCount} शिफ्ट • ${fullQs.toLocaleString('en-IN')} प्रश्न • विषय-वार व फुल टेस्ट`;
             badgeText = `${fullCount} शिफ्ट`;
           }
@@ -4543,12 +4548,9 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             ntpc: 'bg-sky-100 text-sky-700'
           };
           orderedCats.forEach(cat => {
-            const cTests = TESTS_DATA.filter(t => t.category === cat.id);
-            const cnt = cat.id === 'ntpc'
-              ? ((Array.isArray(window.NTPC_SHIFTS_DATA) ? window.NTPC_SHIFTS_DATA.length : 24) + cTests.length)
-              : (cTests.some(t => !t._isDynamicMini && (t.subject === 'Mixed' || t.subject === 'NTPC CBT I' || (t.questions && t.questions.length >= 60)))
-                ? cTests.filter(t => !t._isDynamicMini && (t.subject === 'Mixed' || t.subject === 'NTPC CBT I' || (t.questions && t.questions.length >= 60))).length
-                : cTests.filter(t => !t._isDynamicMini).length);
+            const cTests = TESTS_DATA.filter(t => t && !t._isDynamicMini && t.category === cat.id);
+            const fullMatches = cTests.filter(t => t.subject === 'Mixed' || t.subject === 'NTPC CBT I' || (t.questions && t.questions.length >= 60));
+            const cnt = fullMatches.length ? fullMatches.length : cTests.length;
             let sBtn = sideMap.get(cat.id);
             if (!sBtn) {
               sBtn = document.createElement('button');
@@ -4585,7 +4587,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         const headerBadge = document.getElementById('homeCatSeriesBadge') || catTabsContainer.previousElementSibling?.querySelector('span');
         if (headerBadge) {
           const totalSeries = orderedCats.length;
-          const totalTests = TESTS_DATA.length;
+          const totalTests = TESTS_DATA.filter(t => t && !t._isDynamicMini).length;
           headerBadge.textContent = `${totalSeries} Series • ${totalTests} Tests`;
         }
       }
@@ -10479,7 +10481,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <div class="py-2.5 flex items-center justify-between gap-2 flex-wrap">
 <div class="min-w-0">
 <div class="font-bold text-slate-900 truncate">📚 PYQ <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">Built-in</span></div>
-<div class="text-[11px] text-slate-500 truncate">RRB 2025–26 परीक्षा प्रश्न • 90 टेस्ट • 1720 प्रश्न</div>
+<div class="text-[11px] text-slate-500 truncate">RRB 2025–26 परीक्षा प्रश्न • 88 टेस्ट • 1,731 प्रश्न</div>
 </div>
 <div class="flex items-center gap-1 shrink-0">
 <button class="move-cat-btn px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 font-bold cursor-pointer" data-cat-id="pyq" data-cat-move="-1" title="ऊपर ले जाएँ" type="button">⬆️</button>
@@ -10490,7 +10492,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <div class="py-2.5 flex items-center justify-between gap-2 flex-wrap">
 <div class="min-w-0">
 <div class="font-bold text-slate-900 truncate">📖 Class Notes Test <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">Built-in</span></div>
-<div class="text-[11px] text-slate-500 truncate">38 अध्याय • 20Q / 15 Min • 76 टेस्ट • 1520 प्रश्न</div>
+<div class="text-[11px] text-slate-500 truncate">38 अध्याय • 20Q / 15 Min • 76 टेस्ट • 1,517 प्रश्न</div>
 </div>
 <div class="flex items-center gap-1 shrink-0">
 <button class="move-cat-btn px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 font-bold cursor-pointer" data-cat-id="notes" data-cat-move="-1" title="ऊपर ले जाएँ" type="button">⬆️</button>
@@ -10501,7 +10503,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <div class="py-2.5 flex items-center justify-between gap-2 flex-wrap">
 <div class="min-w-0">
 <div class="font-bold text-slate-900 truncate">🚆 NTPC PYQ <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">Built-in</span></div>
-<div class="text-[11px] text-slate-500 truncate">CEN 06/2025 • CBT-1 • 24 शिफ्ट + 149 टेस्ट</div>
+<div class="text-[11px] text-slate-500 truncate">CEN 06/2025 • CBT-1 • 23 शिफ्ट • 2,300 प्रश्न</div>
 </div>
 <div class="flex items-center gap-1 shrink-0">
 <button class="move-cat-btn px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 font-bold cursor-pointer" data-cat-id="ntpc" data-cat-move="-1" title="ऊपर ले जाएँ" type="button">⬆️</button>
@@ -13276,6 +13278,92 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         if (window.showToast) window.showToast('✅ प्रश्न सफलतापूर्वक हटा दिया गया!');
       });
 
+
+      // Tag (q.m) 1-word English autocomplete
+      (function initAdmTagAutocomplete() {
+        const inp = document.getElementById('admEditQTag');
+        const box = document.getElementById('admEditQTagSuggest');
+        if (!inp || !box) return;
+        const toEngTopic = (s) => {
+          const str = String(s || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]+/gu, '').trim();
+          if (str.includes('योजनाएँ, नियुक्तियाँ व करेंट अफेयर्स')) return 'Schemes, Appointments & Current Affairs';
+          if (str.endsWith(')')) {
+            let d = 0, st = -1;
+            for (let i = str.length - 1; i >= 0; i--) {
+              if (str[i] === ')') d++;
+              else if (str[i] === '(') { d--; if (d === 0) { st = i; break; } }
+            }
+            if (st !== -1) {
+              const inner = str.slice(st + 1, -1).trim();
+              if (inner && /[A-Za-z]/.test(inner) && !/[\u0900-\u097F]/.test(inner)) return inner;
+            }
+          }
+          return str.replace(/[\u0900-\u097F]+/g, '').replace(/\s+/g, ' ').trim();
+        };
+        const buildTagPool = () => {
+          const set = new Set();
+          const curVal = String(inp.value || '').trim();
+          const curPrefix = curVal.includes('•') ? curVal.split('•')[0].trim() : '';
+          if (typeof window.MASTER_CHAPTERS === 'object' && window.MASTER_CHAPTERS) {
+            Object.entries(window.MASTER_CHAPTERS).forEach(([subj, list]) => {
+              let subEn = subj;
+              if (subj === 'GK & GS') subEn = 'GK';
+              if (Array.isArray(list)) {
+                list.forEach(ch => {
+                  const chEn = toEngTopic(ch);
+                  if (!chEn) return;
+                  const baseTag = `${subEn} | ${chEn}`;
+                  if (curPrefix) set.add(`${curPrefix} • ${baseTag}`);
+                  set.add(baseTag);
+                });
+              }
+            });
+          }
+          if (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) {
+            TESTS_DATA.forEach(t => {
+              if (!t || t._isDynamicMini || !Array.isArray(t.questions)) return;
+              t.questions.forEach(q => {
+                const m = String((q && q.m) || '').trim();
+                if (m && !/[\u0900-\u097F]/.test(m)) set.add(m);
+              });
+            });
+          }
+          return Array.from(set);
+        };
+        const renderSuggest = () => {
+          const qStr = String(inp.value || '').trim().toLowerCase();
+          const tokens = qStr.split(/\s+/).filter(Boolean);
+          const pool = buildTagPool();
+          let matches = pool;
+          if (tokens.length) {
+            matches = pool.filter(tag => {
+              const tl = tag.toLowerCase();
+              return tokens.every(tok => tl.includes(tok));
+            });
+          }
+          matches = matches.slice(0, 35);
+          if (!matches.length) {
+            box.classList.add('hidden');
+            box.innerHTML = '';
+            return;
+          }
+          box.innerHTML = matches.map(tag => `<button type="button" data-tag-pick="${escHtml(tag)}" class="w-full text-left px-3 py-2 hover:bg-indigo-50 text-slate-800 font-medium cursor-pointer truncate block">${escHtml(tag)}</button>`).join('');
+          box.classList.remove('hidden');
+        };
+        inp.addEventListener('input', renderSuggest);
+        inp.addEventListener('focus', renderSuggest);
+        box.addEventListener('mousedown', (ev) => {
+          const btn = ev.target.closest('[data-tag-pick]');
+          if (!btn) return;
+          ev.preventDefault();
+          inp.value = btn.getAttribute('data-tag-pick') || '';
+          box.classList.add('hidden');
+        });
+        document.addEventListener('click', (ev) => {
+          if (ev.target !== inp && !box.contains(ev.target)) box.classList.add('hidden');
+        });
+      })();
+
       document.getElementById('admEditQSaveBtn')?.addEventListener('click', async () => {
         if (!pendingEditReport) return;
         const { test, qIdx, origIdx, q, reportId, isNew } = pendingEditReport;
@@ -14942,11 +15030,11 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         const allCatsListEl = document.getElementById('admAllCatsList');
         if (allCatsListEl) {
           allCatsListEl.innerHTML = allCats.map((c, idx) => {
-            const cTests = (typeof TESTS_DATA !== 'undefined' ? TESTS_DATA : []).filter(t => t.category === c.id);
+            const cTests = (typeof TESTS_DATA !== 'undefined' ? TESTS_DATA : []).filter(t => t && !t._isDynamicMini && t.category === c.id);
             const cQs = cTests.reduce((s, t) => s + ((t.questions || []).length), 0);
-            const statsTxt = c.id === 'ntpc'
-              ? `${(Array.isArray(window.NTPC_SHIFTS_DATA) ? window.NTPC_SHIFTS_DATA.length : 24)} शिफ्ट + ${cTests.length} टेस्ट`
-              : `${cTests.length} टेस्ट • ${cQs} प्रश्न`;
+            const statsTxt = (c.id === 'ntpc' || c.id === 'cat_1796801930580')
+              ? `${cTests.length} शिफ्ट • ${cQs.toLocaleString('en-IN')} प्रश्न`
+              : `${cTests.length} टेस्ट • ${cQs.toLocaleString('en-IN')} प्रश्न`;
             return `
               <div class="py-2.5 flex items-center justify-between gap-2 flex-wrap">
                 <div class="min-w-0">
@@ -17112,6 +17200,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       'Important Days': '📅 महत्वपूर्ण दिवस व थीम (Important Days)',
       'Books & Authors': '📚 पुस्तकें एवं लेखक (Books & Authors)',
       'Indian Literature': '📚 पुस्तकें एवं लेखक (Books & Authors)',
+      'Orgs & Summits': '🌐 अंतरराष्ट्रीय संगठन व सम्मेलन (Orgs & Summits)',
+      'Space & Defence': '🚀 विज्ञान, अंतरिक्ष व रक्षा (Space & Defence)',
+      'Schemes, Appointments & Current Affairs': '📰 योजनाएँ, नियुक्तियाँ व करेंट अफेयर्स',
+      'Sports & Games': '🏅 खेलकूद (Sports & Games)',
       'Transport Systems in India': 'भूगोल (Geography)',
       'Important Govt & PSU Organisations': 'भारतीय राजव्यवस्था (Polity)',
       'Basics of Computers & Applications': 'कंप्यूटर (Computer)',
@@ -17155,7 +17247,11 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     const mRaw = String(q.m || '').trim();
     const hasDot = mRaw.includes('•');
     const afterDot = hasDot ? mRaw.split('•').slice(1).join('•').trim() : (mRaw.includes('|') ? mRaw : '');
-    const parts = afterDot ? afterDot.split('|').map(x => x.trim()) : [];
+    let parts = afterDot ? afterDot.split('|').map(x => x.trim()) : [];
+    if (parts.length === 1 && parts[0]) {
+      const mSub = parts[0].match(/^(Physics|Chemistry|Biology|Maths|Reasoning|Computer|GK|Current Affairs|Science)\s+(.+)$/i);
+      if (mSub) parts = [mSub[1].trim(), mSub[2].trim()];
+    }
     const rawSub = parts[0] || String(q.subject || q._sub || q.sub || '').trim();
     const rawTop = parts[1] || String(q.topic || q.chapter || '').trim();
     const qChap = String(q.chapter || '').trim();
