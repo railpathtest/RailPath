@@ -4706,6 +4706,13 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             const fullQs = shiftList.reduce((sum, t) => sum + ((t.questions || []).length), 0);
             statsLine = `${fullCount} शिफ्ट • ${fullQs.toLocaleString('en-IN')} प्रश्न • विषय-वार व फुल टेस्ट`;
             badgeText = `${fullCount} शिफ्ट`;
+          } else if (cat.id === 'cat_techgrade_iii_pyq_2026') {
+            const fullShifts = cTests.filter(t => t.subject === 'Mixed' || (t.questions && t.questions.length >= 60));
+            const shiftList = fullShifts.length ? fullShifts : cTests;
+            const fullCount = shiftList.length;
+            const fullQs = shiftList.reduce((sum, t) => sum + ((t.questions || []).length), 0);
+            statsLine = `${fullCount} शिफ्ट • ${fullQs.toLocaleString('en-IN')} प्रश्न • विषय-वार व फुल टेस्ट`;
+            badgeText = `${fullCount} शिफ्ट`;
           }
 
           let btn = cardMap.get(cat.id);
@@ -18143,8 +18150,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       const dateStr = mAlp[1];
       const timeStr = mAlp[2];
       let setNum = 1;
-      if (/12:30\s*PM/i.test(timeStr)) setNum = 2;
-      else if (/4:00\s*PM/i.test(timeStr)) setNum = 3;
+      if (/12:(?:30|45)\s*PM/i.test(timeStr)) setNum = 2;
+      else if (/4:(?:00|30)\s*PM/i.test(timeStr)) setNum = 3;
       else {
         const sm = str.match(/Shift\s*(\d+)/i);
         if (sm) setNum = ((parseInt(sm[1], 10) - 1) % 3) + 1;
@@ -18731,7 +18738,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         <!-- Mode Toggle Row -->
         <div class="flex items-center gap-2.5 overflow-x-auto pb-1 no-scrollbar">
           <button type="button" data-ntpc-mode="full" class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 ${ui.mode === 'full' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}">
-            <span>📅</span><span>${activeCat === 'ntpc' || isAlpCat ? `Exam Date Full Test (${isAlpCat ? '75Q' : '100Q'})` : `Full Mock Test (${(fullShifts[0] && fullShifts[0].questions ? fullShifts[0].questions.length : 100)}Q)`}</span>
+            <span>📅</span><span>${activeCat === 'ntpc' || isAlpCat || activeCat === 'cat_techgrade_iii_pyq_2026' ? `Exam Date Full Test (${isAlpCat ? '75Q' : '100Q'})` : `Full Mock Test (${(fullShifts[0] && fullShifts[0].questions ? fullShifts[0].questions.length : 100)}Q)`}</span>
           </button>
           <button type="button" data-ntpc-mode="mini" class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 ${ui.mode === 'mini' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}">
             <span>📚</span><span>विषयवार मिनी टेस्ट (20Q)</span>
