@@ -7926,7 +7926,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               if (typeof window.rpRefreshCategoryDropdowns === 'function') window.rpRefreshCategoryDropdowns();
               if (window.renderHome && !document.getElementById('homeView')?.classList.contains('hidden')) window.renderHome();
             }
-            if (false && ctSnap.exists() && (Array.isArray(ctSnap.data().tests) || Number(ctSnap.data().testChunkCount || 0) > 0)) { // Cloud test-data auto-restore disabled
+            if (ctSnap.exists() && (Array.isArray(ctSnap.data().tests) || Number(ctSnap.data().testChunkCount || 0) > 0)) {
               let cloudTests = Array.isArray(ctSnap.data().tests) ? ctSnap.data().tests.slice() : [];
               const chunkCnt = Number(ctSnap.data().testChunkCount || 0);
               if (chunkCnt > 0) {
@@ -7942,51 +7942,55 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               const delIds = new Set(Array.isArray(ctSnap.data().deletedIds) ? ctSnap.data().deletedIds : []);
               let localDel = [];
               try { localDel = JSON.parse(localStorage.getItem('rp_custom_tests_deleted_v1') || '[]'); } catch (e) {}
-              localDel.forEach(id => delIds.add(id));
-              let localTests = [];
-              if (Array.isArray(window.__rpBackupCustomTests) && window.__rpBackupCustomTests.length) { localTests = window.__rpBackupCustomTests; } else { try { localTests = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]'); } catch (e) {} }
+              if (Array.isArray(localDel)) localDel.forEach(id => delIds.add(id));
+              try { localStorage.setItem('rp_custom_tests_deleted_v1', JSON.stringify(Array.from(delIds))); } catch (e) {}
+
+              let lsTests = [];
+              try { lsTests = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
+              if (!Array.isArray(lsTests)) lsTests = [];
+              const backupTests = Array.isArray(window.__rpBackupCustomTests) ? window.__rpBackupCustomTests : [];
+              const localTests = [];
+              const localSeen = new Set();
+              [...lsTests, ...backupTests].forEach(lt => {
+                if (lt && lt.id && !localSeen.has(lt.id)) {
+                  localTests.push(lt);
+                  localSeen.add(lt.id);
+                }
+              });
+
               const pendingBackupSync = localStorage.getItem('rp_html_backup_sync_pending') || '';
               let mergedTests = [];
               const seen = new Set();
+              const addIfValid = (t) => {
+                if (t && t.id && !delIds.has(t.id) && !seen.has(t.id)) {
+                  mergedTests.push(t);
+                  seen.add(t.id);
+                }
+              };
               if (pendingBackupSync && localTests.length > 0) {
-                localTests.forEach(lt => {
-                  if (lt && lt.id && !delIds.has(lt.id) && !seen.has(lt.id)) {
-                    mergedTests.push(lt);
-                    seen.add(lt.id);
-                  }
-                });
-                cloudTests.forEach(ct => {
-                  if (ct && ct.id && !delIds.has(ct.id) && !seen.has(ct.id)) {
-                    mergedTests.push(ct);
-                    seen.add(ct.id);
-                  }
-                });
+                localTests.forEach(addIfValid);
+                cloudTests.forEach(addIfValid);
                 localStorage.removeItem('rp_html_backup_sync_pending');
-                if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(mergedTests);
+                if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(mergedTests, Array.from(delIds));
               } else {
-                cloudTests.forEach(ct => {
-                  if (ct && ct.id && !delIds.has(ct.id) && !seen.has(ct.id)) {
-                    mergedTests.push(ct);
-                    seen.add(ct.id);
-                  }
-                });
-                localTests.forEach(lt => {
-                  if (lt && lt.id && !delIds.has(lt.id) && !seen.has(lt.id)) {
-                    mergedTests.push(lt);
-                    seen.add(lt.id);
-                  }
-                });
+                cloudTests.forEach(addIfValid);
+                localTests.forEach(addIfValid);
               }
-              localStorage.setItem('rp_custom_tests_v1', JSON.stringify(mergedTests));
+              try { localStorage.setItem('rp_custom_tests_v1', JSON.stringify(mergedTests)); } catch (e) {}
               if (typeof TESTS_DATA !== 'undefined') {
                 for (let i = TESTS_DATA.length - 1; i >= 0; i--) {
-                  if (String(TESTS_DATA[i].id || '').startsWith('custom-')) TESTS_DATA.splice(i, 1);
+                  if (TESTS_DATA[i] && delIds.has(TESTS_DATA[i].id)) TESTS_DATA.splice(i, 1);
                 }
                 mergedTests.forEach(mt => {
-                  TESTS_DATA.push(mt);
+                  const idx = TESTS_DATA.findIndex(x => x && x.id === mt.id);
+                  if (idx === -1) TESTS_DATA.push(mt);
+                  else TESTS_DATA[idx] = mt;
                 });
                 if (window.rpApplyTestOverridesAndOrder) window.rpApplyTestOverridesAndOrder();
+                if (window.rpRefreshCategoryDropdowns) window.rpRefreshCategoryDropdowns();
+                if (window.rpRenderAdminHtmlList) window.rpRenderAdminHtmlList();
                 if (window.rpRefreshAllViews) window.rpRefreshAllViews();
+                else if (window.__rpRefreshAllUi) window.__rpRefreshAllUi();
               }
             }
           } catch (ctErr) {}
@@ -10432,7 +10436,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <p class="hidden text-xs font-semibold" id="admHtmlStatus"></p>
 </div>
 <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2">
-<h4 class="font-bold text-slate-800 text-xs sm:text-sm">अपलोड किए गए HTML सेक्शन</h4>
+<h4 class="font-bold text-slate-800 text-xs sm:text-sm">अपलोड किए गए टेस्ट व HTML सेक्शन</h4>
 <div class="divide-y divide-slate-100 text-xs" id="admHtmlList"><div class="py-4 text-center text-slate-400">अभी कोई HTML सेक्शन अपलोड नहीं किया गया है।</div></div>
 </div>
 </section>
@@ -13013,24 +13017,52 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 
       function renderAdminHtmlList() {
         if (!admHtmlList) return;
-        if (!htmlSectionsCache.length) {
-          admHtmlList.innerHTML = '<div class="py-4 text-center text-slate-400">अभी कोई HTML सेक्शन अपलोड नहीं किया गया है।</div>';
-          return;
-        }
-        const targetLabels = { new: 'New (Row 3)', sm: 'Science Magnet', pyq: 'PYQ', notes: 'Class Notes' };
-        admHtmlList.innerHTML = htmlSectionsCache.map(sec => `
-          <div class="py-2.5 flex items-center justify-between gap-2" data-adm-html-id="${escHtml(sec.id)}">
-            <div class="min-w-0">
-              <div class="font-bold text-slate-900 truncate">${escHtml(sec.icon || '🌐')} ${escHtml(sec.title || 'NEW')} <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700">${escHtml(targetLabels[sec.targetCategory || 'new'] || 'New (Row 3)')}</span></div>
+        let customTests = [];
+        try { customTests = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
+        if (!Array.isArray(customTests)) customTests = [];
+        const targetLabels = { new: 'New (Row 3)', sm: 'Science Magnet', pyq: 'PYQ', notes: 'Class Notes', ntpc: 'NTPC PYQ' };
+        const getCatLabel = (catId) => {
+          if (typeof window.rpGetCategoryShortTitle === 'function') return window.rpGetCategoryShortTitle(catId);
+          return targetLabels[catId] || catId || 'Custom';
+        };
+
+        const nativeRows = customTests.slice().reverse().map(ct => {
+          const mins = Math.max(1, Math.round((ct.timeSec || 900) / 60));
+          const qCount = (ct.questions || []).length;
+          return `
+          <div class="py-2.5 flex items-center justify-between gap-2 flex-wrap" data-adm-native-id="${escHtml(ct.id)}">
+            <div class="min-w-0 flex-1">
+              <div class="font-bold text-slate-900 truncate">📝 ${escHtml(ct.titleHi || ct.titleEn || 'Test')} <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">${escHtml(getCatLabel(ct.category))}</span></div>
+              <div class="text-[11px] text-slate-500 truncate">${escHtml(ct.subjectHi || ct.subject || 'Mixed')} • ${mins} मिनट • ${qCount} प्रश्न</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-adm-native-act="open" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold cursor-pointer">▶️ खोलें</button>
+              <button type="button" data-adm-native-act="edit" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold cursor-pointer">✏️ Edit</button>
+              <button type="button" data-adm-native-act="del" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">🗑️</button>
+            </div>
+          </div>`;
+        }).join('');
+
+        const iframeRows = htmlSectionsCache.map(sec => `
+          <div class="py-2.5 flex items-center justify-between gap-2 flex-wrap" data-adm-html-id="${escHtml(sec.id)}">
+            <div class="min-w-0 flex-1">
+              <div class="font-bold text-slate-900 truncate">${escHtml(sec.icon || '🌐')} ${escHtml(sec.title || 'NEW')} <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700">${escHtml(targetLabels[sec.targetCategory || 'new'] || 'Iframe पेज')}</span></div>
               <div class="text-[11px] text-slate-500 truncate">${escHtml(sec.fileName || 'HTML')} • ${formatSize(sec.size)}</div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" data-adm-html-act="view" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold cursor-pointer">👁️ देखें</button>
-              <button type="button" data-adm-html-act="del" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-bold cursor-pointer">🗑️</button>
+              <button type="button" data-adm-html-act="view" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold cursor-pointer">👁️ देखें</button>
+              <button type="button" data-adm-html-act="del" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">🗑️</button>
             </div>
           </div>
         `).join('');
+
+        if (!nativeRows && !iframeRows) {
+          admHtmlList.innerHTML = '<div class="py-4 text-center text-slate-400">अभी कोई टेस्ट या HTML सेक्शन अपलोड नहीं किया गया है।</div>';
+          return;
+        }
+        admHtmlList.innerHTML = nativeRows + iframeRows;
       }
+      window.rpRenderAdminHtmlList = renderAdminHtmlList;
 
       const admHtmlModeSelect = document.getElementById('admHtmlModeSelect');
       const admHtmlIframeMetaRow = document.getElementById('admHtmlIframeMetaRow');
@@ -13371,6 +13403,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             if (typeof window.rpRefreshCategoryDropdowns === 'function') window.rpRefreshCategoryDropdowns();
             if (typeof window.__rpRefreshAllUi === 'function') window.__rpRefreshAllUi();
             else if (typeof window.renderHome === 'function') window.renderHome();
+            renderAdminHtmlList();
           }
           if (totalIframePages > 0) {
             await loadAndRenderHtmlSections();
@@ -13395,6 +13428,44 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       });
 
       admHtmlList?.addEventListener('click', async (e) => {
+        const nativeBtn = e.target.closest('button[data-adm-native-act]');
+        if (nativeBtn) {
+          const id = nativeBtn.closest('[data-adm-native-id]')?.getAttribute('data-adm-native-id');
+          const act = nativeBtn.getAttribute('data-adm-native-act');
+          if (!id) return;
+          if (act === 'open') {
+            const t = (typeof TESTS_DATA !== 'undefined' ? TESTS_DATA : []).find(x => x.id === id);
+            if (t) {
+              document.getElementById('adminModal')?.classList.add('hidden');
+              if (typeof startTest === 'function') startTest(t);
+            }
+          } else if (act === 'edit') {
+            if (typeof openEditTestModal === 'function') openEditTestModal(id);
+          } else if (act === 'del') {
+            if (!window.confirm('क्या आप इस अपलोड किए गए टेस्ट को हटाना चाहते हैं?')) return;
+            let cts = [];
+            try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (err) {}
+            cts = cts.filter(x => x.id !== id);
+            let delIds = [];
+            try { delIds = JSON.parse(localStorage.getItem('rp_custom_tests_deleted_v1') || '[]') || []; } catch (err) {}
+            if (!delIds.includes(id)) delIds.push(id);
+            try {
+              localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts));
+              localStorage.setItem('rp_custom_tests_deleted_v1', JSON.stringify(delIds));
+            } catch (err) {}
+            if (typeof TESTS_DATA !== 'undefined') {
+              const idx = TESTS_DATA.findIndex(x => x.id === id);
+              if (idx >= 0) TESTS_DATA.splice(idx, 1);
+            }
+            if (window.rpSyncCustomTestsToCloud) await window.rpSyncCustomTestsToCloud(cts, delIds);
+            renderAdminHtmlList();
+            if (typeof renderAdminCustomTestsList === 'function') renderAdminCustomTestsList();
+            if (typeof window.__rpRefreshAllUi === 'function') window.__rpRefreshAllUi();
+            else if (typeof window.renderHome === 'function') window.renderHome();
+            showHtmlStatus('🗑️ टेस्ट सफलतापूर्वक हटा दिया गया!', false);
+          }
+          return;
+        }
         const btn = e.target.closest('button[data-adm-html-act]');
         if (!btn) return;
         const id = btn.closest('[data-adm-html-id]')?.getAttribute('data-adm-html-id');
@@ -15851,6 +15922,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         renderAdminFoldersManager();
         refreshManageSubjFilter();
         renderAdminCustomTestsList();
+        if (typeof window.rpRenderAdminHtmlList === 'function') window.rpRenderAdminHtmlList();
         if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
         if (window.showToast) window.showToast('✅ टेस्ट अपडेट व Move सेव हो गया!');
       });
