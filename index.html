@@ -17344,6 +17344,12 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     if (mRaw) {
       if (mRaw.includes('•')) {
         examPrefix = cleanPrefix(mRaw.split('•')[0]);
+        const afterRaw = mRaw.split('•').slice(1).join('•').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]+/gu, '').trim();
+        if (afterRaw && !/[\u0900-\u097F]/.test(afterRaw) && (afterRaw.includes('|') || /^[A-Za-z0-9]/.test(afterRaw))) {
+          return examPrefix ? `${examPrefix} • ${afterRaw}` : afterRaw;
+        }
+      } else if (mRaw.includes('|') && !/[\u0900-\u097F]/.test(mRaw)) {
+        return cleanPrefix(mRaw.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]+/gu, '').trim());
       } else if (!mRaw.includes('|')) {
         const pyqM = mRaw.match(/^(.+?\(\d{2}\/\d{2}\/\d{4}(?:\/\s*S\d+)?\))\s+/);
         examPrefix = cleanPrefix(pyqM ? pyqM[1] : mRaw);
