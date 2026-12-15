@@ -4577,7 +4577,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             { id: 'sm', name: 'Science Magnet Test', short: 'Science Magnet', icon: '🧪', sub: 'अध्याय-वार व्याख्या सहित', subColor: 'text-indigo-600', builtIn: true },
             { id: 'pyq', name: 'PYQ', short: 'PYQ 2025–26', icon: '📚', sub: 'RRB 2025–26 परीक्षा प्रश्न', subColor: 'text-amber-600', builtIn: true },
             { id: 'notes', name: 'Class Notes Test', short: 'Class Notes', icon: '📖', sub: '38 अध्याय • 20Q / 15 Min', subColor: 'text-emerald-600', builtIn: true },
-            { id: 'ntpc', name: 'NTPC PYQ', short: 'NTPC PYQ', icon: '🚆', sub: 'CEN 06/2025 • CBT-1', subColor: 'text-sky-600', builtIn: true }
+            { id: 'ntpc', name: 'NTPC PYQ', short: 'NTPC PYQ', icon: '🚆', sub: 'CEN 06/2025 • CBT-1', subColor: 'text-sky-600', builtIn: true },
+            { id: 'all_mini_20q', name: 'विषयवार मिनी टेस्ट (20Q)', short: 'विषयवार मिनी (20Q)', icon: '📚', sub: 'सभी फुल टेस्ट • विषय व अध्याय-वार', subColor: 'text-violet-600', builtIn: true }
           ];
         };
         window.rpLoadCategoryOverrides = function() {
@@ -4641,7 +4642,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             pyq: '📚 PYQ 2025–26 (88 टेस्ट)',
             notes: '📖 Class Notes Test (76 टेस्ट)',
             ntpc: '🚆 NTPC PYQ • 24 शिफ्ट (CEN 06/2025)',
-            cat_1796801930580: '📁 ALP PYQ • 9 शिफ्ट (CEN 1/2026)'
+            cat_1796801930580: '📁 ALP PYQ • 9 शिफ्ट (CEN 1/2026)',
+            all_mini_20q: '📚 विषयवार मिनी टेस्ट (20Q)'
           };
           const all = window.rpGetAllCategoriesOrdered();
           const catObj = all.find(c => c.id === catId);
@@ -4666,7 +4668,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             pyq: 'PYQ 2025–26',
             notes: 'Class Notes Test',
             ntpc: 'NTPC PYQ',
-            cat_1796801930580: 'ALP PYQ'
+            cat_1796801930580: 'ALP PYQ',
+            all_mini_20q: 'विषयवार मिनी (20Q)'
           };
           const all = window.rpGetAllCategoriesOrdered();
           const catObj = all.find(c => c.id === catId);
@@ -4674,6 +4677,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           return shortDefaults[catId] || 'Practice Tests';
         };
       }
+
+      if (typeof window.rpEnsureDynamicMiniTests === 'function') window.rpEnsureDynamicMiniTests();
 
       // Render & reorder all category cards into #categoryTabs
       const catTabsContainer = document.getElementById('categoryTabs');
@@ -4713,6 +4718,11 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             const fullQs = shiftList.reduce((sum, t) => sum + ((t.questions || []).length), 0);
             statsLine = `${fullCount} शिफ्ट • ${fullQs.toLocaleString('en-IN')} प्रश्न • विषय-वार व फुल टेस्ट`;
             badgeText = `${fullCount} शिफ्ट`;
+          } else if (cat.id === 'all_mini_20q') {
+            const dynTests = TESTS_DATA.filter(t => t && t._isDynamicMini && t.category === 'all_mini_20q');
+            const dynQs = dynTests.reduce((sum, t) => sum + ((t.questions || []).length), 0);
+            statsLine = `${dynTests.length} सेट • ${dynQs.toLocaleString('en-IN')} प्रश्न • सभी फुल टेस्ट से`;
+            badgeText = `${dynTests.length} सेट`;
           }
 
           let btn = cardMap.get(cat.id);
@@ -4753,12 +4763,15 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             sm: 'bg-indigo-100 text-indigo-700',
             pyq: 'bg-amber-100 text-amber-700',
             notes: 'bg-emerald-100 text-emerald-700',
-            ntpc: 'bg-sky-100 text-sky-700'
+            ntpc: 'bg-sky-100 text-sky-700',
+            all_mini_20q: 'bg-violet-100 text-violet-700'
           };
           orderedCats.forEach(cat => {
             const cTests = TESTS_DATA.filter(t => t && !t._isDynamicMini && t.category === cat.id);
             const fullMatches = cTests.filter(t => t.subject === 'Mixed' || t.subject === 'NTPC CBT I' || (t.questions && t.questions.length >= 60));
-            const cnt = fullMatches.length ? fullMatches.length : cTests.length;
+            const cnt = cat.id === 'all_mini_20q'
+              ? TESTS_DATA.filter(t => t && t._isDynamicMini && t.category === 'all_mini_20q').length
+              : (fullMatches.length ? fullMatches.length : cTests.length);
             let sBtn = sideMap.get(cat.id);
             if (!sBtn) {
               sBtn = document.createElement('button');
@@ -4842,6 +4855,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         state.categoryFilter === 'ntpc' ||
         state.categoryFilter === 'cat_1796801930580' ||
         state.categoryFilter === 'cat_techgrade_iii' ||
+        state.categoryFilter === 'all_mini_20q' ||
         (state.categoryFilter !== 'sm' && state.categoryFilter !== 'pyq' && state.categoryFilter !== 'notes' &&
          catTests.some(t => !t._isDynamicMini && (t.subject === 'Mixed' || t.subject === 'NTPC CBT I' || (t.questions && t.questions.length >= 60))))
       );
@@ -9505,7 +9519,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         const defs = [];
         const seen = new Set();
         baseCats.forEach(c => {
-          if (!c || !c.id || seen.has(c.id)) return;
+          if (!c || !c.id || c.id === 'all_mini_20q' || seen.has(c.id)) return;
           seen.add(c.id);
           const qCount = TESTS_DATA.filter(t => t && !t._isDynamicMini && t.category === c.id).reduce((s, t) => s + ((t.questions || []).length), 0);
           defs.push({ key: c.id, label: `${c.icon || '📁'} ${c.short || c.name} (${qCount.toLocaleString('en-IN')})` });
@@ -9520,6 +9534,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         return defs;
       }
       const MIX_EXAM_DEFS = [
+        { key: 'Arithmetic Maths', label: '🧮 अंकगणित (Arithmetic Maths)' },
+        { key: 'Advanced Math', label: '📐 एडवांस मैथ (Advanced Math)' },
         { key: 'Physics', label: '⚡ भौतिक विज्ञान (Physics)' },
         { key: 'Chemistry', label: '🧪 रसायन विज्ञान (Chemistry)' },
         { key: 'Biology', label: '🧬 जीव विज्ञान (Biology)' },
@@ -9592,6 +9608,12 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           t && t.subject,
           t && t.titleHi
         ].filter(Boolean).join(' ');
+        if (mainSubj === 'Maths') {
+          const isAdv = (typeof getMathSubCat === 'function')
+            ? (getMathSubCat(chapStr) === 'advance')
+            : /(क्रमचय|permutation|प्रायिकता|probability|संख्या पद्धति|number system|ल\.स\.|lcm|क्षेत्रमिति|mensuration|बीजगणित|algebra|त्रिकोणमिति|trigonometry|ऊँचाई एवं दूरी|height & distance|ज्यामिति|geometry|निर्देशांक|co-ordinate|coordinate|सांख्यिकी|statistics)/i.test(chapStr);
+          return [isAdv ? 'Advanced Math' : 'Arithmetic Maths'];
+        }
         if (mainSubj === 'Science') {
           if (/physics|भौतिक/i.test(chapStr) || (typeof PHYSICS_CHAPTERS !== 'undefined' && PHYSICS_CHAPTERS.some(c => chapStr.includes(c)))) return ['Physics'];
           if (/chemistry|रसायन/i.test(chapStr) || (typeof CHEMISTRY_CHAPTERS !== 'undefined' && CHEMISTRY_CHAPTERS.some(c => chapStr.includes(c)))) return ['Chemistry'];
@@ -18180,7 +18202,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
   window.rpEnsureDynamicMiniTests = function() {
     if (typeof TESTS_DATA === 'undefined' || !Array.isArray(TESTS_DATA)) return;
     const isFullTestObj = (t) => t && !t._isDynamicMini && (t.subject === 'Mixed' || t.subject === 'NTPC CBT I' || (t.questions && t.questions.length >= 60));
-    const eligibleFull = TESTS_DATA.filter(t => isFullTestObj(t) && t.category !== 'sm' && t.category !== 'pyq' && t.category !== 'notes');
+    const eligibleFull = TESTS_DATA.filter(t => isFullTestObj(t) && t.category !== 'sm' && t.category !== 'pyq' && t.category !== 'notes' && t.category !== 'all_mini_20q');
     const sig = eligibleFull.map(t => `${t.category}:${t.id}:${(t.questions || []).length}`).join('|');
     if (window._rpDynMiniSig === sig) return;
     window._rpDynMiniSig = sig;
@@ -18199,6 +18221,9 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       if (!byCat.has(t.category)) byCat.set(t.category, []);
       byCat.get(t.category).push(t);
     });
+    if (eligibleFull.length > 0) {
+      byCat.set('all_mini_20q', eligibleFull.slice());
+    }
 
     byCat.forEach((fullList, catId) => {
       const staticMinis = TESTS_DATA.filter(t => t && !t._isDynamicMini && t.category === catId && !isFullTestObj(t));
@@ -18326,7 +18351,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         let setNum = (maxSetNumMap.get(`${subj}::${topic}`) || 0) + 1;
         chunks.forEach((chunk) => {
           const title = `${topic} — Set ${setNum}`;
-          const idPrefix = (catId === 'cat_techgrade_iii') ? 'tg3-mini-' : `dyn-mini-${catId}-`;
+          const idPrefix = (catId === 'cat_techgrade_iii') ? 'tg3-mini-' : (catId === 'all_mini_20q' ? 'all-mini-20q-' : `dyn-mini-${catId}-`);
           TESTS_DATA.push({
             id: `${idPrefix}${miniIdx++}`,
             num: setNum,
@@ -18354,8 +18379,9 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     window._catUiStates = window._catUiStates || {};
     const curCat = (typeof state !== 'undefined' && state.categoryFilter) ? state.categoryFilter : 'ntpc';
     const activeCatKey = curCat;
-    if (!window._catUiStates[activeCatKey]) window._catUiStates[activeCatKey] = { mode: 'full', subj: 'Maths', mathSub: 'arithmetic', scienceSub: 'physics', gkSub: 'history', showCompleted: false };
+    if (!window._catUiStates[activeCatKey]) window._catUiStates[activeCatKey] = { mode: activeCatKey === 'all_mini_20q' ? 'mini' : 'full', subj: 'Maths', mathSub: 'arithmetic', scienceSub: 'physics', gkSub: 'history', showCompleted: false };
     const ui = window._catUiStates[activeCatKey];
+    if (activeCatKey === 'all_mini_20q') ui.mode = 'mini';
     const activeCat = activeCatKey;
     const isAlpCat = (activeCat === 'cat_1796801930580');
     const isTechGradeCat = (activeCat === 'cat_techgrade_iii');
@@ -18717,7 +18743,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           <button type="button" id="ntpcToggleCompletedBtn" class="text-left bg-white rounded-2xl border-2 border-emerald-200 p-3 shadow-xs hover:bg-emerald-50/40 transition cursor-pointer">
             <div class="text-[11px] font-bold text-emerald-600 truncate">पूर्ण टेस्ट • देखें...</div>
             <div class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">${allDone.length} / ${allNtpc.length}</div>
-            <div class="text-[10px] text-slate-500 font-semibold truncate">${doneFull.length}/${fullShifts.length || 24} शिफ्ट • ${doneMini.length}/${miniTests.length} मिनी</div>
+            <div class="text-[10px] text-slate-500 font-semibold truncate">${activeCat === 'all_mini_20q' ? `${doneMini.length}/${miniTests.length} मिनी सेट` : `${doneFull.length}/${fullShifts.length || 24} शिफ्ट • ${doneMini.length}/${miniTests.length} मिनी`}</div>
           </button>
           <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-xs">
             <div class="text-[11px] font-bold text-slate-500">सटीकता</div>
@@ -18737,9 +18763,11 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 
         <!-- Mode Toggle Row -->
         <div class="flex items-center gap-2.5 overflow-x-auto pb-1 no-scrollbar">
+          ${activeCat !== 'all_mini_20q' ? `
           <button type="button" data-ntpc-mode="full" class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 ${ui.mode === 'full' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}">
             <span>📅</span><span>${activeCat === 'ntpc' || isAlpCat || activeCat === 'cat_techgrade_iii_pyq_2026' ? `Exam Date Full Test (${isAlpCat ? '75Q' : '100Q'})` : `Full Mock Test (${(fullShifts[0] && fullShifts[0].questions ? fullShifts[0].questions.length : 100)}Q)`}</span>
           </button>
+          ` : ''}
           <button type="button" data-ntpc-mode="mini" class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 ${ui.mode === 'mini' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}">
             <span>📚</span><span>विषयवार मिनी टेस्ट (20Q)</span>
           </button>
