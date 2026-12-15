@@ -768,9 +768,37 @@
     /* Full-Page Custom Mix Test Styles (Works Online & Offline) */
     #customMixModal { background-color:#f8fafc; color:#0f172a; }
     body.dark-mode #customMixModal { background-color:#0f172a !important; color:#f1f5f9 !important; }
-    body.dark-mode #customMixModal header { background-color:rgba(30,41,59,0.95) !important; border-color:#334155 !important; }
+    body.dark-mode #customMixModal header { background-color:rgba(30,41,59,0.96) !important; border-color:#334155 !important; }
     body.dark-mode #customMixModal .rp-mix-card { background-color:#1e293b !important; border-color:#334155 !important; color:#f1f5f9 !important; }
     body.dark-mode #customMixModal .rp-mix-soft { background-color:#0f172a !important; border-color:#334155 !important; color:#e2e8f0 !important; }
+    body.dark-mode #customMixModal #closeCustomMixBtn,
+    body.dark-mode #customMixModal #mixResetAllBtn { background-color:#0f172a !important; border-color:#475569 !important; color:#e2e8f0 !important; }
+    body.dark-mode #customMixModal input[type="number"],
+    body.dark-mode #customMixModal input[type="text"] { background-color:#1e293b !important; border-color:#475569 !important; color:#f8fafc !important; }
+    body.dark-mode #customMixModal .mix-acc-toggle:hover { background-color:rgba(51,65,85,0.45) !important; }
+    body.dark-mode #customMixModal #mixCatSummary,
+    body.dark-mode #customMixModal #mixSubjSummary,
+    body.dark-mode #customMixModal #mixExamSummary,
+    body.dark-mode #customMixModal #mixTopicSummary,
+    body.dark-mode #customMixModal #mixHistoryCountBadge,
+    body.dark-mode #customMixModal #mixHeaderPoolBadge { background-color:rgba(99,102,241,0.22) !important; color:#c7d2fe !important; border-color:#4338ca !important; }
+    body.dark-mode #customMixModal #mixPoolInfo { color:#c7d2fe !important; }
+    body.dark-mode #customMixModal #startMixPracticeBtn { background-color:rgba(16,185,129,0.18) !important; color:#6ee7b7 !important; border-color:#10b981 !important; }
+    body.dark-mode #customMixModal .text-slate-900,
+    body.dark-mode #customMixModal .text-slate-800,
+    body.dark-mode #customMixModal .text-slate-700 { color:#f1f5f9 !important; }
+    body.dark-mode #customMixModal .text-slate-500,
+    body.dark-mode #customMixModal .text-slate-400 { color:#94a3b8 !important; }
+    body.dark-mode #customMixModal .border-slate-200,
+    body.dark-mode #customMixModal .border-slate-200\/70 { border-color:#334155 !important; }
+    body.dark-mode #customMixModal .mix-cat-btn.bg-slate-100,
+    body.dark-mode #customMixModal .mix-subj-btn.bg-slate-100,
+    body.dark-mode #customMixModal .mix-exam-btn.bg-slate-100,
+    body.dark-mode #customMixModal .mix-tag-btn.bg-white { background-color:#0f172a !important; color:#e2e8f0 !important; border-color:#334155 !important; }
+    body.dark-mode #customMixModal .mix-cat-btn.bg-indigo-600,
+    body.dark-mode #customMixModal .mix-subj-btn.bg-indigo-600,
+    body.dark-mode #customMixModal .mix-exam-btn.bg-indigo-600,
+    body.dark-mode #customMixModal .mix-tag-btn.bg-indigo-600 { background-color:#4f46e5 !important; color:#ffffff !important; border-color:#6366f1 !important; }
     body.sepia-mode #customMixModal { background-color:#f4ebd9 !important; color:#3b2f20 !important; }
     body.sepia-mode #customMixModal header { background-color:#fbf4e4 !important; border-color:#e2d3b5 !important; }
     body.sepia-mode #customMixModal .rp-mix-card { background-color:#fbf4e4 !important; border-color:#dfd0b2 !important; color:#3b2f20 !important; }
@@ -3077,10 +3105,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <span class="text-xs sm:text-sm font-bold text-slate-800">📚 कैटेगरी चुनें (एक या अधिक)</span>
 <span class="flex items-center gap-1.5 shrink-0">
 <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold border border-indigo-200 truncate max-w-[140px] sm:max-w-[220px]" id="mixCatSummary">सभी</span>
-<span class="mix-acc-arrow text-slate-500 text-xs">▴</span>
+<span class="mix-acc-arrow text-slate-500 text-xs">▾</span>
 </span>
 </button>
-<div class="px-4 pb-4 pt-2 border-t border-slate-200/70 space-y-2.5" id="mixCatBody">
+<div class="hidden px-4 pb-4 pt-2 border-t border-slate-200/70 space-y-2.5" id="mixCatBody">
 <div class="flex justify-end"><button class="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer" id="mixClearCatsBtn" type="button">सभी कैटेगरी</button></div>
 <div class="flex flex-wrap gap-2" id="mixCatChips"></div>
 </div>
@@ -3092,10 +3120,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <span class="text-xs sm:text-sm font-bold text-slate-800">📘 विषय चुनें (एक या अधिक)</span>
 <span class="flex items-center gap-1.5 shrink-0">
 <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold border border-indigo-200 truncate max-w-[140px] sm:max-w-[220px]" id="mixSubjSummary">सभी</span>
-<span class="mix-acc-arrow text-slate-500 text-xs">▴</span>
+<span class="mix-acc-arrow text-slate-500 text-xs">▾</span>
 </span>
 </button>
-<div class="px-4 pb-4 pt-2 border-t border-slate-200/70 space-y-2.5" id="mixSubjBody">
+<div class="hidden px-4 pb-4 pt-2 border-t border-slate-200/70 space-y-2.5" id="mixSubjBody">
 <div class="flex justify-end"><button class="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer" id="mixClearSubjsBtn" type="button">सभी विषय</button></div>
 <div class="flex flex-wrap gap-2" id="mixSubjChips"></div>
 </div>
@@ -3107,10 +3135,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <span class="text-xs sm:text-sm font-bold text-slate-800">📑 Sub-Subject चुनें (वैकल्पिक)</span>
 <span class="flex items-center gap-1.5 shrink-0">
 <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold border border-indigo-200 truncate max-w-[140px] sm:max-w-[220px]" id="mixExamSummary">सभी</span>
-<span class="mix-acc-arrow text-slate-500 text-xs">▴</span>
+<span class="mix-acc-arrow text-slate-500 text-xs">▾</span>
 </span>
 </button>
-<div class="px-4 pb-4 pt-2 border-t border-slate-200/70 space-y-2.5" id="mixExamBody">
+<div class="hidden px-4 pb-4 pt-2 border-t border-slate-200/70 space-y-2.5" id="mixExamBody">
 <div class="flex justify-end"><button class="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer" id="mixClearExamTagsBtn" type="button">सभी Sub-Subject</button></div>
 <div class="flex flex-wrap gap-2" id="mixExamTagChips"></div>
 </div>
@@ -3122,10 +3150,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <span class="text-xs sm:text-sm font-bold text-slate-800">🏷️ अध्याय / टॉपिक चुनें (वैकल्पिक)</span>
 <span class="flex items-center gap-1.5 shrink-0">
 <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold border border-indigo-200 truncate max-w-[140px] sm:max-w-[220px]" id="mixTopicSummary">सभी</span>
-<span class="mix-acc-arrow text-slate-500 text-xs">▴</span>
+<span class="mix-acc-arrow text-slate-500 text-xs">▾</span>
 </span>
 </button>
-<div class="px-4 pb-4 pt-2 border-t border-slate-200/70 space-y-2.5" id="mixTopicBody">
+<div class="hidden px-4 pb-4 pt-2 border-t border-slate-200/70 space-y-2.5" id="mixTopicBody">
 <div class="flex items-center justify-between gap-2">
 <input class="rp-mix-soft flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" id="mixTagSearch" placeholder="अध्याय या शिफ्ट खोजें..." type="text"/>
 <button class="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer shrink-0 px-2" id="mixClearTagsBtn" type="button">सभी अध्याय</button>
@@ -3158,10 +3186,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <span class="text-xs sm:text-sm font-bold text-slate-800">🕘 कस्टम मिक्स टेस्ट हिस्ट्री</span>
 <span class="flex items-center gap-1.5 shrink-0">
 <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold border border-indigo-200" id="mixHistoryCountBadge">0</span>
-<span class="mix-acc-arrow text-slate-500 text-xs">▴</span>
+<span class="mix-acc-arrow text-slate-500 text-xs">▾</span>
 </span>
 </button>
-<div class="px-4 pb-4 pt-2 border-t border-slate-200/70 space-y-2.5" id="mixHistoryBody">
+<div class="hidden px-4 pb-4 pt-2 border-t border-slate-200/70 space-y-2.5" id="mixHistoryBody">
 <div class="flex items-center justify-between gap-2">
 <span class="text-[11px] text-slate-500">पिछले सबमिट किए गए मिक्स टेस्ट</span>
 <button class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer" id="mixClearHistoryBtn" type="button">🧹 साफ़ करें</button>
@@ -11334,9 +11362,6 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <div class="st-bar"><i id="st_fill" style="width: 0%;"></i></div>
 </div>
 <div class="st-toolbar">
-<div class="st-search-wrap">
-<input id="stSearchInput" placeholder="अध्याय या विषय खोजें (जैसे Optics, Percentage, Blood)..." type="text"/>
-</div>
 <div class="st-filter-group">
 <button class="st-filter-btn active" data-st-filter="all" type="button">सभी</button>
 <button class="st-filter-btn" data-st-filter="pending" type="button">⏳ अधूरे</button>
@@ -11629,8 +11654,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         if($("st_fill")) $("st_fill").style.width=pc+"%";
         if($("stDashboardPct")) $("stDashboardPct").textContent=pc+"% • "+chD+"/"+chT+" Ch";
       }
-      $("stSearchInput")?.addEventListener("input", function(){ stSearchTerm = this.value || ""; render(); });
-      document.querySelectorAll("[data-st-filter]").forEach(function(btn){
+            document.querySelectorAll("[data-st-filter]").forEach(function(btn){
         btn.addEventListener("click", function(){
           stStatusFilter = btn.getAttribute("data-st-filter") || "all";
           document.querySelectorAll("[data-st-filter]").forEach(function(b){ b.classList.toggle("active", b===btn); });
@@ -11651,23 +11675,20 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           window._rpOpenedFromSyllabus = true;
           var si = document.getElementById("searchInput");
           if (si) si.value = chapName;
-          if(/Physics|Chemistry|Biology/i.test(subjName)){
-            if(typeof state!=="undefined"){ state.categoryFilter="pyq"; state.subjectFilter=subjName.split(" ")[0]; state.searchQuery=chapName; }
-            if(typeof window.rpOpenCategoryTests==="function") window.rpOpenCategoryTests("pyq");
-            else if(typeof renderHome==="function") renderHome();
-          } else {
-            var targetCat="ntpc";
-            if(typeof state!=="undefined"){ state.categoryFilter=targetCat; state.searchQuery=chapName; }
-            window._catUiStates = window._catUiStates || {};
-            window._catUiStates[targetCat] = window._catUiStates[targetCat] || { mode: "mini", subj: "Maths", mathSub: "arithmetic", scienceSub: "physics", gkSub: "history" };
-            window._catUiStates[targetCat].mode = "mini";
-            if(/Advance/i.test(subjName)){ window._catUiStates[targetCat].subj="Maths"; window._catUiStates[targetCat].mathSub="advance"; }
-            else if(/Arithmetic/i.test(subjName)){ window._catUiStates[targetCat].subj="Maths"; window._catUiStates[targetCat].mathSub="arithmetic"; }
-            else if(/Reasoning/i.test(subjName)){ window._catUiStates[targetCat].subj="Reasoning"; }
-            else { window._catUiStates[targetCat].subj="GK & GS"; }
-            if(typeof window.rpOpenCategoryTests==="function") window.rpOpenCategoryTests(targetCat);
-            else if(typeof renderHome==="function") renderHome();
-          }
+          var targetCat = "all_mini_20q";
+          if(typeof state!=="undefined"){ state.categoryFilter=targetCat; state.searchQuery=chapName; }
+          window._catUiStates = window._catUiStates || {};
+          window._catUiStates[targetCat] = window._catUiStates[targetCat] || { mode: "mini", subj: "Maths", mathSub: "arithmetic", scienceSub: "physics", gkSub: "history" };
+          window._catUiStates[targetCat].mode = "mini";
+          if(/Physics/i.test(subjName)){ window._catUiStates[targetCat].subj="GK & GS"; window._catUiStates[targetCat].gkSub="science"; window._catUiStates[targetCat].scienceSub="physics"; }
+          else if(/Chemistry/i.test(subjName)){ window._catUiStates[targetCat].subj="GK & GS"; window._catUiStates[targetCat].gkSub="science"; window._catUiStates[targetCat].scienceSub="chemistry"; }
+          else if(/Biology/i.test(subjName)){ window._catUiStates[targetCat].subj="GK & GS"; window._catUiStates[targetCat].gkSub="science"; window._catUiStates[targetCat].scienceSub="biology"; }
+          else if(/Advance/i.test(subjName)){ window._catUiStates[targetCat].subj="Maths"; window._catUiStates[targetCat].mathSub="advance"; }
+          else if(/Arithmetic/i.test(subjName)){ window._catUiStates[targetCat].subj="Maths"; window._catUiStates[targetCat].mathSub="arithmetic"; }
+          else if(/Reasoning/i.test(subjName)){ window._catUiStates[targetCat].subj="Reasoning"; }
+          else { window._catUiStates[targetCat].subj="GK & GS"; window._catUiStates[targetCat].gkSub="history"; }
+          if(typeof window.rpOpenCategoryTests==="function") window.rpOpenCategoryTests(targetCat);
+          else if(typeof renderHome==="function") renderHome();
           window.scrollTo({ top: 0, behavior: "smooth" });
           return;
         }
