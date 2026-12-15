@@ -3436,6 +3436,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     window.__rpMergeCustomTestsIntoData = function(customList) {
       if (!Array.isArray(customList)) return;
       window.__rpBackupCustomTests = customList;
+      window._rpDynMiniSig = null;
       customList.forEach(ct => {
         const idx = TESTS_DATA.findIndex(x => x.id === ct.id);
         if (idx === -1) TESTS_DATA.push(ct);
@@ -3458,6 +3459,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       if (Array.isArray(payload.TESTS_DATA) && payload.TESTS_DATA.length) {
         TESTS_DATA.length = 0;
         TESTS_DATA.push(...payload.TESTS_DATA);
+        window._rpDynMiniSig = null;
       }
       if (payload.backup) {
         const b = payload.backup;
@@ -18192,7 +18194,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     const isFullTestObj = (t) => t && !t._isDynamicMini && (t.subject === 'Mixed' || t.subject === 'NTPC CBT I' || (t.questions && t.questions.length >= 60));
     const eligibleFull = TESTS_DATA.filter(t => isFullTestObj(t) && t.category !== 'sm' && t.category !== 'pyq' && t.category !== 'notes' && t.category !== 'all_mini_20q');
     const sig = eligibleFull.map(t => `${t.category}:${t.id}:${(t.questions || []).length}`).join('|');
-    if (window._rpDynMiniSig === sig) return;
+    const hasDynMini = TESTS_DATA.some(t => t && t._isDynamicMini && t.category === 'all_mini_20q');
+    if (window._rpDynMiniSig === sig && (eligibleFull.length === 0 || hasDynMini)) return;
     window._rpDynMiniSig = sig;
 
     for (let i = TESTS_DATA.length - 1; i >= 0; i--) {
