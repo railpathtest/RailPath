@@ -18438,7 +18438,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         dateGroups.get(info.dateStr).items.push({ test: t, ...info });
       });
 
-      const sortedDates = Array.from(dateGroups.values()).sort((a, b) => b.sortNum - a.sortNum);
+      const sortedDates = Array.from(dateGroups.values()).sort((a, b) => a.sortNum - b.sortNum);
 
       if (sortedDates.length === 0) {
         contentHtml = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500 text-sm">कोई फुल शिफ्ट टेस्ट नहीं मिला।</div>`;
