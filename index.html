@@ -4979,6 +4979,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       filtered.forEach(t => {
         const rawTitle = String(t.titleHi || t.titleEn || 'अध्याय').trim();
         let chapName = rawTitle
+          .replace(/^Ch\s*\d+[A-Z]?\s*:\s*/i, '')
           .replace(/\s*[—–-]\s*(?:टेस्ट|Test|Set|सेट)\s*\d+\s*$/i, '')
           .replace(/\s*\(Class Notes Set \d+\)\s*$/i, '')
           .trim() || rawTitle;
@@ -4996,7 +4997,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         const doneSets = grp.items.filter(x => !!state.progress[x.test.id]).length;
         const setsHtml = grp.items.map((x, sIdx) => {
           const t = x.test;
-          const setNo = x.setNum || (sIdx + 1);
+          const setNo = sIdx + 1;
           const qLen = (t.questions || []).length;
           const prog = state.progress[t.id];
           const pracProg = (state.practiceProgress || {})[t.id];
