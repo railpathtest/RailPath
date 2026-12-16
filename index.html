@@ -11330,6 +11330,18 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             <input accept=".json,.html,.htm,application/json,text/html" class="hidden" id="admImportBackupInput" type="file"/>
 </label>
 </div>
+<div class="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-2.5">
+<div class="flex items-center justify-between gap-2">
+<div>
+<h4 class="font-bold text-slate-900 text-xs sm:text-sm">📂 कैटेगरी के अनुसार बैकअप (Category-Wise Backup)</h4>
+<p class="text-[11px] text-slate-600 mt-0.5">किसी एक कैटेगरी (जैसे Group D PYQ, NTPC, ALP, TechGrade-III, Study Material) के सभी टेस्ट अलग .json फ़ाइल में डाउनलोड करें। रीस्टोर करने पर बाकी कैटेगरी सुरक्षित रहेंगी।</p>
+</div>
+</div>
+<div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+<select class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" id="admCatBackupSelect"></select>
+<button class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs sm:text-sm font-bold cursor-pointer shrink-0" id="admExportCatBackupBtn" type="button">📥 चुनी हुई कैटेगरी डाउनलोड करें (.json)</button>
+</div>
+</div>
 <p class="text-xs font-semibold" id="admBackupStatus">HTML बैकअप तैयार हो रहा है...</p>
 </section>
 </main>
@@ -14500,6 +14512,112 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         }
       });
 
+      window.__rpRefreshCatBackupDropdown = function() {
+        const sel = document.getElementById('admCatBackupSelect');
+        if (!sel) return;
+        const prevVal = sel.value;
+        const catsMap = new Map();
+        const defaultCats = [
+          { id: 'sm', name: 'Study Material', icon: '📘' },
+          { id: 'ntpc', name: 'NTPC CBT-1', icon: '🚆' },
+          { id: 'pyq', name: 'Previous Year Questions', icon: '📝' },
+          { id: 'notes', name: 'Notes', icon: '📒' }
+        ];
+        defaultCats.forEach(c => catsMap.set(c.id, c));
+        try {
+          const customCats = JSON.parse(localStorage.getItem('rp_custom_categories_v1') || '[]') || [];
+          customCats.forEach(c => {
+            if (c && c.id && c.id !== 'all_mini_20q') catsMap.set(c.id, c);
+          });
+        } catch (e) {}
+        const allTests = Array.isArray(TESTS_DATA) ? TESTS_DATA.filter(t => t && !t._isDynamicMini) : [];
+        allTests.forEach(t => {
+          if (t.category && t.category !== 'all_mini_20q' && !catsMap.has(t.category)) {
+            catsMap.set(t.category, { id: t.category, name: t.subjectHi || t.category, icon: '📁' });
+          }
+        });
+        const opts = [];
+        catsMap.forEach((catObj, cid) => {
+          const cTests = allTests.filter(t => t.category === cid);
+          if (!cTests.length) return;
+          const qCount = cTests.reduce((sum, t) => sum + ((t.questions || []).length), 0);
+          opts.push({
+            id: cid,
+            label: `${catObj.icon || '📁'} ${catObj.name || cid} (${cTests.length} टेस्ट • ${qCount.toLocaleString('en-IN')} प्रश्न)`
+          });
+        });
+        sel.innerHTML = opts.length
+          ? opts.map(o => `<option value="${String(o.id).replace(/"/g, '&quot;')}">${o.label.replace(/</g, '&lt;')}</option>`).join('')
+          : '<option value="">कोई कैटेगरी उपलब्ध नहीं</option>';
+        if (prevVal && opts.some(o => o.id === prevVal)) sel.value = prevVal;
+      };
+      window.__rpRefreshCatBackupDropdown();
+
+      document.getElementById('admExportCatBackupBtn')?.addEventListener('click', async () => {
+        const status = document.getElementById('admBackupStatus');
+        const sel = document.getElementById('admCatBackupSelect');
+        const catId = sel ? sel.value : '';
+        if (!catId) {
+          if (status) status.textContent = '⚠️ कृपया पहले एक कैटेगरी चुनें।';
+          return;
+        }
+        try {
+          status.textContent = 'कैटेगरी बैकअप तैयार हो रहा है...';
+          try {
+            const editsMap = JSON.parse(localStorage.getItem('rp_question_edits_v1') || '{}') || {};
+            if (typeof window.rpApplyQuestionEdits === 'function') window.rpApplyQuestionEdits(editsMap);
+            if (typeof window.rpApplyTestOverridesAndOrder === 'function') window.rpApplyTestOverridesAndOrder();
+          } catch (e) {}
+          const cleanQuestion = (q) => {
+            if (!q || typeof q !== 'object') return q;
+            const copy = Object.assign({}, q);
+            delete copy._origIdx;
+            delete copy._rpDeleted;
+            return copy;
+          };
+          const cleanTest = (t) => {
+            const copy = Object.assign({}, t);
+            delete copy._origQuestions;
+            delete copy._isDynamicMini;
+            copy.questions = Array.isArray(t.questions) ? t.questions.filter(q => q && !q._rpDeleted).map(cleanQuestion) : [];
+            return copy;
+          };
+          const catTests = (Array.isArray(TESTS_DATA) ? TESTS_DATA : [])
+            .filter(t => t && !t._isDynamicMini && t.category === catId)
+            .map(cleanTest);
+          if (!catTests.length) {
+            status.textContent = '⚠️ इस कैटेगरी में कोई टेस्ट नहीं मिला।';
+            return;
+          }
+          let catMeta = null;
+          try {
+            const customCats = JSON.parse(localStorage.getItem('rp_custom_categories_v1') || '[]') || [];
+            catMeta = customCats.find(c => c && c.id === catId) || null;
+          } catch (e) {}
+          const catName = (catMeta && catMeta.name) || (catTests[0] && (catTests[0].subjectHi || catTests[0].subject)) || catId;
+          const catPayload = {
+            rpCategoryBackup: true,
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            categoryId: catId,
+            categoryName: catName,
+            categoryMeta: catMeta,
+            TESTS_DATA: catTests
+          };
+          const safeSlug = String(catName || catId).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || catId;
+          const blob = new Blob([JSON.stringify(catPayload)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `railpath-backup-${safeSlug}-${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          status.textContent = `✅ "${catName}" बैकअप डाउनलोड हो गया! (${catTests.length} टेस्ट)`;
+        } catch (err) {
+          status.textContent = 'बैकअप में त्रुटि: ' + (err?.message || 'Error');
+        }
+      });
+
       document.getElementById('admExportHtmlBackupBtn')?.addEventListener('click', async () => {
         const status = document.getElementById('admBackupStatus');
         try {
@@ -14582,6 +14700,30 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           } else {
             data = JSON.parse(text);
           }
+          if (data && data.rpCategoryBackup && Array.isArray(data.TESTS_DATA)) {
+            data.TESTS_DATA.forEach(ct => {
+              if (!ct || !ct.id) return;
+              const idx = TESTS_DATA.findIndex(x => x && x.id === ct.id);
+              if (idx === -1) TESTS_DATA.push(ct);
+              else TESTS_DATA[idx] = ct;
+            });
+            if (data.categoryMeta && data.categoryMeta.id) {
+              try {
+                const cats = JSON.parse(localStorage.getItem('rp_custom_categories_v1') || '[]') || [];
+                if (!cats.some(c => c && c.id === data.categoryMeta.id)) {
+                  cats.push(data.categoryMeta);
+                  localStorage.setItem('rp_custom_categories_v1', JSON.stringify(cats));
+                }
+              } catch (ex) {}
+            }
+            window._rpDynMiniSig = null;
+            if (window.__rpSaveExtDb) await window.__rpSaveExtDb({ TESTS_DATA });
+            if (window.__rpRefreshAllUi) window.__rpRefreshAllUi();
+            if (typeof window.__rpRefreshCatBackupDropdown === 'function') window.__rpRefreshCatBackupDropdown();
+            status.textContent = `✅ कैटेगरी "${data.categoryName || data.categoryId || ''}" (${data.TESTS_DATA.length} टेस्ट) सफलतापूर्वक रीस्टोर हो गई!`;
+            e.target.value = '';
+            return;
+          }
           if (data && Array.isArray(data.TESTS_DATA) && typeof window.__rpApplyExternalTestsJson === 'function') {
             await window.__rpApplyExternalTestsJson(data, true);
           } else {
@@ -14623,6 +14765,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           }
           if (tab === 'print') initPrintTab();
           if (tab === 'users') loadAndRenderLoginUsers();
+          if (tab === 'backup' && typeof window.__rpRefreshCatBackupDropdown === 'function') window.__rpRefreshCatBackupDropdown();
           if (tab === 'tests' || tab === 'categories' || tab === 'folders' || tab === 'testlist') {
             if (window.rpRefreshCategoryDropdowns) window.rpRefreshCategoryDropdowns();
             if (typeof refreshSubjectDropdown === 'function') refreshSubjectDropdown();
