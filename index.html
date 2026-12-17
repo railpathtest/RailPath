@@ -3598,6 +3598,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       if (typeof renderHome === 'function') renderHome();
       if (typeof renderSidebar === 'function') renderSidebar();
       if (typeof renderAnalytics === 'function') renderAnalytics();
+      if (typeof window.__rpRefreshCatBackupDropdown === 'function') window.__rpRefreshCatBackupDropdown();
     };
     window.__rpApplyExternalTestsJson = async function(payload, persistToIdb = true) {
       if (!payload || typeof payload !== 'object') return false;
@@ -14552,6 +14553,12 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         if (prevVal && opts.some(o => o.id === prevVal)) sel.value = prevVal;
       };
       window.__rpRefreshCatBackupDropdown();
+      const _catSelEl = document.getElementById('admCatBackupSelect');
+      if (_catSelEl && !_catSelEl._rpRefreshBound) {
+        _catSelEl._rpRefreshBound = true;
+        _catSelEl.addEventListener('focus', () => window.__rpRefreshCatBackupDropdown());
+        _catSelEl.addEventListener('mousedown', () => window.__rpRefreshCatBackupDropdown());
+      }
 
       document.getElementById('admExportCatBackupBtn')?.addEventListener('click', async () => {
         const status = document.getElementById('admBackupStatus');
@@ -14740,6 +14747,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       document.querySelectorAll('#adminPanelView .admin-tab-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const tab = btn.getAttribute('data-admin-tab');
+          if (typeof window.__rpRefreshCatBackupDropdown === 'function') window.__rpRefreshCatBackupDropdown();
           document.querySelectorAll('#adminPanelView .admin-tab-btn').forEach(b => {
             b.className = b === btn
               ? 'admin-tab-btn px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-bold cursor-pointer'
