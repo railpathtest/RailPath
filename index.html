@@ -3604,7 +3604,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       if (!payload || typeof payload !== 'object') return false;
       if (Array.isArray(payload.TESTS_DATA) && payload.TESTS_DATA.length) {
         TESTS_DATA.length = 0;
-        TESTS_DATA.push(...payload.TESTS_DATA);
+        payload.TESTS_DATA.forEach(t => {
+          if (t && t.category === 'cat_1796801930580') t.category = 'RRB ALP 2026 CBT-1';
+          TESTS_DATA.push(t);
+        });
         window._rpDynMiniSig = null;
       }
       if (payload.backup) {
@@ -4741,21 +4744,28 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           });
           let customCats = [];
           try { customCats = JSON.parse(localStorage.getItem('rp_custom_categories_v1') || '[]') || []; } catch (e) {}
-          const customList = customCats.filter(c => c && c.id).map(c => ({
-            id: c.id,
-            name: c.name || 'Custom Series',
-            short: c.name || 'Custom Series',
-            icon: c.icon || '📁',
-            sub: c.sub || 'कस्टम टेस्ट सीरीज़',
-            heading: (c.heading !== undefined && c.heading !== null) ? String(c.heading).trim() : '',
-            subColor: 'text-indigo-600',
-            builtIn: false
-          }));
+          const _seenCustomIds = new Set();
+          const customList = [];
+          customCats.filter(c => c && c.id).forEach(c => {
+            const normId = (c.id === 'cat_1796801930580') ? 'RRB ALP 2026 CBT-1' : c.id;
+            if (_seenCustomIds.has(normId)) return;
+            _seenCustomIds.add(normId);
+            customList.push({
+              id: normId,
+              name: (normId === 'RRB ALP 2026 CBT-1' && (!c.name || c.name === 'RRB ALP 2026 CBT-1')) ? 'ALP PYQ' : (c.name || 'Custom Series'),
+              short: (normId === 'RRB ALP 2026 CBT-1' && (!c.name || c.name === 'RRB ALP 2026 CBT-1')) ? 'ALP PYQ' : (c.name || 'Custom Series'),
+              icon: c.icon || '📁',
+              sub: c.sub || 'कस्टम टेस्ट सीरीज़',
+              heading: (c.heading !== undefined && c.heading !== null) ? String(c.heading).trim() : '',
+              subColor: 'text-indigo-600',
+              builtIn: false
+            });
+          });
           const all = builtIn.concat(customList);
           const ord = window.rpLoadCategoryOrder();
           if (Array.isArray(ord) && ord.length) {
             const rank = new Map();
-            ord.forEach((id, i) => rank.set(id, i));
+            ord.forEach((id, i) => rank.set(id === 'cat_1796801930580' ? 'RRB ALP 2026 CBT-1' : id, i));
             all.sort((a, b) => {
               const ra = rank.has(a.id) ? rank.get(a.id) : 999999;
               const rb = rank.has(b.id) ? rank.get(b.id) : 999999;
@@ -15508,7 +15518,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         const ord = loadTestOrder();
         if (Array.isArray(ord) && ord.length) {
           const rank = new Map();
-          ord.forEach((id, i) => rank.set(id, i));
+          ord.forEach((id, i) => rank.set(id === 'cat_1796801930580' ? 'RRB ALP 2026 CBT-1' : id, i));
           TESTS_DATA.sort((a, b) => {
             const ra = rank.has(a.id) ? rank.get(a.id) : 999999;
             const rb = rank.has(b.id) ? rank.get(b.id) : 999999;
