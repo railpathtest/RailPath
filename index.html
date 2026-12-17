@@ -1103,7 +1103,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 </button><button class="sidebar-link custom-sidebar-cat w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 font-medium text-sm cursor-pointer transition" data-sidebar-cat="ntpc" type="button">
 <span class="flex items-center gap-2.5 min-w-0"><span class="shrink-0">🚆</span><span class="truncate">NTPC PYQ</span></span>
 <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 shrink-0">173</span>
-</button><button class="sidebar-link custom-sidebar-cat w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 font-medium text-sm cursor-pointer transition" data-sidebar-cat="cat_1796801930580" type="button">
+</button><button class="sidebar-link custom-sidebar-cat w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 font-medium text-sm cursor-pointer transition" data-sidebar-cat="RRB ALP 2026 CBT-1" type="button">
 <span class="flex items-center gap-2.5 min-w-0"><span class="shrink-0">📁</span><span class="truncate">ALP PYQ</span></span>
 <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 shrink-0">9</span>
 </button><button class="sidebar-link w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 font-medium text-sm cursor-pointer transition" id="sidebarRandomBtn" type="button">
@@ -1392,7 +1392,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <div class="text-xs text-slate-600 mt-0.5">23 शिफ्ट • 2,300 प्रश्न • विषय-वार व फुल टेस्ट</div>
 </div>
 <span class="px-3 py-1 rounded-xl bg-indigo-600 text-white text-xs font-bold shrink-0">23 शिफ्ट</span>
-</button><button class="cat-tab custom-cat-tab text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 shadow-sm transition cursor-pointer flex items-center justify-between gap-3" data-cat="cat_1796801930580" type="button">
+</button><button class="cat-tab custom-cat-tab text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 shadow-sm transition cursor-pointer flex items-center justify-between gap-3" data-cat="RRB ALP 2026 CBT-1" type="button">
 <div>
 <div class="text-xs font-bold text-indigo-600 uppercase tracking-wide">CEN 1/2026</div>
 <div class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">📁 ALP PYQ</div>
@@ -4770,7 +4770,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             pyq: '📚 PYQ 2025–26 (88 टेस्ट)',
             notes: '📖 Class Notes Test (76 टेस्ट)',
             ntpc: '🚆 NTPC PYQ • 24 शिफ्ट (CEN 06/2025)',
-            cat_1796801930580: '📁 ALP PYQ • 9 शिफ्ट (CEN 1/2026)',
+            'RRB ALP 2026 CBT-1': '📁 ALP PYQ • 9 शिफ्ट (CEN 1/2026)',
             all_mini_20q: '📚 विषयवार मिनी टेस्ट (20Q)'
           };
           const all = window.rpGetAllCategoriesOrdered();
@@ -4796,7 +4796,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             pyq: 'PYQ 2025–26',
             notes: 'Class Notes Test',
             ntpc: 'NTPC PYQ',
-            cat_1796801930580: 'ALP PYQ',
+            'RRB ALP 2026 CBT-1': 'ALP PYQ',
             all_mini_20q: 'विषयवार मिनी (20Q)'
           };
           const all = window.rpGetAllCategoriesOrdered();
@@ -4834,7 +4834,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             const fullQs = shiftList.reduce((sum, t) => sum + ((t.questions || []).length), 0);
             statsLine = `${fullCount} शिफ्ट • ${fullQs.toLocaleString('en-IN')} प्रश्न • विषय-वार व फुल टेस्ट`;
             badgeText = `${fullCount} शिफ्ट`;
-          } else if (cat.id === 'cat_1796801930580') {
+          } else if (cat.id === 'RRB ALP 2026 CBT-1') {
             const fullShifts = cTests.filter(t => t.subject === 'Mixed' || (t.questions && t.questions.length >= 70));
             const shiftList = fullShifts.length ? fullShifts : cTests;
             const fullCount = shiftList.length;
@@ -4988,7 +4988,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       const catTests = TESTS_DATA.filter(t => t.category === state.categoryFilter);
       const isMultiModeCat = (
         state.categoryFilter === 'ntpc' ||
-        state.categoryFilter === 'cat_1796801930580' ||
+        state.categoryFilter === 'RRB ALP 2026 CBT-1' ||
         state.categoryFilter === 'cat_techgrade_iii' ||
         state.categoryFilter === 'all_mini_20q' ||
         (state.categoryFilter !== 'sm' && state.categoryFilter !== 'pyq' && state.categoryFilter !== 'notes' &&
@@ -10216,7 +10216,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         pyq: '📚 PYQ 2025–26 (88 टेस्ट)',
         notes: '📖 Class Notes Test (76 टेस्ट)',
         ntpc: '🚆 NTPC PYQ • 24 शिफ्ट (CEN 06/2025)',
-        cat_1796801930580: '📁 ALP PYQ • 9 शिफ्ट (CEN 1/2026)'
+        'RRB ALP 2026 CBT-1': '📁 ALP PYQ • 9 शिफ्ट (CEN 1/2026)'
       };
 
       function openSidebar() {
@@ -10242,7 +10242,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         pyq: 'PYQ 2025–26',
         notes: 'Class Notes Test',
         ntpc: 'NTPC PYQ',
-        cat_1796801930580: 'ALP PYQ'
+        'RRB ALP 2026 CBT-1': 'ALP PYQ'
       };
 
       function showTestsSection(cat) {
@@ -10747,7 +10747,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <input class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admHtmlTitle" placeholder="टेस्ट / सेक्शन का नाम" type="text"/>
 <input class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admHtmlSubj" placeholder="फ़ोल्डर / विषय (जैसे: Physics, Mixed)" type="text" value="Mixed"/>
 <input class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admHtmlMins" min="1" placeholder="समय (मिनट)" type="number" value="15"/>
-<select class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium text-slate-800 cursor-pointer" id="admHtmlTargetSelect"><option value="sm">🧪 Science Magnet Test</option><option value="pyq">📚 PYQ</option><option value="notes">📖 Class Notes Test</option><option value="ntpc">🚆 NTPC PYQ</option><option value="cat_1796801930580">📁 ALP PYQ</option><option value="new">🆕 Home Row 3 (केवल Iframe पेज)</option></select>
+<select class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium text-slate-800 cursor-pointer" id="admHtmlTargetSelect"><option value="sm">🧪 Science Magnet Test</option><option value="pyq">📚 PYQ</option><option value="notes">📖 Class Notes Test</option><option value="ntpc">🚆 NTPC PYQ</option><option value="RRB ALP 2026 CBT-1">📁 ALP PYQ</option><option value="new">🆕 Home Row 3 (केवल Iframe पेज)</option></select>
 </div>
 <div class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="admHtmlIframeMetaRow">
 <input class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admHtmlSub" placeholder="छोटा विवरण (जैसे: प्रैक्टिस / नोट्स)" type="text"/>
@@ -10853,7 +10853,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <p class="text-xs text-slate-500 mt-0.5">किसी भी टेस्ट को साफ़ A4 प्रश्न-पत्र के रूप में प्रिंट करें, PDF में सेव करें या प्रिंटेबल HTML फ़ाइल डाउनलोड करें।</p>
 </div>
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-<select class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admPrintCatFilter"><option value="all">सभी श्रेणियाँ</option><option value="sm">🧪 Science Magnet Test</option><option value="pyq">📚 PYQ</option><option value="notes">📖 Class Notes Test</option><option value="ntpc">🚆 NTPC PYQ</option><option value="cat_1796801930580">📁 ALP PYQ</option></select>
+<select class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admPrintCatFilter"><option value="all">सभी श्रेणियाँ</option><option value="sm">🧪 Science Magnet Test</option><option value="pyq">📚 PYQ</option><option value="notes">📖 Class Notes Test</option><option value="ntpc">🚆 NTPC PYQ</option><option value="RRB ALP 2026 CBT-1">📁 ALP PYQ</option></select>
 <input class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admPrintTestSearch" placeholder="टेस्ट खोजें..." type="text"/>
 </div>
 <select class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admPrintTestSelect"></select>
@@ -10893,7 +10893,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 </div>
 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
 <div class="flex items-center gap-1.5">
-<select class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium" id="admNewTestCat"><option value="sm">🧪 Science Magnet Test</option><option value="pyq">📚 PYQ</option><option value="notes">📖 Class Notes Test</option><option value="ntpc">🚆 NTPC PYQ</option><option value="cat_1796801930580">📁 ALP PYQ</option><option value="__new__">➕ नई श्रेणी जोड़ें (Add New Category)...</option></select>
+<select class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium" id="admNewTestCat"><option value="sm">🧪 Science Magnet Test</option><option value="pyq">📚 PYQ</option><option value="notes">📖 Class Notes Test</option><option value="ntpc">🚆 NTPC PYQ</option><option value="RRB ALP 2026 CBT-1">📁 ALP PYQ</option><option value="__new__">➕ नई श्रेणी जोड़ें (Add New Category)...</option></select>
 <button class="px-2.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold cursor-pointer shrink-0" id="admToggleNewCatBtn" title="नई श्रेणी जोड़ें" type="button">➕</button>
 </div>
 <div class="flex items-center gap-1.5">
@@ -10935,7 +10935,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <div class="flex flex-wrap gap-1.5 pt-1" id="admCustomCatsChips"><span class="text-[11px] text-slate-500 font-semibold mr-1">कस्टम श्रेणियाँ:</span>
 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-indigo-200 text-[11px] font-bold text-indigo-800">
                 📁 ALP PYQ
-                <button class="del-custom-cat-btn text-rose-500 hover:text-rose-700 cursor-pointer ml-0.5" data-del-cat="cat_1796801930580" title="श्रेणी हटाएँ" type="button">×</button>
+                <button class="del-custom-cat-btn text-rose-500 hover:text-rose-700 cursor-pointer ml-0.5" data-del-cat="RRB ALP 2026 CBT-1" title="श्रेणी हटाएँ" type="button">×</button>
 </span>
 </div>
 </div>
@@ -11017,10 +11017,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <div class="text-[11px] text-slate-500 truncate">CEN 1/2026 • 0 टेस्ट • 0 प्रश्न</div>
 </div>
 <div class="flex items-center gap-1 shrink-0">
-<button class="move-cat-btn px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 font-bold cursor-pointer" data-cat-id="cat_1796801930580" data-cat-move="-1" title="ऊपर ले जाएँ" type="button">⬆️</button>
-<button class="move-cat-btn px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 font-bold cursor-pointer" data-cat-id="cat_1796801930580" data-cat-move="1" disabled="" title="नीचे ले जाएँ" type="button">⬇️</button>
-<button class="edit-cat-btn px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold cursor-pointer" data-edit-cat="cat_1796801930580" type="button">✏️ Edit</button>
-<button class="del-all-cat-btn px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer" data-del-cat="cat_1796801930580" title="हटाएँ" type="button">🗑️</button>
+<button class="move-cat-btn px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 font-bold cursor-pointer" data-cat-id="RRB ALP 2026 CBT-1" data-cat-move="-1" title="ऊपर ले जाएँ" type="button">⬆️</button>
+<button class="move-cat-btn px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 font-bold cursor-pointer" data-cat-id="RRB ALP 2026 CBT-1" data-cat-move="1" disabled="" title="नीचे ले जाएँ" type="button">⬇️</button>
+<button class="edit-cat-btn px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold cursor-pointer" data-edit-cat="RRB ALP 2026 CBT-1" type="button">✏️ Edit</button>
+<button class="del-all-cat-btn px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer" data-del-cat="RRB ALP 2026 CBT-1" title="हटाएँ" type="button">🗑️</button>
 </div>
 </div>
 </div>
@@ -11034,7 +11034,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <span class="text-[11px] text-slate-500">किसी भी विषय (फ़ोल्डर) को दूसरी श्रेणी में ले जाएँ, नाम बदलें, हटाएँ या सेक्शन का समय/नेगेटिव मार्किंग सेट करें</span>
 </div>
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-<select class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium" id="admFolderMgrCat"><option value="sm">🧪 Science Magnet Test</option><option value="pyq">📚 PYQ</option><option value="notes">📖 Class Notes Test</option><option value="ntpc">🚆 NTPC PYQ</option><option value="cat_1796801930580">📁 ALP PYQ</option></select>
+<select class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium" id="admFolderMgrCat"><option value="sm">🧪 Science Magnet Test</option><option value="pyq">📚 PYQ</option><option value="notes">📖 Class Notes Test</option><option value="ntpc">🚆 NTPC PYQ</option><option value="RRB ALP 2026 CBT-1">📁 ALP PYQ</option></select>
 <div class="flex items-center gap-1.5">
 <input class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admSecTimerMins" min="1" placeholder="सेक्शन समय (मिनट)" type="number"/>
 <select class="px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium" id="admSecNegMode">
@@ -11102,13 +11102,13 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200" id="admAllTestsCount">0 टेस्ट</span>
 </div>
 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-<select class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium" id="admManageCatFilter"><option value="all">सभी श्रेणियाँ</option><option value="sm">🧪 Science Magnet Test</option><option value="pyq">📚 PYQ</option><option value="notes">📖 Class Notes Test</option><option value="ntpc">🚆 NTPC PYQ</option><option value="cat_1796801930580">📁 ALP PYQ</option></select>
+<select class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium" id="admManageCatFilter"><option value="all">सभी श्रेणियाँ</option><option value="sm">🧪 Science Magnet Test</option><option value="pyq">📚 PYQ</option><option value="notes">📖 Class Notes Test</option><option value="ntpc">🚆 NTPC PYQ</option><option value="RRB ALP 2026 CBT-1">📁 ALP PYQ</option></select>
 <select class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium" id="admManageSubjFilter"><option value="all">सभी फ़ोल्डर / विषय</option></select>
 <input class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admManageSearch" placeholder="टॉपिक / टेस्ट खोजें..." type="search"/>
 </div>
 <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center gap-2">
 <span class="text-[11px] font-bold text-slate-700">📦 फ़िल्टर किए गए सभी टेस्ट Move करें:</span>
-<select class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium" id="admBulkMoveCat"><option value="sm">🧪 Science Magnet Test</option><option value="pyq">📚 PYQ</option><option value="notes">📖 Class Notes Test</option><option value="ntpc">🚆 NTPC PYQ</option><option value="cat_1796801930580">📁 ALP PYQ</option></select>
+<select class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium" id="admBulkMoveCat"><option value="sm">🧪 Science Magnet Test</option><option value="pyq">📚 PYQ</option><option value="notes">📖 Class Notes Test</option><option value="ntpc">🚆 NTPC PYQ</option><option value="RRB ALP 2026 CBT-1">📁 ALP PYQ</option></select>
 <select class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium" id="admBulkMoveSubj"><option value="Physics">भौतिक विज्ञान</option><option value="Chemistry">रसायन विज्ञान</option><option value="Biology">जीव विज्ञान</option></select>
 <button class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer" id="admBulkMoveBtn" type="button">📦 Move करें</button>
 <div class="flex items-center gap-1 ml-auto">
@@ -11409,7 +11409,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
 <div>
 <label class="block text-xs font-bold text-slate-600 mb-1">कैटेगरी (Move Category)</label>
-<select class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" id="admEditTestCat"><option value="sm">🧪 Science Magnet Test</option><option value="pyq">📚 PYQ</option><option value="notes">📖 Class Notes Test</option><option value="ntpc">🚆 NTPC PYQ</option><option value="cat_1796801930580">📁 ALP PYQ</option></select>
+<select class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" id="admEditTestCat"><option value="sm">🧪 Science Magnet Test</option><option value="pyq">📚 PYQ</option><option value="notes">📖 Class Notes Test</option><option value="ntpc">🚆 NTPC PYQ</option><option value="RRB ALP 2026 CBT-1">📁 ALP PYQ</option></select>
 </div>
 <div>
 <label class="block text-xs font-bold text-slate-600 mb-1">फ़ोल्डर / विषय (Move Folder)</label>
@@ -11502,7 +11502,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <div class="px-3 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900 font-semibold" id="admMoveFolderSummary"></div>
 <div>
 <label class="block text-xs font-bold text-slate-600 mb-1">लक्ष्य श्रेणी चुनें (Target Category)</label>
-<select class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-medium" id="admMoveFolderTargetCat"><option value="sm">🧪 Science Magnet Test</option><option value="pyq">📚 PYQ</option><option value="notes">📖 Class Notes Test</option><option value="ntpc">🚆 NTPC PYQ</option><option value="cat_1796801930580">📁 ALP PYQ</option></select>
+<select class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-medium" id="admMoveFolderTargetCat"><option value="sm">🧪 Science Magnet Test</option><option value="pyq">📚 PYQ</option><option value="notes">📖 Class Notes Test</option><option value="ntpc">🚆 NTPC PYQ</option><option value="RRB ALP 2026 CBT-1">📁 ALP PYQ</option></select>
 </div>
 <div>
 <label class="block text-xs font-bold text-slate-600 mb-1">लक्ष्य विषय / फ़ोल्डर का नाम (वैकल्पिक — बदल या मर्ज कर सकते हैं)</label>
@@ -15942,7 +15942,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           allCatsListEl.innerHTML = allCats.map((c, idx) => {
             const cTests = (typeof TESTS_DATA !== 'undefined' ? TESTS_DATA : []).filter(t => t && !t._isDynamicMini && t.category === c.id);
             const cQs = cTests.reduce((s, t) => s + ((t.questions || []).length), 0);
-            const statsTxt = (c.id === 'ntpc' || c.id === 'cat_1796801930580')
+            const statsTxt = (c.id === 'ntpc' || c.id === 'RRB ALP 2026 CBT-1')
               ? `${cTests.length} शिफ्ट • ${cQs.toLocaleString('en-IN')} प्रश्न`
               : `${cTests.length} टेस्ट • ${cQs.toLocaleString('en-IN')} प्रश्न`;
             return `
@@ -18659,7 +18659,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     const ui = window._catUiStates[activeCatKey];
     if (activeCatKey === 'all_mini_20q') ui.mode = 'mini';
     const activeCat = activeCatKey;
-    const isAlpCat = (activeCat === 'cat_1796801930580');
+    const isAlpCat = (activeCat === 'RRB ALP 2026 CBT-1');
     const isTechGradeCat = (activeCat === 'cat_techgrade_iii');
     const allNtpc = TESTS_DATA.filter(t => t.category === activeCat);
     const fullShifts = allNtpc.filter(t => !t._isDynamicMini && (t.subject === 'NTPC CBT I' || t.subject === 'Mixed' || (t.questions && t.questions.length >= 60)));
