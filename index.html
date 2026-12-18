@@ -1115,7 +1115,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-500 text-white">PDF</span>
 </button>
 <button class="sidebar-link w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 font-medium text-sm cursor-pointer transition" id="sidebarAdminBtn" type="button">
-<span class="flex items-center gap-2.5"><span>🛡️</span><span>Admin Panel</span></span>
+<span class="flex items-center gap-2.5"><span>🛡️</span><span>Admin Panel</span><span class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500 text-white" id="sidebarAdminReportBadge" title="लंबित प्रश्न रिपोर्ट">0</span></span>
 <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-600 text-white" id="sidebarAdminStatusBadge">Logout</span>
 </button>
 <button class="sidebar-link w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 font-medium text-sm cursor-pointer transition" id="sidebarAnalyticsBtn" type="button">
@@ -4709,7 +4709,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             ...((typeof TESTS_DATA !== 'undefined' && TESTS_DATA.some(t => t && t.category === 'pyq')) ? [{ id: 'pyq', name: 'PYQ', short: 'PYQ 2025–26', icon: '📚', sub: 'RRB 2025–26 परीक्षा प्रश्न', subColor: 'text-amber-600', builtIn: true }] : []),
             ...((typeof TESTS_DATA !== 'undefined' && TESTS_DATA.some(t => t && t.category === 'notes')) ? [{ id: 'notes', name: 'Class Notes Test', short: 'Class Notes', icon: '📖', sub: '38 अध्याय • 20Q / 15 Min', subColor: 'text-emerald-600', builtIn: true }] : []),
             { id: 'ntpc', name: 'NTPC PYQ', short: 'NTPC PYQ', icon: '🚆', sub: 'CEN 06/2025 • CBT-1', subColor: 'text-sky-600', builtIn: true },
-            { id: 'all_mini_20q', name: 'विषयवार मिनी टेस्ट (20Q)', short: 'विषयवार मिनी (20Q)', icon: '📚', sub: 'सभी फुल टेस्ट • विषय व अध्याय-वार', subColor: 'text-violet-600', builtIn: true }
+            { id: 'all_mini_20q', name: 'विषयवार मिनी टेस्ट (20Q)', short: 'विषयवार मिनी (20Q)', icon: '📚', sub: 'सभी फुल टेस्ट मिक्स • विषय व अध्याय-वार', subColor: 'text-violet-600', builtIn: true }
           ];
         };
         window.rpLoadCategoryOverrides = function() {
@@ -4861,7 +4861,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           } else if (cat.id === 'all_mini_20q') {
             const dynTests = TESTS_DATA.filter(t => t && t._isDynamicMini && t.category === 'all_mini_20q');
             const dynQs = dynTests.reduce((sum, t) => sum + ((t.questions || []).length), 0);
-            statsLine = `${dynTests.length} सेट • ${dynQs.toLocaleString('en-IN')} प्रश्न • सभी फुल टेस्ट से`;
+            statsLine = `${dynTests.length} सेट • ${dynQs.toLocaleString('en-IN')} प्रश्न • सभी फुल टेस्ट से मिक्स`;
             badgeText = `${dynTests.length} सेट`;
           }
 
@@ -7903,13 +7903,16 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         ...Object.keys(localDeleted || {})
       ]);
       let needsUpload = false;
+      const delCutoffTs = Date.now() - (30 * 24 * 60 * 60 * 1000);
       allDelIds.forEach(rid => {
         const cTs = Number((cloudDeleted && cloudDeleted[rid]) || 0);
         const lTs = Number((localDeleted && localDeleted[rid]) || 0);
         const maxTs = Math.max(cTs, lTs);
-        if (maxTs > 0) {
+        if (maxTs > 0 && maxTs >= delCutoffTs) {
           mergedDeleted[rid] = maxTs;
           if (lTs > cTs) needsUpload = true;
+        } else if (cTs > 0 && cTs < delCutoffTs) {
+          needsUpload = true;
         }
       });
 
@@ -7952,11 +7955,15 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     }
 
     let _rpReportsSyncing = false;
+    let _rpReportsSyncQueued = false;
     window.rpSyncReportsToCloud = async function (reportsOverride, deletedOverride) {
       if (navigator.onLine === false) return false;
       if (!db && window.__rpTryInitFirebase) await window.__rpTryInitFirebase();
       if (!db || !doc || !setDoc || !getDoc) return false;
-      if (_rpReportsSyncing) return false;
+      if (_rpReportsSyncing) {
+        _rpReportsSyncQueued = true;
+        return false;
+      }
       _rpReportsSyncing = true;
       try {
         const repRef = doc(db, "public_media", "railpath_question_reports");
@@ -8014,6 +8021,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         return false;
       } finally {
         _rpReportsSyncing = false;
+        if (_rpReportsSyncQueued) {
+          _rpReportsSyncQueued = false;
+          setTimeout(() => { window.rpSyncReportsToCloud && window.rpSyncReportsToCloud(); }, 150);
+        }
       }
     };
 
@@ -8990,8 +9001,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         if (typeof onSnapshot === 'function') {
           if (window._rpUnsubSnap) { try { window._rpUnsubSnap(); } catch (e) {} }
           if (window._rpUnsubNtpcSnap) { try { window._rpUnsubNtpcSnap(); } catch (e) {} }
+          if (window._rpUnsubReportsSnap) { try { window._rpUnsubReportsSnap(); } catch (e) {} }
           const rtRef = doc(db, "users", user.uid, "data", "rrb_sci_mock_1_35_progress");
           const rtNtpcRef = doc(db, "users", user.uid, "data", "railpath_ntpc_progress");
+          const rtReportsRef = doc(db, "public_media", "railpath_question_reports");
           window._rpUnsubSnap = onSnapshot(rtRef, (snap) => {
             if (!snap.exists()) return;
             if (snap.metadata && snap.metadata.hasPendingWrites) return;
@@ -9007,6 +9020,25 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               if (typeof renderHome === 'function' && !document.getElementById('homeView')?.classList.contains('hidden')) renderHome();
               if (state.categoryFilter === 'ntpc' && typeof window.renderNtpcSection === 'function') window.renderNtpcSection();
               setSyncStatus("☁️ सिंक्ड");
+            }
+          }, () => {});
+          window._rpUnsubReportsSnap = onSnapshot(rtReportsRef, (snap) => {
+            if (!snap.exists()) return;
+            if (snap.metadata && snap.metadata.hasPendingWrites) return;
+            const rd = snap.data() || {};
+            const cloudReps = Array.isArray(rd.items) ? rd.items : [];
+            const cloudDel = (rd.deletedMap && typeof rd.deletedMap === 'object') ? rd.deletedMap : {};
+            const cloudRepUp = Number(rd.updatedAt || 0);
+            let localReps = [], localDel = {}, dirtyRepAt = 0;
+            try { localReps = JSON.parse(localStorage.getItem(APP_META_KEYS.reports) || '[]') || []; } catch (e) {}
+            try { localDel = JSON.parse(localStorage.getItem('rp_reports_deleted_v1') || '{}') || {}; } catch (e) {}
+            try { dirtyRepAt = Number(localStorage.getItem('rp_reports_dirty_at') || 0); } catch (e) {}
+            const { mergedReports } = rpMergeQuestionReports(
+              localReps, cloudReps, localDel, cloudDel, dirtyRepAt, cloudRepUp
+            );
+            try { localStorage.setItem(APP_META_KEYS.reports, JSON.stringify(mergedReports)); } catch (e) {}
+            if (window.railpathMediaBridge && window.railpathMediaBridge.refreshMetaUI) {
+              window.railpathMediaBridge.refreshMetaUI();
             }
           }, () => {});
         }
@@ -10825,13 +10857,14 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 </div>
 </div>
 <!-- User Question Report Modal -->
-<div class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" id="reportQuestionModal">
+<div class="hidden fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" id="reportQuestionModal">
 <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md p-5 space-y-3">
 <div class="flex items-center justify-between">
 <h3 class="font-bold text-slate-900 text-base">🚩 प्रश्न में त्रुटि रिपोर्ट करें</h3>
 <button class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer" id="reportCancelXBtn" type="button">✕</button>
 </div>
 <p class="text-xs text-slate-500" id="reportQuestionMeta"></p>
+<p class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600" id="reportSyncStatePill"></p>
 <select class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" id="reportReasonSelect">
 <option value="गलत उत्तर (Wrong Answer)">गलत उत्तर (Wrong Answer)</option>
 <option value="प्रश्न में त्रुटि (Question Error)">प्रश्न में त्रुटि (Question Error)</option>
@@ -13433,10 +13466,11 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       }
       function saveReports(arr) {
         const nowTs = Date.now();
+        let delMap = {};
         try {
           const prev = loadReports();
           const nextIds = new Set((arr || []).map(r => r && r.id ? String(r.id) : ''));
-          const delMap = JSON.parse(localStorage.getItem('rp_reports_deleted_v1') || '{}') || {};
+          delMap = JSON.parse(localStorage.getItem('rp_reports_deleted_v1') || '{}') || {};
           prev.forEach(r => {
             if (r && r.id && !nextIds.has(String(r.id))) {
               delMap[String(r.id)] = nowTs;
@@ -13460,6 +13494,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       const reportReason = document.getElementById('reportReasonSelect');
       const reportNote = document.getElementById('reportNoteInput');
       const reportStatus = document.getElementById('reportStatusMsg');
+      const reportSubmitBtn = document.getElementById('reportSubmitBtn');
 
       let pendingReportPayload = null;
       window.rpOpenReportQuestionModal = function(opts) {
@@ -13488,16 +13523,40 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         }
         if (reportMeta) reportMeta.textContent = pendingReportPayload.meta || '';
         if (reportNote) reportNote.value = '';
+        const syncPill = document.getElementById('reportSyncStatePill');
+        if (syncPill) {
+          if (navigator.onLine === false) {
+            syncPill.textContent = '📴 ऑफ़लाइन: रिपोर्ट लोकल सेव होगी और ऑनलाइन आते ही सिंक होगी';
+            syncPill.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200';
+          } else {
+            syncPill.textContent = '🟢 ऑनलाइन: रिपोर्ट सीधे Admin पैनल में सिंक होगी';
+            syncPill.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200';
+          }
+        }
         reportStatus?.classList.add('hidden');
+        if (reportSubmitBtn) {
+          reportSubmitBtn.disabled = false;
+          reportSubmitBtn.classList.remove('opacity-60', 'pointer-events-none');
+        }
         reportModal?.classList.remove('hidden');
       };
 
       document.getElementById('reportQuestionBtn')?.addEventListener('click', () => {
         window.rpOpenReportQuestionModal();
       });
-      document.getElementById('reportCancelBtn')?.addEventListener('click', () => reportModal?.classList.add('hidden'));
-      document.getElementById('reportCancelXBtn')?.addEventListener('click', () => reportModal?.classList.add('hidden'));
-      document.getElementById('reportSubmitBtn')?.addEventListener('click', () => {
+      const closeReportModal = () => {
+        reportModal?.classList.add('hidden');
+        if (reportSubmitBtn) {
+          reportSubmitBtn.disabled = false;
+          reportSubmitBtn.classList.remove('opacity-60', 'pointer-events-none');
+        }
+      };
+      document.getElementById('reportCancelBtn')?.addEventListener('click', closeReportModal);
+      document.getElementById('reportCancelXBtn')?.addEventListener('click', closeReportModal);
+      reportSubmitBtn?.addEventListener('click', () => {
+        if (reportSubmitBtn.disabled) return;
+        reportSubmitBtn.disabled = true;
+        reportSubmitBtn.classList.add('opacity-60', 'pointer-events-none');
         const fallbackRef = window.rpGetActiveQuestionRef ? window.rpGetActiveQuestionRef() : { testId: '', qIdx: -1 };
         const p = pendingReportPayload || {
           testId: fallbackRef.testId,
@@ -13532,7 +13591,13 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           reportStatus.classList.remove('hidden');
         }
         pendingReportPayload = null;
-        setTimeout(() => reportModal?.classList.add('hidden'), 1000);
+        setTimeout(() => {
+          reportModal?.classList.add('hidden');
+          if (reportSubmitBtn) {
+            reportSubmitBtn.disabled = false;
+            reportSubmitBtn.classList.remove('opacity-60', 'pointer-events-none');
+          }
+        }, 1000);
       });
 
       /* ---------- 4. Admin Panel Controls (HTML Sections) ---------- */
@@ -14043,8 +14108,14 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       /* Reports Tab */
       function renderAdminReports() {
         const reports = loadReports();
+        const pendingCnt = reports.filter(r => !r.resolved).length;
         const badge = document.getElementById('adminReportCountBadge');
-        if (badge) badge.textContent = String(reports.filter(r => !r.resolved).length);
+        if (badge) badge.textContent = String(pendingCnt);
+        const sbRepBadge = document.getElementById('sidebarAdminReportBadge');
+        if (sbRepBadge) {
+          sbRepBadge.textContent = String(pendingCnt);
+          sbRepBadge.classList.toggle('hidden', pendingCnt === 0);
+        }
         const list = document.getElementById('admReportsList');
         if (!list) return;
         if (!reports.length) {
@@ -18040,6 +18111,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       };
 
       updateAdminUI();
+      if (typeof renderAdminReports === 'function') renderAdminReports();
       loadAndRenderHtmlSections();
       if (window.__rpFirebaseReady && window.syncAllMediaWithCloud) {
         window.syncAllMediaWithCloud();
@@ -18658,9 +18730,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     if (typeof TESTS_DATA === 'undefined' || !Array.isArray(TESTS_DATA)) return;
     const isFullTestObj = (t) => t && !t._isDynamicMini && (t.subject === 'Mixed' || t.subject === 'NTPC CBT I' || (t.questions && t.questions.length >= 60));
     const eligibleFull = TESTS_DATA.filter(t => isFullTestObj(t) && t.category !== 'sm' && t.category !== 'pyq' && t.category !== 'notes' && t.category !== 'all_mini_20q');
-    const sig = eligibleFull.map(t => `${t.category}:${t.id}:${(t.questions || []).length}`).join('|');
+    const eligibleAllMixed = TESTS_DATA.filter(t => isFullTestObj(t) && t.category && t.category !== 'sm' && t.category !== 'pyq' && t.category !== 'notes' && t.category !== 'all_mini_20q' && Array.isArray(t.questions) && t.questions.length > 0);
+    const sig = eligibleAllMixed.map(t => `${t.category}:${t.id}:${(t.questions || []).length}`).join('|');
     const hasDynMini = TESTS_DATA.some(t => t && t._isDynamicMini && t.category === 'all_mini_20q');
-    if (window._rpDynMiniSig === sig && (eligibleFull.length === 0 || hasDynMini)) return;
+    if (window._rpDynMiniSig === sig && (eligibleAllMixed.length === 0 || hasDynMini)) return;
     window._rpDynMiniSig = sig;
 
     for (let i = TESTS_DATA.length - 1; i >= 0; i--) {
@@ -18677,8 +18750,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       if (!byCat.has(t.category)) byCat.set(t.category, []);
       byCat.get(t.category).push(t);
     });
-    if (eligibleFull.length > 0) {
-      byCat.set('all_mini_20q', eligibleFull.slice());
+    if (eligibleAllMixed.length > 0) {
+      byCat.set('all_mini_20q', eligibleAllMixed.slice());
     }
 
     byCat.forEach((fullList, catId) => {
@@ -18696,17 +18769,24 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       });
 
       const buckets = new Map();
-      const addQ = (subj, topic, q) => {
+      const seenInBucketCat = new Set();
+      const addQ = (subj, topic, q, srcCat) => {
         const k = `${subj}::${topic}`;
         if (!buckets.has(k)) buckets.set(k, { subj, topic, qs: [] });
-        buckets.get(k).qs.push(q);
+        const item = (catId === 'all_mini_20q' && srcCat) ? Object.assign({}, q, { _mixCat: srcCat }) : q;
+        buckets.get(k).qs.push(item);
       };
 
       fullList.forEach(t => {
+        const tCat = String(t.category || '');
+        const tSubjFallback = (t.subject && t.subject !== 'Mixed' && t.subject !== 'NTPC CBT I') ? String(t.subject) : '';
+        const tTopFallback = (tSubjFallback && t.titleHi) ? String(t.titleHi).replace(/\s*(?:—|-)\s*(?:Set|सेट|Part|भाग)\s*\d+.*$/i, '').trim() : '';
         (t.questions || []).forEach(q => {
-          if (staticMinis.length > 0) {
-            const norm = String(q.q || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().slice(0, 140);
-            if (norm && existingQSet.has(norm)) return;
+          const norm = String(q.q || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().slice(0, 140);
+          if (staticMinis.length > 0 && norm && existingQSet.has(norm)) return;
+          if (catId === 'all_mini_20q' && norm) {
+            if (seenInBucketCat.has(norm)) return;
+            seenInBucketCat.add(norm);
           }
           const mRaw = String(q.m || '');
           let rawSub = '';
@@ -18714,29 +18794,29 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           if (mRaw.includes('•') || mRaw.includes('|')) {
             const cleanM = mRaw.replace(/^.*?•\s*/, '');
             const parts = cleanM.split('|').map(x => x.trim());
-            rawSub = parts[0] || String(q.subject || q._sub || q.sub || '');
-            rawTop = parts[1] || String(q.chapter || q.topic || '');
+            rawSub = parts[0] || String(q.subject || q._sub || q.sub || tSubjFallback || '');
+            rawTop = parts[1] || String(q.chapter || q.topic || tTopFallback || '');
           } else {
-            rawSub = String(q.subject || q._sub || q.sub || '');
-            rawTop = String(q.chapter || q.topic || '');
+            rawSub = String(q.subject || q._sub || q.sub || tSubjFallback || '');
+            rawTop = String(q.chapter || q.topic || tTopFallback || '');
           }
 
           if (/^Math/i.test(rawSub)) {
-            addQ('Maths', MATH_MAP[rawTop] || rawTop || 'संख्या पद्धति (Number System)', q);
+            addQ('Maths', MATH_MAP[rawTop] || rawTop || 'संख्या पद्धति (Number System)', q, tCat);
           } else if (/^Reason/i.test(rawSub)) {
-            addQ('Reasoning', REAS_MAP[rawTop] || rawTop || 'विश्लेषणात्मक तर्क (Analytical Reasoning)', q);
+            addQ('Reasoning', REAS_MAP[rawTop] || rawTop || 'विश्लेषणात्मक तर्क (Analytical Reasoning)', q, tCat);
           } else if (/^Phys/i.test(rawSub) || /^Chem/i.test(rawSub) || /^Bio/i.test(rawSub) || /^Science/i.test(rawSub) || rawTop === 'General Science & Life Science (Class 10)') {
-            addQ('Science', mapScienceChapter(rawSub, rawTop, q), q);
+            addQ('Science', mapScienceChapter(rawSub, rawTop, q), q, tCat);
           } else if (/^Comp/i.test(rawSub)) {
-            addQ('Computer', rawTop || 'कंप्यूटर का परिचय (Computer Basics)', q);
+            addQ('Computer', rawTop || 'कंप्यूटर का परिचय (Computer Basics)', q, tCat);
           } else if (/^Current/i.test(rawSub)) {
-            addQ('GK & GS', GK_MAP[rawTop] || '📰 योजनाएँ, नियुक्तियाँ व करेंट अफेयर्स', q);
+            addQ('GK & GS', GK_MAP[rawTop] || '📰 योजनाएँ, नियुक्तियाँ व करेंट अफेयर्स', q, tCat);
           } else if (rawTop === 'Static GK' || !rawTop || rawTop === 'विविध स्टैटिक GK (Miscellaneous)' || rawTop === '🎯 विविध स्टैटिक GK (Miscellaneous)') {
             const gkTopic = classifyStaticGk(q);
             if (gkTopic === 'भौतिक विज्ञान (Physics)' || gkTopic === 'रसायन विज्ञान (Chemistry)' || gkTopic === 'जीव विज्ञान (Biology)') {
-              addQ('Science', mapScienceChapter(gkTopic, rawTop, q), q);
+              addQ('Science', mapScienceChapter(gkTopic, rawTop, q), q, tCat);
             } else {
-              addQ('GK & GS', gkTopic, q);
+              addQ('GK & GS', gkTopic, q, tCat);
             }
           } else {
             const gkVals = Object.values(GK_MAP || {});
@@ -18744,9 +18824,9 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             const canonGk = gkVals.find(v => v === rawTop || v.replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\s]+/u, '').trim() === rawNoEm);
             const mappedGk = GK_MAP[rawTop] || canonGk || classifyStaticGk(q);
             if (mappedGk === 'भौतिक विज्ञान (Physics)' || mappedGk === 'रसायन विज्ञान (Chemistry)' || mappedGk === 'जीव विज्ञान (Biology)') {
-              addQ('Science', mapScienceChapter(mappedGk, rawTop, q), q);
+              addQ('Science', mapScienceChapter(mappedGk, rawTop, q), q, tCat);
             } else {
-              addQ('GK & GS', mappedGk, q);
+              addQ('GK & GS', mappedGk, q, tCat);
             }
           }
         });
@@ -18795,9 +18875,30 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       let miniIdx = 1;
       finalBuckets.forEach(({ subj, topic, qs }) => {
         if (!qs.length) return;
+        let orderedQs = qs;
+        if (catId === 'all_mini_20q' && qs.length > 1) {
+          const bySrcCat = new Map();
+          qs.forEach(item => {
+            const sc = (item && item._mixCat) ? String(item._mixCat) : '_other';
+            if (!bySrcCat.has(sc)) bySrcCat.set(sc, []);
+            bySrcCat.get(sc).push(item);
+          });
+          if (bySrcCat.size > 1) {
+            const groups = Array.from(bySrcCat.values());
+            const interleaved = [];
+            let maxLen = 0;
+            groups.forEach(g => { if (g.length > maxLen) maxLen = g.length; });
+            for (let ri = 0; ri < maxLen; ri++) {
+              for (let gi = 0; gi < groups.length; gi++) {
+                if (ri < groups[gi].length) interleaved.push(groups[gi][ri]);
+              }
+            }
+            orderedQs = interleaved;
+          }
+        }
         const chunks = [];
-        for (let i = 0; i < qs.length; i += 20) {
-          chunks.push(qs.slice(i, i + 20));
+        for (let i = 0; i < orderedQs.length; i += 20) {
+          chunks.push(orderedQs.slice(i, i + 20));
         }
         if (chunks.length > 1 && chunks[chunks.length - 1].length <= 10) {
           const tail = chunks.pop();
