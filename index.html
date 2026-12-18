@@ -7888,10 +7888,21 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     };
 
     window.rpSyncQuestionEditsToCloud = async function (edits) {
-      if (!db && window.__rpTryInitFirebase) await window.__rpTryInitFirebase();
+      if (navigator.onLine === false) return false;
+      if (!db && window.__rpTryInitFirebase) {
+        try {
+          await Promise.race([
+            window.__rpTryInitFirebase(),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('init_timeout')), 3500))
+          ]);
+        } catch (e) { return false; }
+      }
       if (!db || !edits) return false;
       try {
-        await setDoc(doc(db, "public_media", "railpath_question_edits"), { edits, updatedAt: Date.now() }, { merge: true });
+        await Promise.race([
+          setDoc(doc(db, "public_media", "railpath_question_edits"), { edits, updatedAt: Date.now() }, { merge: true }),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('sync_timeout')), 4500))
+        ]);
         return true;
       } catch (e) { console.warn("Question edits cloud sync warning:", e); return false; }
     };
@@ -14356,31 +14367,56 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         });
       })();
 
-      document.getElementById('admEditQSaveBtn')?.addEventListener('click', async () => {
+      const admEditQSaveBtnEl = document.getElementById('admEditQSaveBtn');
+      admEditQSaveBtnEl?.addEventListener('click', () => {
         if (!pendingEditReport) return;
-        const { test, qIdx, origIdx, q, reportId, isNew } = pendingEditReport;
-        const newM = (document.getElementById('admEditQTag')?.value || '').trim();
-        const newQ = document.getElementById('admEditQText')?.value || '';
-        const newOpts = [0, 1, 2, 3].map(i => document.getElementById('admEditOpt' + i)?.value || '');
-        const newAns = parseInt(document.getElementById('admEditCorrect')?.value || '0', 10);
-        const newSol = document.getElementById('admEditSol')?.value || '';
-        let targetIdx = typeof origIdx === 'number' ? origIdx : qIdx;
-        if (isNew) {
-          test.questions = test.questions || [];
-          test.questions.push({ q: newQ, o: newOpts, a: newAns, s: newSol, si: [], m: newM || 'Admin Added' });
-          targetIdx = test.questions.length - 1;
-        } else {
-          q.q = newQ;
-          q.o = newOpts;
-          q.a = newAns;
-          q.s = newSol;
-          if (newM) q.m = newM; else if (document.getElementById('admEditQTag')) q.m = '';
-        }
+        if (admEditQSaveBtnEl.disabled) return;
+        const origBtnText = admEditQSaveBtnEl.textContent || '💾 सहेजें व अपडेट करें';
+        admEditQSaveBtnEl.disabled = true;
+        admEditQSaveBtnEl.textContent = '⏳ सहेज रहा है...';
+        admEditQSaveBtnEl.classList.add('opacity-70', 'pointer-events-none');
+
+        const st = document.getElementById('admEditQStatus');
+        const resetSaveBtn = () => {
+          admEditQSaveBtnEl.disabled = false;
+          admEditQSaveBtnEl.textContent = origBtnText;
+          admEditQSaveBtnEl.classList.remove('opacity-70', 'pointer-events-none');
+        };
 
         try {
-          const edits = JSON.parse(localStorage.getItem('rp_question_edits_v1') || '{}');
+          const { test, qIdx, origIdx, q, reportId, isNew } = pendingEditReport;
+          if (!test || (!isNew && !q)) {
+            if (st) {
+              st.textContent = '⚠️ यह प्रश्न डेटा में नहीं मिला, कृपया पेज रिफ़्रेश करें।';
+              st.className = 'text-xs font-semibold text-rose-600';
+              st.classList.remove('hidden');
+            }
+            resetSaveBtn();
+            return;
+          }
+          const newM = (document.getElementById('admEditQTag')?.value || '').trim();
+          const newQ = document.getElementById('admEditQText')?.value || '';
+          const newOpts = [0, 1, 2, 3].map(i => document.getElementById('admEditOpt' + i)?.value || '');
+          const newAns = parseInt(document.getElementById('admEditCorrect')?.value || '0', 10);
+          const newSol = document.getElementById('admEditSol')?.value || '';
+          let targetIdx = typeof origIdx === 'number' ? origIdx : qIdx;
+          if (isNew) {
+            test.questions = test.questions || [];
+            test.questions.push({ q: newQ, o: newOpts, a: newAns, s: newSol, si: [], m: newM || 'Admin Added' });
+            targetIdx = test.questions.length - 1;
+          } else {
+            q.q = newQ;
+            q.o = newOpts;
+            q.a = newAns;
+            q.s = newSol;
+            if (newM) q.m = newM; else if (document.getElementById('admEditQTag')) q.m = '';
+          }
+
+          let edits = {};
+          try { edits = JSON.parse(localStorage.getItem('rp_question_edits_v1') || '{}') || {}; } catch (pe) {}
           edits[`${test.id}::${targetIdx}`] = { q: newQ, o: newOpts, a: newAns, s: newSol, m: newM, updatedAt: Date.now(), isNew: Boolean(isNew) };
           localStorage.setItem('rp_question_edits_v1', JSON.stringify(edits));
+
           try {
             const cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || [];
             const ct = cts.find(x => x && x.id === test.id);
@@ -14397,70 +14433,90 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts));
             }
           } catch (e2) {}
-          if (window.rpClearTransCache) window.rpClearTransCache();
-          if (window.rpApplyQuestionEdits) window.rpApplyQuestionEdits(edits);
-          let cloudOk = false;
+
+          try { if (window.rpClearTransCache) window.rpClearTransCache(); } catch (e3) {}
+          try { if (window.rpApplyQuestionEdits) window.rpApplyQuestionEdits(edits); } catch (e4) {}
+          try { if (test.isNtpcCanonical && typeof window.renderNtpcSection === 'function') window.renderNtpcSection(); } catch (e5) {}
+          try { if (window.rpRefreshAllViews) window.rpRefreshAllViews(); } catch (e6) {}
+
+          // Mark report as resolved immediately
+          if (reportId) {
+            const reps = loadReports().map(r => r.id === reportId ? Object.assign({}, r, { resolved: true, updatedAt: Date.now() }) : r);
+            saveReports(reps);
+            renderAdminReports();
+          }
+
+          // Background cloud + IndexedDB sync so saving never hangs the UI
           if (window.rpSyncQuestionEditsToCloud) {
-            try { cloudOk = await window.rpSyncQuestionEditsToCloud(edits); } catch (ce) {}
+            Promise.resolve(window.rpSyncQuestionEditsToCloud(edits)).then(ok => {
+              window.__rpLastEditCloudOk = Boolean(ok);
+            }).catch(() => { window.__rpLastEditCloudOk = false; });
           }
           if (window.__rpLoadExtDb && window.__rpSaveExtDb) {
-            try {
-              const extCached = await window.__rpLoadExtDb();
-              if (extCached && typeof extCached === 'object') {
-                const cleanQ = (qq) => {
-                  if (!qq || typeof qq !== 'object') return qq;
-                  const c = Object.assign({}, qq);
-                  delete c._origIdx;
-                  delete c._rpDeleted;
-                  return c;
-                };
-                const cleanT = (tt) => {
-                  const c = Object.assign({}, tt);
-                  delete c._origQuestions;
-                  delete c._isDynamicMini;
-                  c.questions = Array.isArray(tt.questions) ? tt.questions.filter(x => x && !x._rpDeleted).map(cleanQ) : [];
-                  return c;
-                };
-                const liveMatch = (Array.isArray(TESTS_DATA) ? TESTS_DATA : []).find(x => x && x.id === test.id);
-                if (liveMatch) {
-                  if (Array.isArray(extCached.TESTS_DATA)) {
-                    const bIdx = extCached.TESTS_DATA.findIndex(x => x && x.id === test.id);
-                    if (bIdx !== -1) extCached.TESTS_DATA[bIdx] = cleanT(liveMatch);
-                  }
-                  if (extCached.backup && extCached.backup.localStorage && extCached.backup.localStorage.rp_custom_tests_v1) {
-                    const cArr = JSON.parse(extCached.backup.localStorage.rp_custom_tests_v1 || '[]');
-                    if (Array.isArray(cArr)) {
-                      const cIdx = cArr.findIndex(x => x && x.id === test.id);
-                      if (cIdx !== -1) cArr[cIdx] = cleanT(liveMatch);
-                      extCached.backup.localStorage.rp_custom_tests_v1 = JSON.stringify(cArr);
+            (async () => {
+              try {
+                const extCached = await window.__rpLoadExtDb();
+                if (extCached && typeof extCached === 'object') {
+                  const cleanQ = (qq) => {
+                    if (!qq || typeof qq !== 'object') return qq;
+                    const c = Object.assign({}, qq);
+                    delete c._origIdx;
+                    delete c._rpDeleted;
+                    return c;
+                  };
+                  const cleanT = (tt) => {
+                    const c = Object.assign({}, tt);
+                    delete c._origQuestions;
+                    delete c._isDynamicMini;
+                    c.questions = Array.isArray(tt.questions) ? tt.questions.filter(x => x && !x._rpDeleted).map(cleanQ) : [];
+                    return c;
+                  };
+                  const liveMatch = (Array.isArray(TESTS_DATA) ? TESTS_DATA : []).find(x => x && x.id === test.id);
+                  if (liveMatch) {
+                    if (Array.isArray(extCached.TESTS_DATA)) {
+                      const bIdx = extCached.TESTS_DATA.findIndex(x => x && x.id === test.id);
+                      if (bIdx !== -1) extCached.TESTS_DATA[bIdx] = cleanT(liveMatch);
                     }
+                    if (extCached.backup && extCached.backup.localStorage && extCached.backup.localStorage.rp_custom_tests_v1) {
+                      const cArr = JSON.parse(extCached.backup.localStorage.rp_custom_tests_v1 || '[]');
+                      if (Array.isArray(cArr)) {
+                        const cIdx = cArr.findIndex(x => x && x.id === test.id);
+                        if (cIdx !== -1) cArr[cIdx] = cleanT(liveMatch);
+                        extCached.backup.localStorage.rp_custom_tests_v1 = JSON.stringify(cArr);
+                      }
+                    }
+                    await window.__rpSaveExtDb(extCached);
                   }
-                  await window.__rpSaveExtDb(extCached);
                 }
-              }
-            } catch (idbErr) {}
+              } catch (idbErr) {}
+            })();
           }
-          if (test.isNtpcCanonical && typeof window.renderNtpcSection === 'function') window.renderNtpcSection();
-          if (window.rpRefreshAllViews) window.rpRefreshAllViews();
-          window.__rpLastEditCloudOk = cloudOk;
-        } catch (err) {}
 
-        // Mark report as resolved
-        const reps = loadReports().map(r => r.id === reportId ? Object.assign({}, r, { resolved: true, updatedAt: Date.now() }) : r);
-        saveReports(reps);
-        renderAdminReports();
-
-        const st = document.getElementById('admEditQStatus');
-        if (st) {
-          st.textContent = window.__rpLastEditCloudOk
-            ? '✅ प्रश्न, टैग व व्याख्या क्लाउड और लोकल में हमेशा के लिए अपडेट हो गए!'
-            : '✅ लोकल व ऑफलाइन कैश में अपडेट हो गए! (GitHub के लिए Admin → Backup All से json डाउनलोड करें)';
-          st.classList.remove('hidden');
+          if (st) {
+            st.className = 'text-xs font-semibold text-emerald-700';
+            st.textContent = (navigator.onLine === false)
+              ? '✅ लोकल में सहेजा गया! ऑनलाइन आने पर क्लाउड में सिंक होगा।'
+              : '✅ प्रश्न, टैग व व्याख्या सफलतापूर्वक सहेजे व अपडेट हो गए!';
+            st.classList.remove('hidden');
+          }
+          if (window.showToast) {
+            window.showToast('✅ प्रश्न सफलतापूर्वक अपडेट हो गया!');
+          }
+          admEditQSaveBtnEl.textContent = '✅ सहेजा गया!';
+          setTimeout(() => {
+            document.getElementById('admEditQuestionModal')?.classList.add('hidden');
+            if (st) st.classList.add('hidden');
+            resetSaveBtn();
+          }, 650);
+        } catch (err) {
+          console.error('admEditQSaveBtn error:', err);
+          if (st) {
+            st.className = 'text-xs font-semibold text-rose-600';
+            st.textContent = '⚠️ सहेजने में त्रुटि: ' + (err && err.message ? err.message : 'कृपया पुनः प्रयास करें');
+            st.classList.remove('hidden');
+          }
+          resetSaveBtn();
         }
-        setTimeout(() => {
-          document.getElementById('admEditQuestionModal')?.classList.add('hidden');
-          if (st) st.classList.add('hidden');
-        }, 900);
       });
 
       document.getElementById('admReportsList')?.addEventListener('click', (e) => {
