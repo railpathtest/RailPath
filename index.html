@@ -7293,7 +7293,15 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         }
         if (window.saveProgressToCloud && currentUser) {
           await window.saveProgressToCloud();
-          if (window.syncAllMediaWithCloud) await window.syncAllMediaWithCloud();
+        } else if (window.rpSyncReportsToCloud) {
+          try {
+            if (localStorage.getItem('rp_reports_dirty_at')) {
+              await window.rpSyncReportsToCloud();
+            }
+          } catch (e) {}
+        }
+        if (window.syncAllMediaWithCloud) {
+          await window.syncAllMediaWithCloud();
         }
       });
       window.addEventListener("offline", updateOfflineBadge);
@@ -7888,6 +7896,127 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       } catch (e) { console.warn("Question edits cloud sync warning:", e); return false; }
     };
 
+    function rpMergeQuestionReports(localReports, cloudReports, localDeleted, cloudDeleted, reportsDirtyAt, cloudUpdatedAt) {
+      const mergedDeleted = {};
+      const allDelIds = new Set([
+        ...Object.keys(cloudDeleted || {}),
+        ...Object.keys(localDeleted || {})
+      ]);
+      let needsUpload = false;
+      allDelIds.forEach(rid => {
+        const cTs = Number((cloudDeleted && cloudDeleted[rid]) || 0);
+        const lTs = Number((localDeleted && localDeleted[rid]) || 0);
+        const maxTs = Math.max(cTs, lTs);
+        if (maxTs > 0) {
+          mergedDeleted[rid] = maxTs;
+          if (lTs > cTs) needsUpload = true;
+        }
+      });
+
+      const repMap = {};
+      const cloudIds = new Set();
+      (Array.isArray(cloudReports) ? cloudReports : []).forEach(r => {
+        if (!r || !r.id) return;
+        const rid = String(r.id);
+        cloudIds.add(rid);
+        const delTs = Number(mergedDeleted[rid] || 0);
+        const rTs = Number(r.updatedAt || r.createdAt || 0);
+        if (delTs && delTs >= rTs) {
+          if (Number((localDeleted && localDeleted[rid]) || 0) >= rTs) needsUpload = true;
+          return;
+        }
+        repMap[rid] = r;
+      });
+      (Array.isArray(localReports) ? localReports : []).forEach(r => {
+        if (!r || !r.id) return;
+        const rid = String(r.id);
+        const delTs = Number(mergedDeleted[rid] || 0);
+        const locTs = Number(r.updatedAt || r.createdAt || 0);
+        if (delTs && delTs >= locTs) {
+          return;
+        }
+        if (!cloudIds.has(rid)) {
+          repMap[rid] = r;
+          needsUpload = true;
+        } else {
+          const cld = repMap[rid];
+          const cldTs = Number((cld && (cld.updatedAt || cld.createdAt)) || 0);
+          if (!cld || locTs > cldTs || (Number(reportsDirtyAt || 0) > Number(cloudUpdatedAt || 0) && Boolean(r.resolved) !== Boolean(cld.resolved))) {
+            repMap[rid] = r;
+            needsUpload = true;
+          }
+        }
+      });
+      const mergedReports = Object.values(repMap).sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0)).slice(0, 300);
+      return { mergedReports, mergedDeleted, needsUpload };
+    }
+
+    let _rpReportsSyncing = false;
+    window.rpSyncReportsToCloud = async function (reportsOverride, deletedOverride) {
+      if (navigator.onLine === false) return false;
+      if (!db && window.__rpTryInitFirebase) await window.__rpTryInitFirebase();
+      if (!db || !doc || !setDoc || !getDoc) return false;
+      if (_rpReportsSyncing) return false;
+      _rpReportsSyncing = true;
+      try {
+        const repRef = doc(db, "public_media", "railpath_question_reports");
+        let localReports = Array.isArray(reportsOverride) ? reportsOverride : [];
+        if (!Array.isArray(reportsOverride)) {
+          try { localReports = JSON.parse(localStorage.getItem(APP_META_KEYS.reports) || '[]') || []; } catch (e) {}
+        }
+        let localDeleted = (deletedOverride && typeof deletedOverride === 'object') ? deletedOverride : {};
+        if (!deletedOverride) {
+          try { localDeleted = JSON.parse(localStorage.getItem('rp_reports_deleted_v1') || '{}') || {}; } catch (e) {}
+        }
+        let reportsDirtyAt = 0;
+        try { reportsDirtyAt = Number(localStorage.getItem('rp_reports_dirty_at') || 0); } catch (e) {}
+
+        let cloudReports = [];
+        let cloudDeleted = {};
+        let cloudUpdatedAt = 0;
+        try {
+          const snap = await getDoc(repRef);
+          if (snap && snap.exists()) {
+            const d = snap.data() || {};
+            if (Array.isArray(d.items)) cloudReports = d.items;
+            if (d.deletedMap && typeof d.deletedMap === 'object') cloudDeleted = d.deletedMap;
+            cloudUpdatedAt = Number(d.updatedAt || 0);
+          }
+        } catch (e) {}
+
+        const { mergedReports, mergedDeleted, needsUpload } = rpMergeQuestionReports(
+          localReports, cloudReports, localDeleted, cloudDeleted, reportsDirtyAt, cloudUpdatedAt
+        );
+        try {
+          localStorage.setItem(APP_META_KEYS.reports, JSON.stringify(mergedReports));
+        } catch (e) {}
+        if (needsUpload || reportsDirtyAt > 0 || Object.keys(localDeleted).length > 0) {
+          const nowTs = Date.now();
+          await setDoc(repRef, {
+            items: mergedReports,
+            deletedMap: mergedDeleted,
+            updatedAt: nowTs
+          }, { merge: true });
+          try {
+            const latestDirty = Number(localStorage.getItem('rp_reports_dirty_at') || 0);
+            if (!reportsDirtyAt || latestDirty <= reportsDirtyAt) {
+              localStorage.removeItem('rp_reports_dirty_at');
+              localStorage.removeItem('rp_reports_deleted_v1');
+            }
+          } catch (e) {}
+        }
+        if (window.railpathMediaBridge && window.railpathMediaBridge.refreshMetaUI) {
+          window.railpathMediaBridge.refreshMetaUI();
+        }
+        return true;
+      } catch (e) {
+        console.warn("Question reports cloud sync warning:", e);
+        return false;
+      } finally {
+        _rpReportsSyncing = false;
+      }
+    };
+
     window.syncPdfToCloud = async function (rec) {
       if (!rec || !rec.id) return { ok: false };
       setSyncStatus("⏳ PDF सिंक हो रहा है...");
@@ -8340,6 +8469,37 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               if (window.rpRefreshAllViews) window.rpRefreshAllViews();
             }
           } catch (qEdErr) {}
+          try {
+            const repRef = doc(db, "public_media", "railpath_question_reports");
+            const repSnap = await getDoc(repRef);
+            const repData = (repSnap && repSnap.exists()) ? (repSnap.data() || {}) : {};
+            const cloudReps = Array.isArray(repData.items) ? repData.items : [];
+            const cloudDel = (repData.deletedMap && typeof repData.deletedMap === 'object') ? repData.deletedMap : {};
+            const cloudRepUp = Number(repData.updatedAt || 0);
+            let localReps = [], localDel = {}, dirtyRepAt = 0;
+            try { localReps = JSON.parse(localStorage.getItem(APP_META_KEYS.reports) || '[]') || []; } catch (e) {}
+            try { localDel = JSON.parse(localStorage.getItem('rp_reports_deleted_v1') || '{}') || {}; } catch (e) {}
+            try { dirtyRepAt = Number(localStorage.getItem('rp_reports_dirty_at') || 0); } catch (e) {}
+            const { mergedReports, mergedDeleted, needsUpload } = rpMergeQuestionReports(
+              localReps, cloudReps, localDel, cloudDel, dirtyRepAt, cloudRepUp
+            );
+            localStorage.setItem(APP_META_KEYS.reports, JSON.stringify(mergedReports));
+            if (needsUpload || dirtyRepAt > 0 || Object.keys(localDel).length > 0) {
+              await setDoc(repRef, {
+                items: mergedReports,
+                deletedMap: mergedDeleted,
+                updatedAt: Date.now()
+              }, { merge: true });
+              try {
+                const latestDirty = Number(localStorage.getItem('rp_reports_dirty_at') || 0);
+                if (!dirtyRepAt || latestDirty <= dirtyRepAt) {
+                  localStorage.removeItem('rp_reports_dirty_at');
+                  localStorage.removeItem('rp_reports_deleted_v1');
+                }
+              } catch (e) {}
+            }
+            if (bridge.refreshMetaUI) bridge.refreshMetaUI();
+          } catch (repErr) {}
           for (const id of pubHtmlIds) {
             const sid = String(id);
             if (!localHtmlNowMap[sid] && !localDelNow.htmls[sid]) {
@@ -8600,7 +8760,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           payload.dailyRoutine = window.getDailyRoutineForCloud();
         }
         const safeMainPayload = serializeSafeCloudPayload(payload);
-        const [mainRes, ntpcRes] = await Promise.allSettled([
+        const [mainRes, ntpcRes, repRes] = await Promise.allSettled([
           setDoc(ref, safeMainPayload, { merge: true }).then(() => {
             if (typeof updateDoc === 'function') {
               return updateDoc(ref, {
@@ -8609,14 +8769,17 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               }).catch(() => {});
             }
           }),
-          window.saveNtpcToCloud ? window.saveNtpcToCloud() : Promise.resolve()
+          window.saveNtpcToCloud ? window.saveNtpcToCloud() : Promise.resolve(),
+          window.rpSyncReportsToCloud ? window.rpSyncReportsToCloud() : Promise.resolve(true)
         ]);
         if (mainRes.status === 'rejected' && ntpcRes.status === 'rejected') {
           throw mainRes.reason;
         }
         if (mainRes.status === 'fulfilled' && ntpcRes.status === 'fulfilled') {
+          try { localStorage.removeItem('rp_offline_dirty'); } catch (e) {}
+        }
+        if (mainRes.status === 'fulfilled' && repRes.status === 'fulfilled' && repRes.value) {
           try {
-            localStorage.removeItem('rp_offline_dirty');
             localStorage.removeItem('rp_reports_dirty_at');
             localStorage.removeItem('rp_reports_deleted_v1');
           } catch (e) {}
@@ -9054,9 +9217,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 
           try {
             localStorage.removeItem('rp_offline_dirty');
-            localStorage.removeItem('rp_reports_dirty_at');
-            localStorage.removeItem('rp_reports_deleted_v1');
           } catch (e) {}
+          if (window.rpSyncReportsToCloud) {
+            await window.rpSyncReportsToCloud();
+          }
           setSyncStatus("☁️ सिंक्ड");
           if (typeof renderHome === 'function' && !document.getElementById('homeView')?.classList.contains('hidden')) renderHome();
           if (window.syncRailPathToSyllabus) window.syncRailPathToSyllabus(state.progress);
@@ -13283,9 +13447,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           localStorage.setItem('rp_offline_dirty', String(nowTs));
           localStorage.setItem('rp_reports_dirty_at', String(nowTs));
         } catch (e) {}
-        if (navigator.onLine !== false && window.saveProgressToCloud) {
-          window.saveProgressToCloud();
-        } else if (navigator.onLine === false && window.rpSetSyncStatus) {
+        if (navigator.onLine !== false) {
+          if (window.saveProgressToCloud) window.saveProgressToCloud();
+          if (window.rpSyncReportsToCloud) window.rpSyncReportsToCloud(arr, delMap);
+        } else if (window.rpSetSyncStatus) {
           window.rpSetSyncStatus("📴 ऑफलाइन (लोकल सेव)");
         }
       }
@@ -17830,6 +17995,11 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         loadAndRenderPdfs();
         loadNoticeIntoAdmin();
         renderAdminReports();
+        if (window.syncAllMediaWithCloud) {
+          window.syncAllMediaWithCloud().then(() => {
+            if (typeof renderAdminReports === 'function') renderAdminReports();
+          });
+        }
         window.scrollTo({ top: 0, behavior: 'auto' });
         if (window.history && (!history.state || !history.state.rpGuard)) history.pushState({ rpGuard: true }, '');
       };
