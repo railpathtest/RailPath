@@ -5042,6 +5042,15 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       catTests.forEach(t => {
         if (t.subject && !rawSubjs.includes(t.subject)) rawSubjs.push(t.subject);
       });
+      try {
+        const custSubjsForHome = JSON.parse(localStorage.getItem('rp_custom_subjects_v1') || '[]') || [];
+        custSubjsForHome.forEach(cs => {
+          if (cs && typeof cs === 'object' && cs.cat === state.categoryFilter && cs.name) {
+            const nm = String(cs.name).trim();
+            if (nm && !rawSubjs.includes(nm)) rawSubjs.push(nm);
+          }
+        });
+      } catch (e) {}
       const savedSubjOrdMap = (typeof window.rpLoadSubjectOrder === 'function') ? window.rpLoadSubjectOrder() : {};
       const savedSubjOrd = Array.isArray(savedSubjOrdMap[state.categoryFilter]) ? savedSubjOrdMap[state.categoryFilter] : [];
       const subjOrder = [];
@@ -5054,7 +5063,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       if (subjOrder.length > 1 || !['sm', 'pyq', 'notes'].includes(state.categoryFilter)) {
         subjOrder.unshift('All');
       }
-      if (state.subjectFilter !== 'All' && catTests.length > 0 && !catTests.some(t => t.subject === state.subjectFilter)) {
+      if (state.subjectFilter !== 'All' && !rawSubjs.includes(state.subjectFilter)) {
         state.subjectFilter = 'All';
       }
       if (subjTabsEl) {
@@ -11169,8 +11178,12 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 </div>
 <div class="flex flex-col sm:flex-row sm:items-center gap-2">
 <input accept=".json,.csv,text/csv,application/json" class="flex-1 text-xs text-slate-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 cursor-pointer" id="admBulkQFileInput" type="file"/>
-<span class="text-[11px] text-slate-500">CSV: question,optA,optB,optC,optD,ans,solution (अलग-अलग टेस्ट के लिए <code class="px-1 bg-slate-100 rounded">test_name</code> कॉलम या सेक्शन हेडर रखें)</span>
+<label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs font-bold cursor-pointer shrink-0 select-none">
+<input class="accent-indigo-600 w-3.5 h-3.5 cursor-pointer" id="admUploadNewTabToggle" type="checkbox"/>
+<span>🆕 नया टैब बनाकर अपलोड करें</span>
+</label>
 </div>
+<p class="text-[11px] text-slate-500">CSV: question,optA,optB,optC,optD,ans,solution (अलग-अलग टेस्ट के लिए <code class="px-1 bg-slate-100 rounded">test_name</code> कॉलम या सेक्शन हेडर रखें)</p>
 <textarea class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono" id="admBulkQText" placeholder="JSON या CSV प्रश्न यहाँ पेस्ट करें (या ऊपर फ़ाइल चुनें)..." rows="5"></textarea>
 <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs text-indigo-900" id="admBulkPreview"><div>📦 <b>9 अलग-अलग टेस्ट</b> पहचाने गए (कुल <b>675 प्रश्न</b>):</div><div class="mt-1 text-[11px]">1. <b>RRB ALP 2026 CBT-1 Shift 1 (03/11/2026, 9:00 AM - 10:00 AM)</b> (75 प्रश्न) • 2. <b>RRB ALP 2026 CBT-1 Shift 2 (03/11/2026, 12:30 PM - 1:30 PM)</b> (75 प्रश्न) • 3. <b>RRB ALP 2026 CBT-1 Shift 3 (03/11/2026, 4:00 PM - 5:00 PM)</b> (75 प्रश्न) • 4. <b>RRB ALP 2026 CBT-1 Shift 4 (04/11/2026, 9:00 AM - 10:00 AM)</b> (75 प्रश्न) • 5. <b>RRB ALP 2026 CBT-1 Shift 5 (04/11/2026, 12:30 PM - 1:30 PM)</b> (75 प्रश्न) • 6. <b>RRB ALP 2026 CBT-1 Shift 6 (04/11/2026, 4:00 PM - 5:00 PM)</b> (75 प्रश्न) • <i>+3 और</i></div></div>
 <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -11267,6 +11280,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <option value="off">बंद (0)</option>
 </select>
 </div>
+</div>
+<div class="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
+<input class="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg border border-emerald-200 bg-white text-xs sm:text-sm" id="admAddFolderTabInput" placeholder="इस कैटेगरी के अंदर नया टैब जोड़ें (जैसे: Full Test / Maths / Polity)..." type="text"/>
+<button class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer shrink-0" id="admAddFolderTabBtn" type="button">➕ नया टैब जोड़ें</button>
 </div>
 <div class="divide-y divide-slate-100 text-xs max-h-72 overflow-y-auto" id="admFoldersList">
 <div class="py-2 flex items-center justify-between gap-2 flex-wrap">
@@ -16308,12 +16325,28 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
                 <div class="flex items-center gap-1 shrink-0">
                   <button type="button" data-cat-move="-1" data-cat-id="${escHtml(c.id)}" ${idx === 0 ? 'disabled' : ''} class="move-cat-btn px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 font-bold cursor-pointer" title="ऊपर ले जाएँ">⬆️</button>
                   <button type="button" data-cat-move="1" data-cat-id="${escHtml(c.id)}" ${idx === allCats.length - 1 ? 'disabled' : ''} class="move-cat-btn px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 font-bold cursor-pointer" title="नीचे ले जाएँ">⬇️</button>
+                  <button type="button" data-add-inner-tab="${escHtml(c.id)}" class="add-inner-tab-btn px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold cursor-pointer" title="इस Exam Category के अंदर नया टैब जोड़ें">➕ टैब</button>
                   <button type="button" data-edit-cat="${escHtml(c.id)}" class="edit-cat-btn px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold cursor-pointer">✏️ Edit</button>
                   ${!c.builtIn ? `<button type="button" data-del-cat="${escHtml(c.id)}" class="del-all-cat-btn px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer" title="हटाएँ">🗑️</button>` : ''}
                 </div>
               </div>
             `;
           }).join('');
+
+          allCatsListEl.querySelectorAll('.add-inner-tab-btn').forEach(b => {
+            b.addEventListener('click', () => {
+              const cid = b.dataset.addInnerTab;
+              if (!cid) return;
+              const tabBtn = document.querySelector('.admin-tab-btn[data-admin-tab="folders"]');
+              if (tabBtn) tabBtn.click();
+              const catSelF = document.getElementById('admFolderMgrCat');
+              if (catSelF) {
+                catSelF.value = cid;
+                if (typeof renderAdminFoldersManager === 'function') renderAdminFoldersManager();
+              }
+              setTimeout(() => document.getElementById('admAddFolderTabInput')?.focus(), 80);
+            });
+          });
 
           allCatsListEl.querySelectorAll('.move-cat-btn').forEach(b => {
             b.addEventListener('click', () => {
@@ -16679,6 +16712,39 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       });
 
       document.getElementById('admFolderMgrCat')?.addEventListener('change', renderAdminFoldersManager);
+      const handleAddFolderTab = () => {
+        const inp = document.getElementById('admAddFolderTabInput');
+        const catSelF = document.getElementById('admFolderMgrCat');
+        const val = (inp?.value || '').trim();
+        const activeCat = catSelF?.value || 'sm';
+        if (!val) {
+          if (window.showToast) window.showToast('⚠️ कृपया नए टैब का नाम लिखें।');
+          inp?.focus();
+          return;
+        }
+        const subjs = loadCustomSubjects();
+        const exists = subjs.some(s =>
+          (typeof s === 'string' && s.toLowerCase() === val.toLowerCase()) ||
+          (s && typeof s === 'object' && s.cat === activeCat && String(s.name || '').toLowerCase() === val.toLowerCase())
+        );
+        if (!exists) {
+          subjs.push({ cat: activeCat, name: val });
+          try { localStorage.setItem('rp_custom_subjects_v1', JSON.stringify(subjs)); } catch (e) {}
+          let cts = [];
+          try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
+          if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
+        }
+        if (inp) inp.value = '';
+        refreshSubjectDropdown();
+        renderAdminFoldersManager();
+        if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
+        else if (typeof window.renderHome === 'function') window.renderHome();
+        if (window.showToast) window.showToast(`✅ "${val}" टैब इस कैटेगरी में जुड़ गया!`);
+      };
+      document.getElementById('admAddFolderTabBtn')?.addEventListener('click', handleAddFolderTab);
+      document.getElementById('admAddFolderTabInput')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); handleAddFolderTab(); }
+      });
       document.getElementById('admManageCatFilter')?.addEventListener('change', () => { refreshManageSubjFilter(); renderAdminCustomTestsList(); });
       document.getElementById('admManageSubjFilter')?.addEventListener('change', renderAdminCustomTestsList);
       document.getElementById('admManageSearch')?.addEventListener('input', renderAdminCustomTestsList);
@@ -16810,11 +16876,47 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 
       const admNewCatBox = document.getElementById('admNewCatBox');
       const admNewTestCatSel = document.getElementById('admNewTestCat');
-      admNewTestCatSel?.addEventListener('change', () => {
-        if (admNewTestCatSel.value === '__new__') {
+      const admUploadNewTabToggle = document.getElementById('admUploadNewTabToggle');
+      function rpSuggestNewTabName() {
+        const nameInp = document.getElementById('admNewCatName');
+        if (!nameInp || nameInp.value.trim()) return;
+        let suggested = '';
+        try {
+          const raw = (document.getElementById('admBulkQText')?.value || '').trim();
+          if (raw.startsWith('[') || raw.startsWith('{')) {
+            const parsed = JSON.parse(raw);
+            const first = Array.isArray(parsed) ? parsed[0] : (Array.isArray(parsed.tests) ? parsed.tests[0] : parsed);
+            if (first && first.category && typeof first.category === 'string') suggested = first.category.trim();
+          }
+        } catch (e) {}
+        if (!suggested && window.__rpLastUploadedBulkFileName) {
+          suggested = String(window.__rpLastUploadedBulkFileName)
+            .replace(/^cat[_-]+/i, '')
+            .replace(/[_-]+/g, ' ')
+            .trim();
+        }
+        if (suggested) nameInp.value = suggested;
+      }
+      admUploadNewTabToggle?.addEventListener('change', () => {
+        if (admUploadNewTabToggle.checked) {
+          if (admNewTestCatSel) admNewTestCatSel.value = '__new__';
           admNewCatBox?.classList.remove('hidden');
+          rpSuggestNewTabName();
           document.getElementById('admNewCatName')?.focus();
         } else {
+          admNewCatBox?.classList.add('hidden');
+          if (admNewTestCatSel && admNewTestCatSel.value === '__new__') admNewTestCatSel.value = 'sm';
+          refreshSubjectDropdown();
+        }
+      });
+      admNewTestCatSel?.addEventListener('change', () => {
+        if (admNewTestCatSel.value === '__new__') {
+          if (admUploadNewTabToggle) admUploadNewTabToggle.checked = true;
+          admNewCatBox?.classList.remove('hidden');
+          rpSuggestNewTabName();
+          document.getElementById('admNewCatName')?.focus();
+        } else {
+          if (admUploadNewTabToggle) admUploadNewTabToggle.checked = false;
           refreshSubjectDropdown();
         }
       });
@@ -16826,6 +16928,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       });
       document.getElementById('admCancelNewCatBtn')?.addEventListener('click', () => {
         admNewCatBox?.classList.add('hidden');
+        if (admUploadNewTabToggle) admUploadNewTabToggle.checked = false;
         if (admNewTestCatSel && admNewTestCatSel.value === '__new__') admNewTestCatSel.value = 'sm';
       });
       document.querySelectorAll('.adm-cat-emoji').forEach(btn => {
@@ -16855,6 +16958,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         refreshSubjectDropdown();
         if (document.getElementById('admNewCatName')) document.getElementById('admNewCatName').value = '';
         if (document.getElementById('admNewCatSub')) document.getElementById('admNewCatSub').value = '';
+        if (admUploadNewTabToggle) admUploadNewTabToggle.checked = false;
         admNewCatBox?.classList.add('hidden');
         if (stEl) stEl.textContent = `✅ नई श्रेणी "${icon} ${name}" जोड़ दी गई!`;
         if (typeof window.renderHome === 'function') window.renderHome();
@@ -16891,12 +16995,32 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       document.getElementById('admCreateTestBtn')?.addEventListener('click', async () => {
         const titleHi = (document.getElementById('admNewTestTitleHi')?.value || '').trim();
         const titleEn = (document.getElementById('admNewTestTitleEn')?.value || '').trim() || titleHi;
-        const cat = document.getElementById('admNewTestCat')?.value || 'sm';
+        let cat = document.getElementById('admNewTestCat')?.value || 'sm';
         const subj = document.getElementById('admNewTestSubj')?.value || 'Physics';
         const mins = Math.max(1, parseInt(document.getElementById('admNewTestMins')?.value || '15', 10));
         const rawBulk = document.getElementById('admBulkQText')?.value || '';
         const stEl = document.getElementById('admNewTestStatus');
-        if (cat === '__new__') { if (stEl) stEl.textContent = '⚠️ कृपया पहले नई श्रेणी का नाम लिखकर सेव करें।'; return; }
+        let createdNewCatsRef = null;
+        if (cat === '__new__' || admUploadNewTabToggle?.checked) {
+          const newCatName = (document.getElementById('admNewCatName')?.value || '').trim();
+          const newCatIcon = (document.getElementById('admNewCatIcon')?.value || '📁').trim() || '📁';
+          const newCatSub = (document.getElementById('admNewCatSub')?.value || '').trim();
+          if (!newCatName) {
+            admNewCatBox?.classList.remove('hidden');
+            document.getElementById('admNewCatName')?.focus();
+            if (stEl) stEl.textContent = '⚠️ कृपया नए टैब (Category) का नाम लिखें।';
+            return;
+          }
+          const allCustomCats = loadCustomCategories();
+          const existingCat = allCustomCats.find(c => (c.name || '').toLowerCase() === newCatName.toLowerCase());
+          const newCatId = existingCat ? existingCat.id : ('cat_' + Date.now());
+          if (!existingCat) {
+            allCustomCats.push({ id: newCatId, name: newCatName, icon: newCatIcon, sub: newCatSub });
+            try { localStorage.setItem('rp_custom_categories_v1', JSON.stringify(allCustomCats)); } catch (e) {}
+            createdNewCatsRef = allCustomCats;
+          }
+          cat = newCatId;
+        }
         if (subj === '__new_subj__') { if (stEl) stEl.textContent = '⚠️ कृपया पहले नया विषय जोड़ें।'; return; }
 
         const effTitleHi = titleHi || window.__rpLastUploadedBulkFileName || '';
@@ -16976,7 +17100,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         }
         if (stEl) stEl.textContent = '⏳ टेस्ट सेव व क्लाउड सिंक हो रहा है...';
         let ctSyncRes = null;
-        if (window.rpSyncCustomTestsToCloud) ctSyncRes = await window.rpSyncCustomTestsToCloud(cts);
+        if (window.rpSyncCustomTestsToCloud) ctSyncRes = await window.rpSyncCustomTestsToCloud(cts, null, createdNewCatsRef || undefined);
 
         const totalQs = createdTests.reduce((s, t) => s + t.questions.length, 0);
         const syncErrCode = ctSyncRes && ctSyncRes.error ? (ctSyncRes.error.code || ctSyncRes.error.message || '') : '';
@@ -16996,6 +17120,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         document.getElementById('admNewTestTitleHi').value = '';
         document.getElementById('admNewTestTitleEn').value = '';
         document.getElementById('admBulkQText').value = '';
+        if (document.getElementById('admNewCatName')) document.getElementById('admNewCatName').value = '';
+        if (document.getElementById('admNewCatSub')) document.getElementById('admNewCatSub').value = '';
+        if (admUploadNewTabToggle) admUploadNewTabToggle.checked = false;
+        admNewCatBox?.classList.add('hidden');
         updateBulkPreview();
         window.rpRefreshCategoryDropdowns();
         refreshSubjectDropdown();
