@@ -7816,10 +7816,18 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         let testOv = {}; try { testOv = JSON.parse(localStorage.getItem('rp_test_overrides_v1') || '{}') || {}; } catch (e) {}
         let testOrd = []; try { testOrd = JSON.parse(localStorage.getItem('rp_test_order_v1') || '[]') || []; } catch (e) {}
         let subjOrd = {}; try { subjOrd = JSON.parse(localStorage.getItem('rp_subject_order_v1') || '{}') || {}; } catch (e) {}
+        let customSubjs = []; try { customSubjs = JSON.parse(localStorage.getItem('rp_custom_subjects_v1') || '[]') || []; } catch (e) {}
+        if (Array.isArray(window.__rpMemCustomSubjs)) {
+          window.__rpMemCustomSubjs.forEach(ms => {
+            if (!ms || typeof ms !== 'object' || !ms.name) return;
+            const dup = customSubjs.some(x => x && typeof x === 'object' && x.cat === ms.cat && String(x.name || '').toLowerCase() === String(ms.name).toLowerCase());
+            if (!dup) customSubjs.push(ms);
+          });
+        }
         const rawTests = Array.isArray(customTests) ? customTests : [];
         const cleanTests = JSON.parse(JSON.stringify(rawTests));
         const nowTs = Date.now();
-        const baseMeta = { categories: cats, deletedCatIds: delCats, categoryOverrides: catOv, categoryOrder: catOrd, testOverrides: testOv, testOrder: testOrd, subjectOrder: subjOrd, updatedAt: nowTs };
+        const baseMeta = { categories: cats, deletedCatIds: delCats, categoryOverrides: catOv, categoryOrder: catOrd, testOverrides: testOv, testOrder: testOrd, subjectOrder: subjOrd, customSubjects: customSubjs, updatedAt: nowTs };
         if (Array.isArray(deletedIds)) baseMeta.deletedIds = deletedIds;
         const cleanMeta = JSON.parse(JSON.stringify(baseMeta));
         const fullPayload = Object.assign({ tests: cleanTests, testChunkCount: 0 }, cleanMeta);
@@ -8318,6 +8326,33 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
                   }
                 });
                 localStorage.setItem('rp_custom_categories_v1', JSON.stringify(Array.from(catMap.values())));
+              }
+              if (Array.isArray(ctData.customSubjects)) {
+                let localSubjs = [];
+                try { localSubjs = JSON.parse(localStorage.getItem('rp_custom_subjects_v1') || '[]') || []; } catch (e) {}
+                const mergedSubjs = [];
+                const pushSubj = (entry) => {
+                  if (typeof entry === 'string') {
+                    const nm = entry.trim();
+                    if (nm && !mergedSubjs.some(x => (typeof x === 'string' && x.toLowerCase() === nm.toLowerCase()))) mergedSubjs.push(nm);
+                  } else if (entry && typeof entry === 'object' && entry.name) {
+                    const nm = String(entry.name).trim();
+                    const ct = String(entry.cat || '');
+                    if (nm && !mergedSubjs.some(x => x && typeof x === 'object' && String(x.cat || '') === ct && String(x.name || '').toLowerCase() === nm.toLowerCase())) {
+                      mergedSubjs.push({ cat: ct, name: nm });
+                    }
+                  }
+                };
+                ctData.customSubjects.forEach(pushSubj);
+                localSubjs.forEach(ls => {
+                  pushSubj(ls);
+                  const existsCloud = ctData.customSubjects.some(cs =>
+                    (typeof cs === 'string' && typeof ls === 'string' && cs.toLowerCase() === ls.toLowerCase()) ||
+                    (cs && ls && typeof cs === 'object' && typeof ls === 'object' && String(cs.cat || '') === String(ls.cat || '') && String(cs.name || '').toLowerCase() === String(ls.name || '').toLowerCase())
+                  );
+                  if (!existsCloud) localMetaDirty = true;
+                });
+                try { localStorage.setItem('rp_custom_subjects_v1', JSON.stringify(mergedSubjs)); } catch (e) {}
               }
               if (ctData.categoryOverrides && typeof ctData.categoryOverrides === 'object') {
                 const cloudCatOv = ctData.categoryOverrides;
@@ -17011,7 +17046,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         const createdTests = groups.map((g, idx) => {
           const tHi = (g.titleHi || effTitleHi || `Test ${idx + 1}`).trim();
           const tEn = (g.titleEn || tHi).trim();
-          const tSubj = (g.subject || subj || 'Mixed').trim();
+          const tSubj = (subj || g.subject || 'Mixed').trim();
           const tCat = cat || resolveValidCategory(g.category, 'sm');
           const tMins = Math.max(1, parseInt(g.mins || mins, 10) || mins);
           const negVal = document.getElementById('admNewTestNeg')?.value || 'default';
@@ -19127,7 +19162,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     try {
       const lsCS = JSON.parse(localStorage.getItem('rp_custom_subjects_v1') || '[]') || [];
       lsCS.concat(Array.isArray(window.__rpMemCustomSubjs) ? window.__rpMemCustomSubjs : []).forEach(s => {
-        if (s && typeof s === 'object' && s.cat === activeCat && s.name) addCustomModeTab(s.name);
+        if (typeof s === 'string') addCustomModeTab(s);
+        else if (s && typeof s === 'object' && (!s.cat || s.cat === activeCat) && s.name) addCustomModeTab(s.name);
       });
     } catch (e) {}
     allNtpc.forEach(t => {
@@ -19554,15 +19590,12 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         ${completedModalHtml}
 
         <!-- Mode Toggle Row -->
-        <div class="flex items-center gap-2.5 overflow-x-auto pb-1 no-scrollbar">
+        <div class="flex flex-wrap items-center gap-2 pb-1">
           ${activeCat !== 'all_mini_20q' ? `
           <button type="button" data-ntpc-mode="full" class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 ${ui.mode === 'full' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}">
             <span>📅</span><span>${activeCat === 'ntpc' || isAlpCat || activeCat === 'cat_techgrade_iii_pyq_2026' ? `Exam Date Full Test (${isAlpCat ? '75Q' : '100Q'})` : `Full Mock Test (${(fullShifts[0] && fullShifts[0].questions ? fullShifts[0].questions.length : 100)}Q)`}</span>
           </button>
           ` : ''}
-          <button type="button" data-ntpc-mode="mini" class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 ${ui.mode === 'mini' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}">
-            <span>📚</span><span>विषयवार मिनी टेस्ट (20Q)</span>
-          </button>
           ${customModeTabs.map(cName => {
             const cEsc = String(cName).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
             const cModeKey = 'custom:' + cName;
@@ -19570,6 +19603,9 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             const active = ui.mode === cModeKey;
             return `<button type="button" data-ntpc-mode="${cEsc ? 'custom:' + cEsc : ''}" class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 ${active ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}"><span>📂</span><span>${cEsc}${cCnt > 0 ? ` (${cCnt})` : ''}</span></button>`;
           }).join('')}
+          <button type="button" data-ntpc-mode="mini" class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 ${ui.mode === 'mini' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}">
+            <span>📚</span><span>विषयवार मिनी टेस्ट (20Q)</span>
+          </button>
         </div>
 
         <!-- Content Area -->
