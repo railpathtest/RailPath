@@ -7293,9 +7293,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         }
         if (window.saveProgressToCloud && currentUser) {
           await window.saveProgressToCloud();
-        } else if (window.rpSyncReportsToCloud) {
+        }
+        if (window.rpSyncReportsToCloud) {
           try {
-            if (localStorage.getItem('rp_reports_dirty_at')) {
+            if (localStorage.getItem('rp_reports_dirty_at') || localStorage.getItem('rp_reports_deleted_v1')) {
               await window.rpSyncReportsToCloud();
             }
           } catch (e) {}
@@ -7989,11 +7990,15 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         let reportsDirtyAt = 0;
         try { reportsDirtyAt = Number(localStorage.getItem('rp_reports_dirty_at') || 0); } catch (e) {}
 
+        const withTimeout = (promise, ms) => Promise.race([
+          promise,
+          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))
+        ]);
         let cloudReports = [];
         let cloudDeleted = {};
         let cloudUpdatedAt = 0;
         try {
-          const snap = await getDoc(repRef);
+          const snap = await withTimeout(getDoc(repRef), 4000);
           if (snap && snap.exists()) {
             const d = snap.data() || {};
             if (Array.isArray(d.items)) cloudReports = d.items;
@@ -8010,11 +8015,11 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         } catch (e) {}
         if (needsUpload || reportsDirtyAt > 0 || Object.keys(localDeleted).length > 0) {
           const nowTs = Date.now();
-          await setDoc(repRef, {
+          await withTimeout(setDoc(repRef, {
             items: mergedReports,
             deletedMap: mergedDeleted,
             updatedAt: nowTs
-          }, { merge: true });
+          }, { merge: true }), 4500);
           try {
             const latestDirty = Number(localStorage.getItem('rp_reports_dirty_at') || 0);
             if (!reportsDirtyAt || latestDirty <= reportsDirtyAt) {
@@ -13477,27 +13482,48 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       }
       function saveReports(arr) {
         const nowTs = Date.now();
+        let list = Array.isArray(arr) ? arr.slice(0, 300) : [];
         let delMap = {};
+        let savedOk = false;
+        let saveErr = null;
         try {
           const prev = loadReports();
-          const nextIds = new Set((arr || []).map(r => r && r.id ? String(r.id) : ''));
+          const nextIds = new Set(list.map(r => r && r.id ? String(r.id) : ''));
           delMap = JSON.parse(localStorage.getItem('rp_reports_deleted_v1') || '{}') || {};
           prev.forEach(r => {
             if (r && r.id && !nextIds.has(String(r.id))) {
               delMap[String(r.id)] = nowTs;
             }
           });
+        } catch (e) {}
+        try {
+          localStorage.setItem(REPORTS_KEY, JSON.stringify(list));
+          savedOk = true;
+        } catch (e) {
+          saveErr = e;
+          // Retry after dropping older resolved reports if storage quota is tight
+          try {
+            const trimmed = list.filter((r, i) => !r?.resolved || i < 50).slice(0, 150);
+            localStorage.setItem(REPORTS_KEY, JSON.stringify(trimmed));
+            list = trimmed;
+            savedOk = true;
+            saveErr = null;
+          } catch (e2) {
+            saveErr = e2;
+          }
+        }
+        try {
           localStorage.setItem('rp_reports_deleted_v1', JSON.stringify(delMap));
-          localStorage.setItem(REPORTS_KEY, JSON.stringify(arr));
           localStorage.setItem('rp_offline_dirty', String(nowTs));
           localStorage.setItem('rp_reports_dirty_at', String(nowTs));
         } catch (e) {}
         if (navigator.onLine !== false) {
           if (window.saveProgressToCloud) window.saveProgressToCloud();
-          if (window.rpSyncReportsToCloud) window.rpSyncReportsToCloud(arr, delMap);
+          if (window.rpSyncReportsToCloud) window.rpSyncReportsToCloud(list, delMap);
         } else if (window.rpSetSyncStatus) {
           window.rpSetSyncStatus("📴 ऑफलाइन (लोकल सेव)");
         }
+        return { ok: savedOk, error: saveErr };
       }
 
       const reportModal = document.getElementById('reportQuestionModal');
@@ -13568,47 +13594,73 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         if (reportSubmitBtn.disabled) return;
         reportSubmitBtn.disabled = true;
         reportSubmitBtn.classList.add('opacity-60', 'pointer-events-none');
-        const fallbackRef = window.rpGetActiveQuestionRef ? window.rpGetActiveQuestionRef() : { testId: '', qIdx: -1 };
-        const p = pendingReportPayload || {
-          testId: fallbackRef.testId,
-          qIdx: fallbackRef.qIdx,
-          ntpcShiftId: fallbackRef.ntpcShiftId || null,
-          ntpcQno: fallbackRef.ntpcQno || null,
-          meta: reportMeta?.textContent || '',
-          qSnippet: (document.getElementById('qText')?.textContent || '').trim().slice(0, 120)
-        };
-        const reports = loadReports();
-        const repNow = Date.now();
-        reports.unshift({
-          id: 'rep-' + repNow,
-          testId: p.testId,
-          qIdx: p.qIdx,
-          ntpcShiftId: p.ntpcShiftId || null,
-          ntpcQno: p.ntpcQno || null,
-          meta: p.meta || (reportMeta?.textContent || ''),
-          qSnippet: p.qSnippet || '',
-          reason: reportReason?.value || 'गलत उत्तर / विकल्प',
-          note: (reportNote?.value || '').trim(),
-          createdAt: repNow,
-          updatedAt: repNow,
-          resolved: false
-        });
-        saveReports(reports);
-        if (typeof renderAdminReports === 'function') renderAdminReports();
-        if (reportStatus) {
-          reportStatus.textContent = (navigator.onLine === false)
-            ? '✅ रिपोर्ट ऑफ़लाइन सेव हो गई! ऑनलाइन आने पर अपने-आप सिंक होगी।'
-            : '✅ आपकी रिपोर्ट Admin को भेज दी गई है!';
-          reportStatus.classList.remove('hidden');
-        }
-        pendingReportPayload = null;
-        setTimeout(() => {
-          reportModal?.classList.add('hidden');
+        const resetReportBtn = () => {
           if (reportSubmitBtn) {
             reportSubmitBtn.disabled = false;
             reportSubmitBtn.classList.remove('opacity-60', 'pointer-events-none');
           }
-        }, 1000);
+        };
+        try {
+          const fallbackRef = window.rpGetActiveQuestionRef ? window.rpGetActiveQuestionRef() : { testId: '', qIdx: -1 };
+          const p = pendingReportPayload || {
+            testId: fallbackRef.testId,
+            qIdx: fallbackRef.qIdx,
+            ntpcShiftId: fallbackRef.ntpcShiftId || null,
+            ntpcQno: fallbackRef.ntpcQno || null,
+            meta: reportMeta?.textContent || '',
+            qSnippet: (document.getElementById('qText')?.textContent || '').trim().slice(0, 120)
+          };
+          const reports = loadReports();
+          const repNow = Date.now();
+          reports.unshift({
+            id: 'rep-' + repNow + '-' + Math.floor(Math.random() * 1000),
+            testId: p.testId,
+            qIdx: p.qIdx,
+            ntpcShiftId: p.ntpcShiftId || null,
+            ntpcQno: p.ntpcQno || null,
+            meta: p.meta || (reportMeta?.textContent || ''),
+            qSnippet: p.qSnippet || '',
+            reason: reportReason?.value || 'गलत उत्तर / विकल्प',
+            note: (reportNote?.value || '').trim(),
+            createdAt: repNow,
+            updatedAt: repNow,
+            resolved: false
+          });
+          const saveRes = saveReports(reports);
+          if (!saveRes || !saveRes.ok) {
+            if (reportStatus) {
+              reportStatus.className = 'text-xs font-semibold text-rose-600';
+              reportStatus.textContent = '⚠️ रिपोर्ट सेव नहीं हो सकी (ब्राउज़र स्टोरेज भर गया है)। कृपया कुछ पुरानी रिपोर्ट हटाकर पुनः प्रयास करें।';
+              reportStatus.classList.remove('hidden');
+            }
+            resetReportBtn();
+            return;
+          }
+          if (typeof renderAdminReports === 'function') renderAdminReports();
+          const isOff = (navigator.onLine === false);
+          const msg = isOff
+            ? '✅ रिपोर्ट ऑफ़लाइन सेव हो गई! ऑनलाइन आने पर अपने-आप सिंक होगी।'
+            : '✅ आपकी रिपोर्ट Admin को भेज दी गई है!';
+          if (reportStatus) {
+            reportStatus.className = 'text-xs font-semibold text-emerald-600';
+            reportStatus.textContent = msg;
+            reportStatus.classList.remove('hidden');
+          }
+          if (typeof window.showToast === 'function') window.showToast(msg);
+          pendingReportPayload = null;
+          setTimeout(() => {
+            reportModal?.classList.add('hidden');
+            resetReportBtn();
+          }, 900);
+        } catch (err) {
+          console.error('reportSubmitBtn error:', err);
+          if (reportStatus) {
+            reportStatus.className = 'text-xs font-semibold text-rose-600';
+            reportStatus.textContent = '⚠️ रिपोर्ट सबमिट करने में त्रुटि: ' + (err && err.message ? err.message : 'पुनः प्रयास करें');
+            reportStatus.classList.remove('hidden');
+          }
+          resetReportBtn();
+        }
       });
 
       /* ---------- 4. Admin Panel Controls (HTML Sections) ---------- */
