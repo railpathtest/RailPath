@@ -16903,7 +16903,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           window.__rpMemCustomSubjs.push(entry);
           try { localStorage.setItem('rp_custom_subjects_v1', JSON.stringify(subjs)); } catch (e) { lsOk = false; }
         }
-        refreshSubjectDropdown();
+        try { refreshSubjectDropdown(); } catch (e) {}
         if (admNewTestSubjSel) {
           const matchOpt = [...admNewTestSubjSel.options].find(o => o.value.toLowerCase() === chosenVal.toLowerCase());
           if (matchOpt) {
@@ -16919,14 +16919,32 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         }
         if (inp) inp.value = '';
         admNewSubjBox?.classList.add('hidden');
-        if (typeof renderAdminFoldersManager === 'function') renderAdminFoldersManager();
+        try {
+          let cts = [];
+          try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
+          if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
+        } catch (e) {}
+        try { if (typeof renderAdminFoldersManager === 'function') renderAdminFoldersManager(); } catch (e) {}
+        try { if (typeof window.renderNtpcSection === 'function') window.renderNtpcSection(); } catch (e) {}
         if (stEl) {
           stEl.className = 'text-xs font-semibold text-emerald-700';
           stEl.textContent = lsOk
             ? `✅ नया विषय / फ़ोल्डर "${chosenVal}" जोड़कर चुन लिया गया!`
             : `✅ "${chosenVal}" अभी चुन लिया गया (localStorage भरा होने से लोकल सेव नहीं हो पाया)।`;
         }
-        if (window.showToast) window.showToast(`✅ विषय "${chosenVal}" जुड़ गया!`);
+        if (typeof window.showToast === 'function') window.showToast(`✅ विषय "${chosenVal}" जुड़ गया!`);
+        let inlineMsg = document.getElementById('admNewSubjInlineOk');
+        if (!inlineMsg && admNewTestSubjSel && admNewTestSubjSel.parentElement) {
+          inlineMsg = document.createElement('p');
+          inlineMsg.id = 'admNewSubjInlineOk';
+          inlineMsg.className = 'text-[11px] font-bold text-emerald-600 mt-1';
+          admNewTestSubjSel.parentElement.parentElement?.appendChild(inlineMsg);
+        }
+        if (inlineMsg) {
+          inlineMsg.textContent = `✅ "${chosenVal}" जोड़कर चुन लिया गया`;
+          inlineMsg.classList.remove('hidden');
+          setTimeout(() => { inlineMsg.classList.add('hidden'); }, 3500);
+        }
       };
       document.getElementById('admSaveNewSubjBtn')?.addEventListener('click', handleSaveNewSubj);
       document.getElementById('admNewSubjInput')?.addEventListener('keydown', (e) => {
@@ -19099,8 +19117,25 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     const isAlpCat = (activeCat === 'RRB ALP 2026 CBT-1');
     const isTechGradeCat = (activeCat === 'cat_techgrade_iii');
     const allNtpc = TESTS_DATA.filter(t => t.category === activeCat);
-    const fullShifts = allNtpc.filter(t => !t._isDynamicMini && (t.subject === 'NTPC CBT I' || t.subject === 'Mixed' || (t.questions && t.questions.length >= 60)));
-    const miniTests = allNtpc.filter(t => t._isDynamicMini || (t.subject !== 'NTPC CBT I' && t.subject !== 'Mixed' && !(t.questions && t.questions.length >= 60)));
+    const builtInNtpcSubjs = new Set(['NTPC CBT I', 'Mixed', 'Maths', 'Reasoning', 'Science', 'GK & GS', 'Computer']);
+    const customModeTabs = [];
+    const addCustomModeTab = (nm) => {
+      const clean = String(nm || '').trim();
+      if (!clean || builtInNtpcSubjs.has(clean)) return;
+      if (!customModeTabs.some(x => x.toLowerCase() === clean.toLowerCase())) customModeTabs.push(clean);
+    };
+    try {
+      const lsCS = JSON.parse(localStorage.getItem('rp_custom_subjects_v1') || '[]') || [];
+      lsCS.concat(Array.isArray(window.__rpMemCustomSubjs) ? window.__rpMemCustomSubjs : []).forEach(s => {
+        if (s && typeof s === 'object' && s.cat === activeCat && s.name) addCustomModeTab(s.name);
+      });
+    } catch (e) {}
+    allNtpc.forEach(t => {
+      if (t && !t._isDynamicMini && t.subject && !builtInNtpcSubjs.has(t.subject)) addCustomModeTab(t.subject);
+    });
+    const customModeTestSet = new Set(customModeTabs.map(x => x.toLowerCase()));
+    const fullShifts = allNtpc.filter(t => !t._isDynamicMini && !customModeTestSet.has(String(t.subject || '').toLowerCase()) && (t.subject === 'NTPC CBT I' || t.subject === 'Mixed' || (t.questions && t.questions.length >= 60)));
+    const miniTests = allNtpc.filter(t => t._isDynamicMini || (!customModeTestSet.has(String(t.subject || '').toLowerCase()) && t.subject !== 'NTPC CBT I' && t.subject !== 'Mixed' && !(t.questions && t.questions.length >= 60)));
 
     const qFilter = (typeof state !== 'undefined' && state.searchQuery) ? state.searchQuery.trim().toLowerCase() : '';
 
@@ -19142,7 +19177,51 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 
     let contentHtml = '';
 
-    if (ui.mode === 'full') {
+    if (typeof ui.mode === 'string' && ui.mode.startsWith('custom:')) {
+      const cName = ui.mode.slice(7);
+      const escC = (s) => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      const cTests = allNtpc.filter(t => t && !t._isDynamicMini && String(t.subject || '').toLowerCase() === cName.toLowerCase() && (!qFilter || `${t.titleHi} ${t.titleEn} ${t.subject}`.toLowerCase().includes(qFilter)));
+      if (!cTests.length) {
+        contentHtml = `
+          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center space-y-1.5">
+            <div class="text-2xl">📂</div>
+            <div class="font-bold text-slate-800 text-sm">${escC(cName)} टैब में अभी कोई टेस्ट नहीं है</div>
+            <p class="text-xs text-slate-500">Admin पैनल से इस विषय (${escC(cName)}) में JSON/CSV टेस्ट अपलोड करें।</p>
+          </div>
+        `;
+      } else {
+        const cards = cTests.map(t => {
+          const prog = getTestProg(t);
+          const qLen = (t.questions || []).length;
+          const mins = Math.max(1, Math.round((t.timeSec || qLen * 45) / 60));
+          const pausedTest = typeof window.getPausedTestInfo === 'function' ? window.getPausedTestInfo(t.id, false) : null;
+          const pausedPrac = typeof window.getPausedTestInfo === 'function' ? window.getPausedTestInfo(t.id, true) : null;
+          return `
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3 flex flex-col justify-between">
+              <div class="space-y-1.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="font-bold text-slate-900 text-sm leading-snug">${escC(t.titleHi || t.titleEn || cName)}</div>
+                  <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold shrink-0">${qLen}Q</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 font-medium">
+                  <span>📝 ${qLen} प्रश्न</span>
+                  <span>⏱️ ${mins} मिनट</span>
+                  ${prog ? `<span class="text-emerald-600 font-bold">✓ ${prog.accuracy}%</span>` : ''}
+                </div>
+              </div>
+              <div class="space-y-2">
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" data-ntpc-start="${escC(t.id)}" class="py-2 px-3 rounded-xl ${pausedTest ? 'bg-amber-500 hover:bg-amber-600' : 'bg-indigo-600 hover:bg-indigo-700'} text-white text-xs font-bold shadow-xs transition cursor-pointer">${pausedTest ? '⏸ जारी रखें' : (prog ? '🎯 फिर से' : '🎯 टेस्ट')}</button>
+                  <button type="button" data-ntpc-prac="${escC(t.id)}" class="py-2 px-3 rounded-xl border ${pausedPrac ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'} text-xs font-bold transition cursor-pointer">${pausedPrac ? '⏸ जारी रखें' : '📖 अभ्यास'}</button>
+                </div>
+                ${prog ? `<button type="button" data-ntpc-res="${escC(t.id)}" class="w-full py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-bold transition cursor-pointer">📊 परिणाम देखें</button>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+        contentHtml = `<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">${cards}</div>`;
+      }
+    } else if (ui.mode === 'full') {
       // Group fullShifts by date
       const dateGroups = new Map();
       fullShifts.forEach(t => {
@@ -19484,6 +19563,13 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           <button type="button" data-ntpc-mode="mini" class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 ${ui.mode === 'mini' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}">
             <span>📚</span><span>विषयवार मिनी टेस्ट (20Q)</span>
           </button>
+          ${customModeTabs.map(cName => {
+            const cEsc = String(cName).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+            const cModeKey = 'custom:' + cName;
+            const cCnt = allNtpc.filter(t => t && !t._isDynamicMini && String(t.subject || '').toLowerCase() === cName.toLowerCase()).length;
+            const active = ui.mode === cModeKey;
+            return `<button type="button" data-ntpc-mode="${cEsc ? 'custom:' + cEsc : ''}" class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 ${active ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}"><span>📂</span><span>${cEsc}${cCnt > 0 ? ` (${cCnt})` : ''}</span></button>`;
+          }).join('')}
         </div>
 
         <!-- Content Area -->
