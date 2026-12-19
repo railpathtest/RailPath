@@ -10974,54 +10974,20 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 </div>
 <!-- Admin Tabs -->
 <div class="flex flex-wrap gap-2">
-<button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="html" type="button">🌐 HTML सेक्शन</button>
 <button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="pdf" type="button">📄 PDF मैनेजर</button>
 <button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="notice" type="button">📢 होम नोटिस</button>
 <button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="reports" type="button">🚩 रिपोर्ट्स (<span id="adminReportCountBadge">0</span>)</button>
 <button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="feedback" type="button">💬 हेल्प डेस्क (<span id="admFeedbackCountBadge">0</span>)</button>
 <button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="print" type="button">🖨️ प्रिंट / PDF पेपर</button>
-<button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="tests" type="button">➕ नया टेस्ट बनाएँ</button>
-<button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="categories" type="button">🗂️ Exam Categories</button>
-<button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="folders" type="button">📂 विषय / फ़ोल्डर</button>
-<button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="testlist" type="button">📚 टेस्ट / टॉपिक लिस्ट</button>
+<button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="tests" type="button">➕ टेस्ट बनाएँ / अपलोड</button>
+<button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="testlist" type="button">🗂️ कैटेगरी / फ़ोल्डर / टेस्ट</button>
 <button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="studylinks" type="button">📚 स्टडी लिंक्स</button>
 <button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="stats" type="button">📊 एनालिटिक्स</button>
 <button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="settings" type="button">⚙️ ऐप व सुरक्षा</button>
 <button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="users" type="button">👥 लॉग-इन यूज़र्स (<span id="admUsersCountBadge">2</span>)</button>
 <button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="backup" type="button">💾 बैकअप / रीस्टोर</button>
 </div>
-<!-- Tab 1: Upload HTML Section / Native HTML Test -->
-<section class="space-y-3 hidden" id="adminTabHtml">
-<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
-<div class="flex items-center justify-between gap-2 flex-wrap">
-<h3 class="font-bold text-slate-900 text-sm">🌐 HTML फ़ाइल अपलोड करें</h3>
-<select class="px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-800 text-[11px] font-bold cursor-pointer" id="admHtmlModeSelect">
-<option value="native_test">🚀 नेटिव टेस्ट की तरह जोड़ें (Test UI, परिणाम, समीक्षा व Cloud Sync)</option>
-<option value="iframe_page">🌐 केवल HTML पेज व्यूअर (Iframe)</option>
-</select>
-</div>
-<p class="text-xs text-slate-500">HTML टेस्ट फ़ाइल अपलोड करने पर उसके प्रश्न अपने-आप निकलकर बाकी सभी टेस्ट की तरह (Test Interface, परिणाम देखें, समीक्षा पेज और Cloud Sync के साथ) जुड़ जाएँगे।</p>
-<div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-<input class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admHtmlTitle" placeholder="टेस्ट / सेक्शन का नाम" type="text"/>
-<input class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admHtmlSubj" placeholder="फ़ोल्डर / विषय (जैसे: Physics, Mixed)" type="text" value="Mixed"/>
-<input class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admHtmlMins" min="1" placeholder="समय (मिनट)" type="number" value="15"/>
-<select class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium text-slate-800 cursor-pointer" id="admHtmlTargetSelect"><option value="sm">🧪 Science Magnet Test</option><option value="pyq">📚 PYQ</option><option value="notes">📖 Class Notes Test</option><option value="ntpc">🚆 NTPC PYQ</option><option value="RRB ALP 2026 CBT-1">📁 ALP PYQ</option><option value="new">🆕 Home Row 3 (केवल Iframe पेज)</option></select>
-</div>
-<div class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="admHtmlIframeMetaRow">
-<input class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admHtmlSub" placeholder="छोटा विवरण (जैसे: प्रैक्टिस / नोट्स)" type="text"/>
-<input class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admHtmlIcon" maxlength="4" placeholder="आइकन (🌐)" type="text" value="🌐"/>
-</div>
-<div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-<input accept=".html,.htm,text/html" class="flex-1 text-xs sm:text-sm text-slate-700 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer" id="admHtmlFileInput" multiple="" type="file"/>
-<button class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold cursor-pointer shrink-0" id="admHtmlUploadBtn" type="button">🚀 HTML टेस्ट अपलोड व पब्लिश करें</button>
-</div>
-<p class="hidden text-xs font-semibold" id="admHtmlStatus"></p>
-</div>
-<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2">
-<h4 class="font-bold text-slate-800 text-xs sm:text-sm">अपलोड किए गए टेस्ट व HTML सेक्शन</h4>
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs" id="admHtmlList"><div class="py-4 text-center text-slate-400">अभी कोई HTML सेक्शन अपलोड नहीं किया गया है।</div></div>
-</div>
-</section>
+
 <!-- Tab 1B: PDF Manager (Inline inside Admin Panel) -->
 <section class="hidden space-y-3" id="adminTabPdf">
 <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
@@ -11135,10 +11101,15 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <p class="text-xs font-semibold text-slate-600" id="admPrintStatus"></p>
 </section>
 <!-- Tab: Create Test, Bulk Upload & Direct Question Search/Edit -->
-<section class="space-y-4 hidden" id="adminTabTests">
-<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+<section class="space-y-3 hidden" id="adminTabTests">
+<div class="flex flex-wrap gap-1.5 bg-slate-100 p-1.5 rounded-2xl border border-slate-200" id="admTestsSubTabs">
+<button class="adm-subtab-btn px-3 py-1.5 rounded-xl bg-white text-indigo-700 shadow-xs text-xs font-bold cursor-pointer" data-subtab-group="tests" data-subtab-target="admSubPanelJson" type="button">📄 JSON / CSV टेस्ट</button>
+<button class="adm-subtab-btn px-3 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 text-xs font-bold cursor-pointer" data-subtab-group="tests" data-subtab-target="admSubPanelHtml" type="button">🌐 HTML फ़ाइल</button>
+<button class="adm-subtab-btn px-3 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 text-xs font-bold cursor-pointer" data-subtab-group="tests" data-subtab-target="admSubPanelUploaded" type="button">📋 अपलोड किए गए</button>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3" data-subtab-panel="tests" id="admSubPanelJson">
 <div class="flex items-center justify-between gap-2 flex-wrap">
-<h3 class="font-bold text-slate-900 text-sm">➕ नया टेस्ट बनाएँ / बल्क प्रश्न अपलोड (JSON / CSV)</h3>
+<div><h3 class="font-bold text-slate-900 text-sm">📄 JSON / CSV से नया टेस्ट बनाएँ</h3><p class="text-[11px] text-slate-500">1) नाम व श्रेणी चुनें → 2) फ़ाइल चुनें या पेस्ट करें → 3) पब्लिश करें</p></div>
 <div class="flex items-center gap-1.5 flex-wrap">
 <button class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer" id="admSampleCsvBtn" type="button">📋 सैंपल CSV</button>
 <button class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold cursor-pointer" id="admSampleMultiCsvBtn" type="button">📑 मल्टी-टेस्ट CSV</button>
@@ -11213,10 +11184,48 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <button class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold cursor-pointer" id="admCreateTestBtn" type="button">🚀 टेस्ट सेव व पब्लिश करें</button>
 </div>
 </div>
+<!-- Merged: HTML File Upload & Uploaded HTML List -->
+<div class="hidden bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3" data-subtab-panel="tests" id="admSubPanelHtml">
+<div class="flex items-center justify-between gap-2 flex-wrap">
+<h3 class="font-bold text-slate-900 text-sm">🌐 HTML फ़ाइल अपलोड करें</h3>
+<select class="px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-800 text-[11px] font-bold cursor-pointer" id="admHtmlModeSelect">
+<option value="native_test">🚀 नेटिव टेस्ट की तरह जोड़ें (Test UI, परिणाम, समीक्षा व Cloud Sync)</option>
+<option value="iframe_page">🌐 केवल HTML पेज व्यूअर (Iframe)</option>
+</select>
+</div>
+<p class="text-xs text-slate-500">HTML टेस्ट फ़ाइल अपलोड करने पर उसके प्रश्न अपने-आप निकलकर बाकी सभी टेस्ट की तरह (Test Interface, परिणाम देखें, समीक्षा पेज और Cloud Sync के साथ) जुड़ जाएँगे।</p>
+<div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+<input class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admHtmlTitle" placeholder="टेस्ट / सेक्शन का नाम" type="text"/>
+<input class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admHtmlSubj" placeholder="फ़ोल्डर / विषय (जैसे: Physics, Mixed)" type="text" value="Mixed"/>
+<input class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admHtmlMins" min="1" placeholder="समय (मिनट)" type="number" value="15"/>
+<select class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium text-slate-800 cursor-pointer" id="admHtmlTargetSelect"><option value="sm">🧪 Science Magnet Test</option><option value="pyq">📚 PYQ</option><option value="notes">📖 Class Notes Test</option><option value="ntpc">🚆 NTPC PYQ</option><option value="RRB ALP 2026 CBT-1">📁 ALP PYQ</option><option value="new">🆕 Home Row 3 (केवल Iframe पेज)</option></select>
+</div>
+<div class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="admHtmlIframeMetaRow">
+<input class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admHtmlSub" placeholder="छोटा विवरण (जैसे: प्रैक्टिस / नोट्स)" type="text"/>
+<input class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admHtmlIcon" maxlength="4" placeholder="आइकन (🌐)" type="text" value="🌐"/>
+</div>
+<div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+<input accept=".html,.htm,text/html" class="flex-1 text-xs sm:text-sm text-slate-700 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer" id="admHtmlFileInput" multiple="" type="file"/>
+<button class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold cursor-pointer shrink-0" id="admHtmlUploadBtn" type="button">🚀 HTML टेस्ट अपलोड व पब्लिश करें</button>
+</div>
+<p class="hidden text-xs font-semibold" id="admHtmlStatus"></p>
+</div>
+<div class="hidden bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2" data-subtab-panel="tests" id="admSubPanelUploaded">
+<h4 class="font-bold text-slate-800 text-xs sm:text-sm">📋 अपलोड किए गए टेस्ट व HTML सेक्शन</h4>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs" id="admHtmlList"><div class="py-4 text-center text-slate-400">अभी कोई HTML सेक्शन अपलोड नहीं किया गया है।</div></div>
+</div>
 </section>
-<!-- Tab: Exam Categories Edit & Arrange Manager -->
-<section class="space-y-4 hidden" id="adminTabCategories">
-<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3" id="admCatManagerCard">
+
+
+<!-- Tab: Individual Test / Topic List, Reorder & Bulk Move -->
+<section class="space-y-3 hidden" id="adminTabTestList">
+<div class="flex flex-wrap gap-1.5 bg-slate-100 p-1.5 rounded-2xl border border-slate-200" id="admManageSubTabs">
+<button class="adm-subtab-btn px-3 py-1.5 rounded-xl bg-white text-indigo-700 shadow-xs text-xs font-bold cursor-pointer" data-subtab-group="manage" data-subtab-target="admSubPanelTests" type="button">📚 टेस्ट लिस्ट</button>
+<button class="adm-subtab-btn px-3 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 text-xs font-bold cursor-pointer" data-subtab-group="manage" data-subtab-target="admSubPanelFolders" type="button">📂 विषय / फ़ोल्डर</button>
+<button class="adm-subtab-btn px-3 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 text-xs font-bold cursor-pointer" data-subtab-group="manage" data-subtab-target="admCatManagerCard" type="button">🗂️ कैटेगरी</button>
+</div>
+<!-- Merged: Exam Categories -->
+<div class="hidden bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3" data-subtab-panel="manage" id="admCatManagerCard">
 <div class="flex items-center justify-between gap-2 flex-wrap">
 <div>
 <h4 class="font-bold text-slate-800 text-xs sm:text-sm">🗂️ Exam Categories मैनेजमेंट (Edit व Arrange करें)</h4>
@@ -11283,10 +11292,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 </div>
 </div>
 </div>
-</section>
-<!-- Tab: Folder Rename/Move/Delete + Section Timer & Negative Marking -->
-<section class="hidden space-y-4" id="adminTabFolders">
-<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+<!-- Merged: Subjects / Folders -->
+<div class="hidden bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3" data-subtab-panel="manage" id="admSubPanelFolders">
 <div class="flex items-center justify-between gap-2 flex-wrap">
 <h4 class="font-bold text-slate-800 text-xs sm:text-sm">📂 विषय / फ़ोल्डर मैनेजमेंट, दूसरी श्रेणी में Move व सेक्शन सेटिंग</h4>
 <span class="text-[11px] text-slate-500">किसी भी विषय (फ़ोल्डर) को दूसरी श्रेणी में ले जाएँ, नाम बदलें, हटाएँ या सेक्शन का समय/नेगेटिव मार्किंग सेट करें</span>
@@ -11348,10 +11355,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 </div>
 </div>
 </div>
-</section>
-<!-- Tab: Individual Test / Topic List, Reorder & Bulk Move -->
-<section class="space-y-4 hidden" id="adminTabTestList">
-<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+<!-- Merged: Test / Topic List -->
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3" data-subtab-panel="manage" id="admSubPanelTests">
 <div class="flex items-center justify-between gap-2 flex-wrap">
 <div>
 <h4 class="font-bold text-slate-800 text-xs sm:text-sm">📚 टेस्ट / टॉपिक लिस्ट, क्रम बदलें व Move करें</h4>
@@ -11364,12 +11369,17 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <select class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium" id="admManageSubjFilter"><option value="all">सभी फ़ोल्डर / विषय</option></select>
 <input class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admManageSearch" placeholder="टॉपिक / टेस्ट खोजें..." type="search"/>
 </div>
-<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center gap-2">
-<span class="text-[11px] font-bold text-slate-700">📦 फ़िल्टर किए गए सभी टेस्ट Move करें:</span>
-<select class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium" id="admBulkMoveCat"><option value="sm">🧪 Science Magnet Test</option><option value="pyq">📚 PYQ</option><option value="notes">📖 Class Notes Test</option><option value="ntpc">🚆 NTPC PYQ</option><option value="RRB ALP 2026 CBT-1">📁 ALP PYQ</option></select>
-<select class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium" id="admBulkMoveSubj"><option value="Physics">भौतिक विज्ञान</option><option value="Chemistry">रसायन विज्ञान</option><option value="Biology">जीव विज्ञान</option></select>
-<button class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer" id="admBulkMoveBtn" type="button">📦 Move करें</button>
-<div class="flex items-center gap-1 ml-auto">
+<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="text-[11px] font-bold text-slate-600 w-full sm:w-auto">📦 एक साथ Move:</span>
+<select class="flex-1 sm:flex-none px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium" id="admBulkMoveCat"><option value="sm">🧪 Science Magnet Test</option><option value="pyq">📚 PYQ</option><option value="notes">📖 Class Notes Test</option><option value="ntpc">🚆 NTPC PYQ</option><option value="RRB ALP 2026 CBT-1">📁 ALP PYQ</option></select>
+<select class="flex-1 sm:flex-none px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium" id="admBulkMoveSubj"><option value="Physics">भौतिक विज्ञान</option><option value="Chemistry">रसायन विज्ञान</option><option value="Biology">जीव विज्ञान</option></select>
+<button class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer" id="admBulkMoveBtn" type="button">📦 Move</button>
+</div>
+<div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-200/70">
+<span class="text-[11px] font-bold text-slate-600 w-full sm:w-auto">⚡ एक साथ अपडेट:</span>
+<input class="w-28 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs" id="admBulkDateInput" placeholder="DD/MM/YYYY" title="Exam Date (जैसे: 19/12/2026)" type="text"/>
+<button class="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer" id="admBulkApplyDateBtn" type="button">📅 तिथि</button>
 <input class="w-16 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs" id="admBulkTimeInput" min="1" placeholder="मिनट" type="number"/>
 <button class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer" id="admBulkApplyTimeBtn" type="button">⏱️ समय</button>
 </div>
@@ -11689,6 +11699,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <option value="off">बंद (0)</option>
 </select>
 </div>
+</div>
+<div>
+<label class="block text-xs font-bold text-slate-600 mb-1">📅 परीक्षा तिथि (Exam Date — वैकल्पिक)</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" id="admEditTestDate" placeholder="जैसे: 19/12/2026 (खाली छोड़ने पर शीर्षक से अपने-आप)" type="text"/>
 </div>
 </div>
 <div class="px-4 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
@@ -14162,7 +14176,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             renderAdminHtmlList();
             if (typeof renderAdminCustomTestsList === 'function') renderAdminCustomTestsList();
             if (typeof window.__rpRefreshAllUi === 'function') window.__rpRefreshAllUi();
-            else if (typeof window.renderHome === 'function') window.renderHome();
+            else if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
             showHtmlStatus('🗑️ टेस्ट सफलतापूर्वक हटा दिया गया!', false);
           }
           return;
@@ -15142,7 +15156,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               ? 'admin-tab-btn px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-bold cursor-pointer'
               : 'admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer';
           });
-          document.getElementById('adminTabHtml').classList.toggle('hidden', tab !== 'html');
+          document.getElementById('adminTabHtml')?.classList.toggle('hidden', tab !== 'html');
           document.getElementById('adminTabPdf').classList.toggle('hidden', tab !== 'pdf');
           document.getElementById('adminTabNotice').classList.toggle('hidden', tab !== 'notice');
           document.getElementById('adminTabReports').classList.toggle('hidden', tab !== 'reports');
@@ -15166,14 +15180,37 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           if (tab === 'tests' || tab === 'categories' || tab === 'folders' || tab === 'testlist') {
             if (window.rpRefreshCategoryDropdowns) window.rpRefreshCategoryDropdowns();
             if (typeof refreshSubjectDropdown === 'function') refreshSubjectDropdown();
-            if (tab === 'folders' && typeof renderAdminFoldersManager === 'function') renderAdminFoldersManager();
-            if (tab === 'testlist' && typeof renderAdminCustomTestsList === 'function') renderAdminCustomTestsList();
+            if (tab === 'tests' && typeof window.rpRenderAdminHtmlList === 'function') window.rpRenderAdminHtmlList();
+            if (tab === 'testlist') {
+              if (typeof renderAdminFoldersManager === 'function') renderAdminFoldersManager();
+              if (typeof renderAdminCustomTestsList === 'function') renderAdminCustomTestsList();
+            }
           }
           if (tab === 'studylinks') { renderAdminStudyLinks(); }
           document.getElementById('adminTabFeedback')?.classList.toggle('hidden', tab !== 'feedback');
           if (tab === 'feedback') { renderAdminFeedbackInbox(); }
           if (tab === 'stats') { renderAdminStatsDashboard(); }
           if (tab === 'settings') { loadAdminSettingsIntoForm(); }
+        });
+      });
+
+      /* Sub-tab pill switching inside merged Admin tabs */
+      document.querySelectorAll('#adminPanelView .adm-subtab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const group = btn.getAttribute('data-subtab-group');
+          const targetId = btn.getAttribute('data-subtab-target');
+          if (!group || !targetId) return;
+          document.querySelectorAll(`#adminPanelView .adm-subtab-btn[data-subtab-group="${group}"]`).forEach(b => {
+            b.className = b === btn
+              ? 'adm-subtab-btn px-3 py-1.5 rounded-xl bg-white text-indigo-700 shadow-xs text-xs font-bold cursor-pointer'
+              : 'adm-subtab-btn px-3 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 text-xs font-bold cursor-pointer';
+          });
+          document.querySelectorAll(`#adminPanelView [data-subtab-panel="${group}"]`).forEach(panel => {
+            panel.classList.toggle('hidden', panel.id !== targetId);
+          });
+          if (targetId === 'admSubPanelUploaded' && typeof window.rpRenderAdminHtmlList === 'function') window.rpRenderAdminHtmlList();
+          if (targetId === 'admSubPanelFolders' && typeof renderAdminFoldersManager === 'function') renderAdminFoldersManager();
+          if (targetId === 'admSubPanelTests' && typeof renderAdminCustomTestsList === 'function') renderAdminCustomTestsList();
         });
       });
 
@@ -15892,6 +15929,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             }
             if (o.timeSec > 0) t.timeSec = o.timeSec;
             if (o.negMode) t.negMode = o.negMode;
+            if (o.examDate !== undefined) t.examDate = o.examDate;
           }
         });
         const ord = loadTestOrder();
@@ -16195,6 +16233,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         document.getElementById('admEditTestSubj').value = t.subject || 'Physics';
         document.getElementById('admEditTestMins').value = Math.max(1, Math.round((t.timeSec || 900) / 60));
         document.getElementById('admEditTestNeg').value = t.negMode || 'default';
+        const dateEl = document.getElementById('admEditTestDate');
+        if (dateEl) dateEl.value = t.examDate || '';
         document.getElementById('admEditTestModal')?.classList.remove('hidden');
       }
 
@@ -16245,7 +16285,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             TESTS_DATA[idxB] = tmp;
             saveTestOrder(TESTS_DATA.map(x => x.id));
             renderAdminCustomTestsList();
-            if (typeof window.renderHome === 'function') window.renderHome();
+            if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
           });
         });
 
@@ -16273,7 +16313,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts, delIds);
             renderAdminFoldersManager();
             renderAdminCustomTestsList();
-            if (typeof window.renderHome === 'function') window.renderHome();
+            if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
+            if (window.showToast) window.showToast('🗑️ टेस्ट सफलतापूर्वक हटा दिया गया!');
           });
         });
       }
@@ -16737,8 +16778,38 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         try { localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (e) {}
         if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
         renderAdminCustomTestsList();
-        if (typeof window.renderHome === 'function') window.renderHome();
+        if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
         if (window.showToast) window.showToast(`⏱️ ${items.length} टेस्ट का समय ${minsVal} मिनट कर दिया गया!`);
+      });
+
+      function normalizeExamDateInput(val) {
+        const s = String(val || '').trim();
+        if (!s) return '';
+        const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}`;
+        return s;
+      }
+
+      document.getElementById('admBulkApplyDateBtn')?.addEventListener('click', () => {
+        const dateVal = normalizeExamDateInput(document.getElementById('admBulkDateInput')?.value || '');
+        if (!dateVal) { alert('कृपया सही परीक्षा तिथि लिखें (जैसे: 19/12/2026)।'); return; }
+        const items = getFilteredManageTests();
+        if (!items.length) return;
+        const ov = loadTestOverrides();
+        let cts = [];
+        try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
+        const ids = new Set(items.map(x => x.id));
+        items.forEach(t => {
+          t.examDate = dateVal;
+          ov[t.id] = Object.assign({}, ov[t.id] || {}, { examDate: dateVal });
+        });
+        cts.forEach(ct => { if (ids.has(ct.id)) ct.examDate = dateVal; });
+        saveTestOverrides(ov);
+        try { localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (e) {}
+        if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
+        renderAdminCustomTestsList();
+        if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
+        if (window.showToast) window.showToast(`📅 ${items.length} टेस्ट की परीक्षा तिथि "${dateVal}" अपडेट हो गई!`);
       });
 
       document.getElementById('admBulkMoveBtn')?.addEventListener('click', () => {
@@ -16772,7 +16843,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         renderAdminFoldersManager();
         refreshManageSubjFilter();
         renderAdminCustomTestsList();
-        if (typeof window.renderHome === 'function') window.renderHome();
+        if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
         if (window.showToast) window.showToast(`📦 ${items.length} टेस्ट Move कर दिए गए!`);
       });
 
@@ -16797,6 +16868,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         const subject = (document.getElementById('admEditTestSubj')?.value || '').trim() || t.subject;
         const mins = Math.max(1, parseInt(document.getElementById('admEditTestMins')?.value || '15', 10) || 15);
         const negMode = document.getElementById('admEditTestNeg')?.value || 'default';
+        const examDate = normalizeExamDateInput(document.getElementById('admEditTestDate')?.value || '');
 
         t.titleHi = titleHi;
         t.titleEn = titleEn;
@@ -16805,9 +16877,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         t.subjectHi = subjHiMapGlobal[subject] || subject;
         t.timeSec = mins * 60;
         t.negMode = negMode;
+        t.examDate = examDate;
 
         const ov = loadTestOverrides();
-        ov[id] = { titleHi, titleEn, category, subject, timeSec: t.timeSec, negMode };
+        ov[id] = Object.assign({}, ov[id] || {}, { titleHi, titleEn, category, subject, timeSec: t.timeSec, negMode, examDate });
         saveTestOverrides(ov);
 
         let cts = [];
@@ -16821,6 +16894,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           ct.subjectHi = t.subjectHi;
           ct.timeSec = t.timeSec;
           ct.negMode = negMode;
+          ct.examDate = examDate;
           try { localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (e) {}
         }
         if (typeof state !== 'undefined' && state.activeTest && state.activeTest.id === id) {
@@ -16831,6 +16905,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           state.activeTest.subjectHi = t.subjectHi;
           state.activeTest.timeSec = t.timeSec;
           state.activeTest.negMode = negMode;
+          state.activeTest.examDate = examDate;
         }
         if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
         closeEditModal();
@@ -18887,9 +18962,19 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     return { topic: String(titleHi || '').trim(), setNum: 1 };
   }
 
-  function parseDateAndShift(titleHi) {
+  function parseDateAndShift(titleHi, testObj) {
     const str = String(titleHi || '');
     const shiftLabels = { 1: '1st Shift', 2: '2nd Shift', 3: '3rd Shift' };
+    const customDateRaw = testObj && testObj.examDate ? String(testObj.examDate).trim() : '';
+    if (customDateRaw) {
+      const iso = customDateRaw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const dateStr = iso ? `${iso[3]}/${iso[2]}/${iso[1]}` : customDateRaw;
+      const dm = dateStr.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+      const sortNum = dm ? (parseInt(dm[3] + dm[2] + dm[1], 10) || 0) : 0;
+      const mSet = str.match(/(?:Shift|Set|Test)[-\s]*(\d+)/i);
+      const setNum = mSet ? (parseInt(mSet[1], 10) || 1) : 1;
+      return { dateStr, setNum, sortNum, shiftLabel: str || shiftLabels[setNum] || `Shift ${setNum}` };
+    }
     const m = str.match(/^(\d{2}\/\d{2}\/\d{4})\s*[—–-]\s*Set\s*(\d+)/i);
     if (m) {
       const dateStr = m[1];
@@ -19265,7 +19350,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           const hay = `${t.titleHi} ${t.titleEn} ${t.subjectHi}`.toLowerCase();
           if (!hay.includes(qFilter)) return;
         }
-        const info = parseDateAndShift(t.titleHi);
+        const info = parseDateAndShift(t.titleHi, t);
         if (!dateGroups.has(info.dateStr)) {
           dateGroups.set(info.dateStr, { dateStr: info.dateStr, sortNum: info.sortNum, items: [] });
         }
