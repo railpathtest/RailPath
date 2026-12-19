@@ -19590,7 +19590,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         ${completedModalHtml}
 
         <!-- Mode Toggle Row -->
-        <div class="flex flex-wrap items-center gap-2 pb-1">
+        <div class="flex items-center gap-2.5 overflow-x-auto pb-1 no-scrollbar">
           ${activeCat !== 'all_mini_20q' ? `
           <button type="button" data-ntpc-mode="full" class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 ${ui.mode === 'full' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}">
             <span>📅</span><span>${activeCat === 'ntpc' || isAlpCat || activeCat === 'cat_techgrade_iii_pyq_2026' ? `Exam Date Full Test (${isAlpCat ? '75Q' : '100Q'})` : `Full Mock Test (${(fullShifts[0] && fullShifts[0].questions ? fullShifts[0].questions.length : 100)}Q)`}</span>
