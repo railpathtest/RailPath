@@ -4936,6 +4936,45 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               builtIn: false
             });
           });
+          // Always keep ALP PYQ visible if present in static app or TESTS_DATA (prevents silent disappearance on localStorage/cloud mismatch)
+          const hasAlpInList = customList.some(c => c.id === 'RRB ALP 2026 CBT-1');
+          const hasAlpTests = (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) && TESTS_DATA.some(t => t && (t.category === 'RRB ALP 2026 CBT-1' || t.category === 'cat_1796801930580'));
+          let delCatList = [];
+          try { delCatList = JSON.parse(localStorage.getItem('rp_custom_categories_deleted_v1') || '[]') || []; } catch (e) {}
+          const alpDeletedExplicitly = Array.isArray(delCatList) && delCatList.includes('RRB ALP 2026 CBT-1') && !hasAlpTests;
+          if (!hasAlpInList && !alpDeletedExplicitly) {
+            customList.push({
+              id: 'RRB ALP 2026 CBT-1',
+              name: 'ALP PYQ',
+              short: 'ALP PYQ',
+              icon: '📁',
+              sub: 'कस्टम टेस्ट सीरीज़',
+              heading: '',
+              subColor: 'text-indigo-600',
+              builtIn: false
+            });
+          }
+          // Self-heal: if any custom category in TESTS_DATA is missing from customList, surface it too
+          if (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) {
+            const knownIds = new Set(builtIn.concat(customList).map(c => c.id));
+            TESTS_DATA.forEach(t => {
+              if (!t || !t.category) return;
+              const cid = (t.category === 'cat_1796801930580') ? 'RRB ALP 2026 CBT-1' : t.category;
+              if (!knownIds.has(cid)) {
+                knownIds.add(cid);
+                customList.push({
+                  id: cid,
+                  name: cid === 'RRB ALP 2026 CBT-1' ? 'ALP PYQ' : cid,
+                  short: cid === 'RRB ALP 2026 CBT-1' ? 'ALP PYQ' : cid,
+                  icon: '📁',
+                  sub: 'कस्टम टेस्ट सीरीज़',
+                  heading: '',
+                  subColor: 'text-indigo-600',
+                  builtIn: false
+                });
+              }
+            });
+          }
           const all = builtIn.concat(customList);
           const ord = window.rpLoadCategoryOrder();
           if (Array.isArray(ord) && ord.length) {
@@ -7992,6 +8031,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         let testOrd = []; try { testOrd = JSON.parse(localStorage.getItem('rp_test_order_v1') || '[]') || []; } catch (e) {}
         let subjOrd = {}; try { subjOrd = JSON.parse(localStorage.getItem('rp_subject_order_v1') || '{}') || {}; } catch (e) {}
         let customSubjs = []; try { customSubjs = JSON.parse(localStorage.getItem('rp_custom_subjects_v1') || '[]') || []; } catch (e) {}
+        let boxTitles = {}; try { boxTitles = JSON.parse(localStorage.getItem('rp_box_titles_v1') || '{}') || {}; } catch (e) {}
         if (Array.isArray(window.__rpMemCustomSubjs)) {
           window.__rpMemCustomSubjs.forEach(ms => {
             if (!ms || typeof ms !== 'object' || !ms.name) return;
@@ -8002,7 +8042,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         const rawTests = Array.isArray(customTests) ? customTests : [];
         const cleanTests = JSON.parse(JSON.stringify(rawTests)).map(t => (typeof window.__rpNormalizeCustomTest === 'function' ? window.__rpNormalizeCustomTest(t) : t));
         const nowTs = Date.now();
-        const baseMeta = { categories: cats, deletedCatIds: delCats, categoryOverrides: catOv, categoryOrder: catOrd, testOverrides: testOv, testOrder: testOrd, subjectOrder: subjOrd, customSubjects: customSubjs, updatedAt: nowTs };
+        const baseMeta = { categories: cats, deletedCatIds: delCats, categoryOverrides: catOv, categoryOrder: catOrd, testOverrides: testOv, testOrder: testOrd, subjectOrder: subjOrd, customSubjects: customSubjs, boxTitles: boxTitles, updatedAt: nowTs };
         if (Array.isArray(deletedIds)) baseMeta.deletedIds = deletedIds;
         const cleanMeta = JSON.parse(JSON.stringify(baseMeta));
         const fullPayload = Object.assign({ tests: cleanTests, testChunkCount: 0 }, cleanMeta);
@@ -8481,6 +8521,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               if (Array.isArray(ctData.categories)) {
                 const cloudCats = ctData.categories;
                 const delCatSet = new Set(Array.isArray(ctData.deletedCatIds) ? ctData.deletedCatIds : []);
+                delCatSet.delete('cat_1796801930580');
+                delCatSet.delete('RRB ALP 2026 CBT-1');
                 let localDelCats = [];
                 try { localDelCats = JSON.parse(localStorage.getItem('rp_custom_categories_deleted_v1') || '[]'); } catch (e) {}
                 localDelCats.forEach(id => delCatSet.add(id));
@@ -8579,6 +8621,11 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
                 let localSOrd = {};
                 try { localSOrd = JSON.parse(localStorage.getItem('rp_subject_order_v1') || '{}') || {}; } catch (e) {}
                 localStorage.setItem('rp_subject_order_v1', JSON.stringify(Object.assign({}, ctData.subjectOrder, localSOrd)));
+              }
+              if (ctData.boxTitles && typeof ctData.boxTitles === 'object') {
+                let localBT = {};
+                try { localBT = JSON.parse(localStorage.getItem('rp_box_titles_v1') || '{}') || {}; } catch (e) {}
+                localStorage.setItem('rp_box_titles_v1', JSON.stringify(Object.assign({}, ctData.boxTitles, localBT)));
               }
               if (localMetaDirty && window.rpSyncCustomTestsToCloud) {
                 let curCts = [];
@@ -12984,6 +13031,11 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         }
         const sbBadge = document.getElementById('sidebarAdminStatusBadge');
         if (sbBadge) {
+          const __prevRpAdm = window.__rpIsAdminUnlocked;
+          window.__rpIsAdminUnlocked = !!isAdminUnlocked;
+          if (__prevRpAdm !== window.__rpIsAdminUnlocked && typeof window.renderNtpcSection === 'function' && !document.getElementById('ntpcContainer')?.classList.contains('hidden')) {
+            window.renderNtpcSection();
+          }
           sbBadge.textContent = isAdminUnlocked ? 'Logout' : 'Login';
           sbBadge.className = isAdminUnlocked
             ? 'text-[10px] font-bold px-2 py-0.5 rounded bg-rose-600 text-white'
@@ -19560,6 +19612,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         `;
       };
 
+      let boxTitlesMap = {};
+      try { boxTitlesMap = JSON.parse(localStorage.getItem('rp_box_titles_v1') || '{}') || {}; } catch (e) {}
       const isDateStr = (s) => /^\d{2}\/\d{2}\/\d{4}$/.test(String(s || '').trim());
       const boxGroups = [];
       const singleLooseItems = [];
@@ -19576,12 +19630,16 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         const totalQs = dg.items.reduce((s, x) => s + (x.test.questions || []).length, 0);
         const doneInDate = dg.items.filter(x => !!getTestProg(x.test)).length;
         const isActualDate = isDateStr(dg.dateStr);
+        const boxKey = `${activeCat}::${dg.dateStr}`;
+        const defaultBoxTitle = isActualDate ? `परीक्षा तिथि: ${dg.dateStr}` : String(dg.dateStr || '');
+        const shownBoxTitle = (boxTitlesMap[boxKey] && String(boxTitlesMap[boxKey]).trim()) ? String(boxTitlesMap[boxKey]).trim() : defaultBoxTitle;
         return `
           <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2 font-bold text-slate-900 text-sm sm:text-base">
-                <span>${isActualDate ? '📅' : '📂'}</span>
-                <span>${isActualDate ? 'परीक्षा तिथि: ' : ''}${escG(dg.dateStr)}</span>
+              <div class="flex items-center gap-2 font-bold text-slate-900 text-sm sm:text-base min-w-0">
+                <span class="shrink-0">${isActualDate ? '📅' : '📂'}</span>
+                <span class="truncate">${escG(shownBoxTitle)}</span>
+                ${window.__rpIsAdminUnlocked ? `<button type="button" data-rp-rename-box="${escG(boxKey)}" data-rp-default-label="${escG(defaultBoxTitle)}" title="नाम बदलें (Rename)" class="shrink-0 px-1.5 py-0.5 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer">✏️</button>` : ''}
               </div>
               <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">${dg.items.length} ${isActualDate ? 'शिफ्ट' : 'टेस्ट'} • ${totalQs} प्रश्न</span>
             </div>
@@ -19598,12 +19656,16 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       if (singleLooseItems.length > 0) {
         const totalQs = singleLooseItems.reduce((s, x) => s + (x.test.questions || []).length, 0);
         const doneLoose = singleLooseItems.filter(x => !!getTestProg(x.test)).length;
+        const looseBoxKey = `${activeCat}::__other__`;
+        const looseDefaultTitle = 'अन्य टेस्ट';
+        const looseShownTitle = (boxTitlesMap[looseBoxKey] && String(boxTitlesMap[looseBoxKey]).trim()) ? String(boxTitlesMap[looseBoxKey]).trim() : looseDefaultTitle;
         outHtml += `
           <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2 font-bold text-slate-900 text-sm sm:text-base">
-                <span>📂</span>
-                <span>अन्य टेस्ट</span>
+              <div class="flex items-center gap-2 font-bold text-slate-900 text-sm sm:text-base min-w-0">
+                <span class="shrink-0">📂</span>
+                <span class="truncate">${escG(looseShownTitle)}</span>
+                ${window.__rpIsAdminUnlocked ? `<button type="button" data-rp-rename-box="${escG(looseBoxKey)}" data-rp-default-label="${escG(looseDefaultTitle)}" title="नाम बदलें (Rename)" class="shrink-0 px-1.5 py-0.5 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer">✏️</button>` : ''}
               </div>
               <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">${singleLooseItems.length} टेस्ट • ${totalQs} प्रश्न</span>
             </div>
@@ -20005,6 +20067,34 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     cont.querySelectorAll('[data-ntpc-mode]').forEach(btn => {
       btn.addEventListener('click', () => {
         ui.mode = btn.getAttribute('data-ntpc-mode');
+        window.renderNtpcSection();
+      });
+    });
+
+    cont.querySelectorAll('[data-rp-rename-box]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!window.__rpIsAdminUnlocked) return;
+        const key = btn.getAttribute('data-rp-rename-box');
+        const defLabel = btn.getAttribute('data-rp-default-label') || '';
+        if (!key) return;
+        let bt = {};
+        try { bt = JSON.parse(localStorage.getItem('rp_box_titles_v1') || '{}') || {}; } catch (e) {}
+        const current = bt[key] || defLabel;
+        const next = window.prompt('नया नाम लिखें (डिफ़ॉल्ट वापस लाने के लिए खाली छोड़ें):', current);
+        if (next === null) return;
+        const clean = String(next).trim();
+        if (!clean || clean === defLabel) {
+          delete bt[key];
+        } else {
+          bt[key] = clean;
+        }
+        try { localStorage.setItem('rp_box_titles_v1', JSON.stringify(bt)); } catch (e) {}
+        if (window.rpSyncCustomTestsToCloud) {
+          let curCts = [];
+          try { curCts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
+          window.rpSyncCustomTestsToCloud(curCts);
+        }
+        if (window.showToast) window.showToast(clean && clean !== defLabel ? `✅ नाम अपडेट: ${clean}` : '↩️ डिफ़ॉल्ट नाम वापस आ गया');
         window.renderNtpcSection();
       });
     });
