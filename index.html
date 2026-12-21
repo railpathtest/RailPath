@@ -3578,16 +3578,90 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         } catch (err) { resolve(null); }
       });
     };
+    window.__rpSaveCustomTestsIdb = function(list) {
+      return new Promise((resolve) => {
+        try {
+          if (!Array.isArray(list)) { resolve(false); return; }
+          const req = indexedDB.open('railpath_ext_db_v1', 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('ext')) db.createObjectStore('ext');
+          };
+          req.onsuccess = (e) => {
+            const db = e.target.result;
+            const tx = db.transaction('ext', 'readwrite');
+            tx.objectStore('ext').put(list, 'custom_tests_v1');
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          };
+          req.onerror = () => resolve(false);
+        } catch (err) { resolve(false); }
+      });
+    };
+    window.__rpLoadCustomTestsIdb = function() {
+      return new Promise((resolve) => {
+        try {
+          const req = indexedDB.open('railpath_ext_db_v1', 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('ext')) db.createObjectStore('ext');
+          };
+          req.onsuccess = (e) => {
+            const db = e.target.result;
+            const tx = db.transaction('ext', 'readonly');
+            const g = tx.objectStore('ext').get('custom_tests_v1');
+            g.onsuccess = () => resolve(Array.isArray(g.result) ? g.result : null);
+            g.onerror = () => resolve(null);
+          };
+          req.onerror = () => resolve(null);
+        } catch (err) { resolve(null); }
+      });
+    };
+    window.__rpNormalizeCustomTest = function(ct) {
+      if (ct && ct.category === 'cat_1796801930580') ct.category = 'RRB ALP 2026 CBT-1';
+      return ct;
+    };
+    window.__rpPersistCustomTests = function(list) {
+      const arr = Array.isArray(list) ? list.map(window.__rpNormalizeCustomTest) : [];
+      window.__rpBackupCustomTests = arr;
+      try { if (window.__rpSaveCustomTestsIdb) window.__rpSaveCustomTestsIdb(arr); } catch (e) {}
+      try {
+        localStorage.setItem('rp_custom_tests_v1', JSON.stringify(arr));
+        window.__rpCustomTestsLsFull = false;
+        return true;
+      } catch (e) {
+        window.__rpCustomTestsLsFull = true;
+        return false;
+      }
+    };
     window.__rpMergeCustomTestsIntoData = function(customList) {
       if (!Array.isArray(customList)) return;
+      customList.forEach(window.__rpNormalizeCustomTest);
       window.__rpBackupCustomTests = customList;
       window._rpDynMiniSig = null;
       customList.forEach(ct => {
-        const idx = TESTS_DATA.findIndex(x => x.id === ct.id);
+        if (!ct || !ct.id) return;
+        const idx = TESTS_DATA.findIndex(x => x && x.id === ct.id);
         if (idx === -1) TESTS_DATA.push(ct);
         else TESTS_DATA[idx] = ct;
       });
     };
+    // Auto-hydrate custom tests from IndexedDB on boot (bypasses 5MB localStorage limit for ALP PYQ / MCQ)
+    try {
+      window.__rpLoadCustomTestsIdb().then(idbTests => {
+        if (!Array.isArray(idbTests) || !idbTests.length) return;
+        let delIds = new Set();
+        try {
+          const rawDel = JSON.parse(localStorage.getItem('rp_custom_tests_deleted_v1') || '[]') || [];
+          if (Array.isArray(rawDel)) rawDel.forEach(id => delIds.add(id));
+        } catch (e) {}
+        const valid = idbTests.filter(ct => ct && ct.id && !delIds.has(ct.id));
+        if (valid.length) {
+          window.__rpMergeCustomTestsIntoData(valid);
+          if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
+        }
+      });
+    } catch (e) {}
     window.__rpRefreshAllUi = function() {
       try {
         if (window.rpApplyQuestionEdits) {
@@ -7825,7 +7899,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           });
         }
         const rawTests = Array.isArray(customTests) ? customTests : [];
-        const cleanTests = JSON.parse(JSON.stringify(rawTests));
+        const cleanTests = JSON.parse(JSON.stringify(rawTests)).map(t => (typeof window.__rpNormalizeCustomTest === 'function' ? window.__rpNormalizeCustomTest(t) : t));
         const nowTs = Date.now();
         const baseMeta = { categories: cats, deletedCatIds: delCats, categoryOverrides: catOv, categoryOrder: catOrd, testOverrides: testOv, testOrder: testOrd, subjectOrder: subjOrd, customSubjects: customSubjs, updatedAt: nowTs };
         if (Array.isArray(deletedIds)) baseMeta.deletedIds = deletedIds;
@@ -8352,6 +8426,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
                   );
                   if (!existsCloud) localMetaDirty = true;
                 });
+                window.__rpMemCustomSubjs = mergedSubjs.slice();
                 try { localStorage.setItem('rp_custom_subjects_v1', JSON.stringify(mergedSubjs)); } catch (e) {}
               }
               if (ctData.categoryOverrides && typeof ctData.categoryOverrides === 'object') {
@@ -8450,6 +8525,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               const seen = new Set();
               const addIfValid = (t) => {
                 if (t && t.id && !delIds.has(t.id) && !seen.has(t.id)) {
+                  if (typeof window.__rpNormalizeCustomTest === 'function') window.__rpNormalizeCustomTest(t);
                   mergedTests.push(t);
                   seen.add(t.id);
                 }
@@ -8463,7 +8539,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
                 cloudTests.forEach(addIfValid);
                 localTests.forEach(addIfValid);
               }
-              try { localStorage.setItem('rp_custom_tests_v1', JSON.stringify(mergedTests)); } catch (e) {}
+              if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(mergedTests); else try { localStorage.setItem('rp_custom_tests_v1', JSON.stringify(mergedTests)); } catch (e) {}
               if (typeof TESTS_DATA !== 'undefined') {
                 for (let i = TESTS_DATA.length - 1; i >= 0; i--) {
                   if (TESTS_DATA[i] && delIds.has(TESTS_DATA[i].id)) TESTS_DATA.splice(i, 1);
@@ -14113,7 +14189,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 
           let htmlSyncRes = null;
           if (totalNativeTests > 0) {
-            try { localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (e) {}
+            if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(cts); else try { if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(cts); else localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (e) {}
             if (window.rpSyncCustomTestsToCloud) htmlSyncRes = await window.rpSyncCustomTestsToCloud(cts);
             if (typeof window.rpRefreshCategoryDropdowns === 'function') window.rpRefreshCategoryDropdowns();
             if (typeof window.__rpRefreshAllUi === 'function') window.__rpRefreshAllUi();
@@ -14165,7 +14241,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             try { delIds = JSON.parse(localStorage.getItem('rp_custom_tests_deleted_v1') || '[]') || []; } catch (err) {}
             if (!delIds.includes(id)) delIds.push(id);
             try {
-              localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts));
+              if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(cts); else localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts));
               localStorage.setItem('rp_custom_tests_deleted_v1', JSON.stringify(delIds));
             } catch (err) {}
             if (typeof TESTS_DATA !== 'undefined') {
@@ -14531,7 +14607,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
                 ct.questions[targetIdx].s = newSol;
                 ct.questions[targetIdx].m = newM;
               }
-              localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts));
+              if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(cts); else localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts));
             }
           } catch (e2) {}
 
@@ -16060,7 +16136,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               }
             });
             saveTestOverrides(ov);
-            try { localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (e) {}
+            if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(cts); else try { if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(cts); else localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (e) {}
             if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
             renderAdminFoldersManager();
             renderAdminCustomTestsList();
@@ -16111,7 +16187,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             if (!replacedSubj) nextSubjs.push({ cat: activeCat, name: newName });
             try {
               localStorage.setItem('rp_custom_subjects_v1', JSON.stringify(nextSubjs));
-              localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts));
+              if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(cts); else localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts));
             } catch (e) {}
             saveTestOverrides(ov);
             if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
@@ -16303,7 +16379,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             try { delIds = JSON.parse(localStorage.getItem('rp_custom_tests_deleted_v1') || '[]') || []; } catch (e) {}
             if (!delIds.includes(id)) delIds.push(id);
             try {
-              localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts));
+              if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(cts); else localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts));
               localStorage.setItem('rp_custom_tests_deleted_v1', JSON.stringify(delIds));
             } catch (e) {}
             if (typeof TESTS_DATA !== 'undefined') {
@@ -16740,7 +16816,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         }
         try {
           localStorage.setItem('rp_custom_subjects_v1', JSON.stringify(nextSubjs));
-          localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts));
+          if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(cts); else localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts));
         } catch (e) {}
         saveTestOverrides(ov);
         if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
@@ -16775,7 +16851,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         });
         cts.forEach(ct => { if (ids.has(ct.id)) ct.timeSec = minsVal * 60; });
         saveTestOverrides(ov);
-        try { localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (e) {}
+        if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(cts); else try { if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(cts); else localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (e) {}
         if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
         renderAdminCustomTestsList();
         if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
@@ -16805,7 +16881,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         });
         cts.forEach(ct => { if (ids.has(ct.id)) ct.examDate = dateVal; });
         saveTestOverrides(ov);
-        try { localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (e) {}
+        if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(cts); else try { if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(cts); else localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (e) {}
         if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
         renderAdminCustomTestsList();
         if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
@@ -16837,7 +16913,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           }
         });
         saveTestOverrides(ov);
-        try { localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (e) {}
+        if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(cts); else try { if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(cts); else localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (e) {}
         if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
         refreshSubjectDropdown();
         renderAdminFoldersManager();
@@ -16895,7 +16971,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           ct.timeSec = t.timeSec;
           ct.negMode = negMode;
           ct.examDate = examDate;
-          try { localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (e) {}
+          if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(cts); else try { if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(cts); else localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (e) {}
         }
         if (typeof state !== 'undefined' && state.activeTest && state.activeTest.id === id) {
           state.activeTest.titleHi = titleHi;
@@ -17146,7 +17222,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 
         window.__rpLastUploadedBulkFileName = '';
         let lsSavedOk = true;
-        try { localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (e) { lsSavedOk = false; }
+        try { if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(cts); else localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (e) { lsSavedOk = false; }
         if (!lsSavedOk && stEl) {
           stEl.textContent = '⚠️ ब्राउज़र localStorage भर गया है; क्लाउड सिंक का प्रयास हो रहा है...';
         }
