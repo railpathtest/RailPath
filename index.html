@@ -19180,12 +19180,16 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       const sortNum = parseInt(parts[2] + parts[1] + parts[0], 10) || 0;
       return { dateStr, setNum, sortNum, shiftLabel: shiftLabels[setNum] || `Shift ${setNum}` };
     }
-    const mShift = str.match(/(?:Shift|Set|Test)[-\s]*(\d+)/i);
-    const baseName = str.replace(/\s*[—–-]\s*(?:Set|Shift|Test).*$/i, '').replace(/\s*Test-\d+.*$/i, '').trim();
+    const mShift = str.match(/(?:Full|Mock|CBT[-\s]*\d*)?\s*(?:Shift|Set|Test|Paper|Part)[-\s#]*(\d+)/i);
+    const dmAny = str.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+    const baseName = str
+      .replace(/\s*[—–-]\s*(?:(?:Full|Mock|Practice|Model|Expected|CBT[-\s]*\d*)\s+)*(?:Set|Shift|Test|Paper|Part).*$/i, '')
+      .replace(/\s+(?:(?:Full|Mock|Practice|Model|Expected|CBT[-\s]*\d*)\s+)*(?:Set|Shift|Test|Paper|Part)[-\s#]*\d+.*$/i, '')
+      .trim();
     return {
-      dateStr: baseName || 'Full Mock Tests',
+      dateStr: (dmAny && !baseName) ? dmAny[0] : (baseName || 'Full Mock Tests'),
       setNum: mShift ? (parseInt(mShift[1], 10) || 1) : 1,
-      sortNum: 0,
+      sortNum: dmAny ? (parseInt(dmAny[3] + dmAny[2] + dmAny[1], 10) || 0) : 0,
       shiftLabel: str || 'Full Test'
     };
   }
@@ -19431,18 +19435,21 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     allNtpc.forEach(t => {
       if (t && !t._isDynamicMini && t.subject && !builtInNtpcSubjs.has(t.subject)) addCustomModeTab(t.subject);
     });
-    const rawCatLabel = (typeof window.rpGetCategoryShortTitle === 'function' ? window.rpGetCategoryShortTitle(activeCat) : '') || ({ ntpc: 'NTPC PYQ', 'RRB ALP 2026 CBT-1': 'ALP PYQ', cat_techgrade_iii: 'Tech Grade III', cat_techgrade_iii_pyq_2026: 'Tech Grade III PYQ' }[activeCat] || activeCat);
-    const catTabLabel = String(rawCatLabel || activeCat).trim();
-    const matchedCatCustomTab = customModeTabs.find(x => x.toLowerCase() === catTabLabel.toLowerCase());
-    const catModeKey = matchedCatCustomTab ? ('custom:' + matchedCatCustomTab) : ('cat:' + catTabLabel);
-    if (activeCat !== 'all_mini_20q') {
-      if (!ui.mode || ui.mode === 'full' || ui.mode === 'cat_default' || (typeof ui.mode === 'string' && ui.mode.startsWith('cat:') && ui.mode !== catModeKey)) {
-        ui.mode = catModeKey;
-      }
-    }
     const customModeTestSet = new Set(customModeTabs.map(x => x.toLowerCase()));
     const fullShifts = allNtpc.filter(t => !t._isDynamicMini && !customModeTestSet.has(String(t.subject || '').toLowerCase()) && (t.subject === 'NTPC CBT I' || t.subject === 'Mixed' || (t.questions && t.questions.length >= 60)));
     const miniTests = allNtpc.filter(t => t._isDynamicMini || (!customModeTestSet.has(String(t.subject || '').toLowerCase()) && t.subject !== 'NTPC CBT I' && t.subject !== 'Mixed' && !(t.questions && t.questions.length >= 60)));
+    const rawCatLabel = (typeof window.rpGetCategoryShortTitle === 'function' ? window.rpGetCategoryShortTitle(activeCat) : '') || ({ ntpc: 'NTPC PYQ', 'RRB ALP 2026 CBT-1': 'ALP PYQ', cat_techgrade_iii: 'Tech Grade III', cat_techgrade_iii_pyq_2026: 'Tech Grade III PYQ' }[activeCat] || activeCat);
+    const catTabLabel = String(rawCatLabel || activeCat).trim();
+    const normTabKey = (s) => String(s || '').toLowerCase().replace(/\brrb\b/g, '').replace(/[^a-z0-9]+/g, '');
+    const catNormKey = normTabKey(catTabLabel);
+    const matchedCatCustomTab = customModeTabs.find(x => x.toLowerCase() === catTabLabel.toLowerCase() || (catNormKey && normTabKey(x) === catNormKey));
+    const showCatTab = (activeCat !== 'all_mini_20q') && !matchedCatCustomTab && (fullShifts.length > 0 || customModeTabs.length === 0);
+    const catModeKey = matchedCatCustomTab ? ('custom:' + matchedCatCustomTab) : (showCatTab ? ('cat:' + catTabLabel) : (customModeTabs.length > 0 ? ('custom:' + customModeTabs[0]) : 'mini'));
+    if (activeCat !== 'all_mini_20q') {
+      if (!ui.mode || ui.mode === 'full' || ui.mode === 'cat_default' || (typeof ui.mode === 'string' && ui.mode.startsWith('cat:') && (!showCatTab || ui.mode !== catModeKey))) {
+        ui.mode = catModeKey;
+      }
+    }
 
     const qFilter = (typeof state !== 'undefined' && state.searchQuery) ? state.searchQuery.trim().toLowerCase() : '';
 
@@ -19511,33 +19518,30 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         `;
       }
 
-      return sortedDates.map(dg => {
-        dg.items.sort((a, b) => a.setNum - b.setNum);
-        const totalQs = dg.items.reduce((s, x) => s + (x.test.questions || []).length, 0);
-        const doneInDate = dg.items.filter(x => !!getTestProg(x.test)).length;
-        const isActualDate = /^\d{2}\/\d{2}\/\d{4}$/.test(String(dg.dateStr || '').trim());
+      const renderCard = ({ test: t, shiftLabel }) => {
+        const prog = getTestProg(t);
+        const qLen = (t.questions || []).length;
+        const mins = Math.max(1, Math.round((t.timeSec || 5400) / 60));
+        const pausedTest = (typeof window.getPausedTestInfo === 'function') ? window.getPausedTestInfo(t.id, false) : null;
+        const pausedPrac = (typeof window.getPausedTestInfo === 'function') ? window.getPausedTestInfo(t.id, true) : null;
 
-        const shiftCards = dg.items.map(({ test: t, shiftLabel }) => {
-          const prog = getTestProg(t);
-          const qLen = (t.questions || []).length;
-          const mins = Math.max(1, Math.round((t.timeSec || 5400) / 60));
-          const pausedTest = (typeof window.getPausedTestInfo === 'function') ? window.getPausedTestInfo(t.id, false) : null;
-          const pausedPrac = (typeof window.getPausedTestInfo === 'function') ? window.getPausedTestInfo(t.id, true) : null;
-
-          return `
-            <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 space-y-3">
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 font-bold text-slate-900 text-sm sm:text-base">
-                  <span>⏰</span>
+        return `
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 space-y-3 flex flex-col justify-between">
+            <div class="space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-start gap-2 font-bold text-slate-900 text-sm sm:text-base leading-snug">
+                  <span class="shrink-0">⏰</span>
                   <span>${escG(shiftLabel)}</span>
                 </div>
-                ${prog ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">✓ ${prog.accuracy}% (${prog.score}/${qLen})</span>` : `<span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold shrink-0">${qLen}Q</span>`}
+                ${prog ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 shrink-0">✓ ${prog.accuracy}% (${prog.score}/${qLen})</span>` : `<span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold shrink-0">${qLen}Q</span>`}
               </div>
               <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 font-medium">
                 <span>📝 ${qLen} प्रश्न</span>
                 <span>⏱️ ${mins} मिनट</span>
                 <span>${negBadgeLabel}</span>
               </div>
+            </div>
+            <div class="space-y-2">
               <div class="grid grid-cols-2 gap-2.5">
                 <button type="button" data-ntpc-start="${escG(t.id)}" class="py-2.5 px-3 rounded-xl ${pausedTest ? 'bg-amber-500 hover:bg-amber-600' : 'bg-indigo-600 hover:bg-indigo-700'} text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer flex items-center justify-center gap-1.5">
                   <span>${pausedTest ? '⏸ जारी रखें' : (prog ? '🎯 पुनः टेस्ट' : '🎯 टेस्ट')}</span>
@@ -19552,9 +19556,26 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
                 </button>
               ` : ''}
             </div>
-          `;
-        }).join('');
+          </div>
+        `;
+      };
 
+      const isDateStr = (s) => /^\d{2}\/\d{2}\/\d{4}$/.test(String(s || '').trim());
+      const boxGroups = [];
+      const singleLooseItems = [];
+      sortedDates.forEach(dg => {
+        dg.items.sort((a, b) => a.setNum - b.setNum);
+        if (isDateStr(dg.dateStr) || dg.items.length > 1) {
+          boxGroups.push(dg);
+        } else {
+          singleLooseItems.push(...dg.items);
+        }
+      });
+
+      let outHtml = boxGroups.map(dg => {
+        const totalQs = dg.items.reduce((s, x) => s + (x.test.questions || []).length, 0);
+        const doneInDate = dg.items.filter(x => !!getTestProg(x.test)).length;
+        const isActualDate = isDateStr(dg.dateStr);
         return `
           <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -19568,11 +19589,34 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               <span class="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold">पूर्ण: ${doneInDate} / ${dg.items.length}</span>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
-              ${shiftCards}
+              ${dg.items.map(renderCard).join('')}
             </div>
           </div>
         `;
       }).join('');
+
+      if (singleLooseItems.length > 0) {
+        const totalQs = singleLooseItems.reduce((s, x) => s + (x.test.questions || []).length, 0);
+        const doneLoose = singleLooseItems.filter(x => !!getTestProg(x.test)).length;
+        outHtml += `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 font-bold text-slate-900 text-sm sm:text-base">
+                <span>📂</span>
+                <span>अन्य टेस्ट</span>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">${singleLooseItems.length} टेस्ट • ${totalQs} प्रश्न</span>
+            </div>
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold">पूर्ण: ${doneLoose} / ${singleLooseItems.length}</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
+              ${singleLooseItems.map(renderCard).join('')}
+            </div>
+          </div>
+        `;
+      }
+      return outHtml;
     };
 
     if (typeof ui.mode === 'string' && ui.mode.startsWith('custom:')) {
@@ -19846,7 +19890,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 
         <!-- Mode Toggle Row -->
         <div class="flex items-center gap-2.5 overflow-x-auto pb-1 no-scrollbar">
-          ${(activeCat !== 'all_mini_20q' && !matchedCatCustomTab) ? `
+          ${showCatTab ? `
           <button type="button" data-ntpc-mode="cat:${escN(catTabLabel)}" class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 ${ui.mode === catModeKey ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}">
             <span>📂</span><span>${escN(catTabLabel)}${fullShifts.length > 0 ? ` (${fullShifts.length})` : ''}</span>
           </button>
