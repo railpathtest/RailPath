@@ -14123,13 +14123,23 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           }
           const qTxt = String(item.q || item.question || '').trim();
           if (!qTxt) return null;
-          return {
+          const qObj = {
             q: qTxt,
             o: [String(opts[0] || ''), String(opts[1] || ''), String(opts[2] || ''), String(opts[3] || '')],
             a: normAns(item.a ?? item.ans ?? item.answer ?? 'A'),
             s: String(item.s || item.solution || item.exp || item.explanation || '').trim(),
             si: Array.isArray(item.si) ? item.si : []
           };
+          const qTag = String(item.m || item.tag || item.meta || '').trim();
+          const qSubj = String(item.subject || item.subj || item._subj || item._sub || item.sub || item.section || item['विषय'] || '').trim();
+          const qChap = String(item.chapter || item.topic || item._topic || item.subTopic || item.sub_topic || item['टॉपिक'] || '').trim();
+          if (qTag) qObj.m = qTag;
+          if (qSubj) { qObj.subject = qSubj; qObj._subj = qSubj; }
+          if (qChap) { qObj.chapter = qChap; qObj._topic = qChap; }
+          if (item.q_en) qObj.q_en = String(item.q_en);
+          if (Array.isArray(item.o_en)) qObj.o_en = item.o_en.map(x => String(x ?? ''));
+          if (item.s_en) qObj.s_en = String(item.s_en);
+          return qObj;
         };
 
         const extractBalancedLiteral = (code, startIdx) => {
@@ -15584,10 +15594,15 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           s: String(item.s || item.solution || item.sol || item.exp || item.explanation || item.detail || item.details || item.desc || item['व्याख्या'] || item['हल'] || '').trim(),
           si: Array.isArray(item.si) ? item.si : []
         };
-        const rawQSubj = String(item.subject || item.subj || item.section || item['विषय'] || '').trim();
-        const rawQTopic = String(item.topic || item.chapter || item.subTopic || item.sub_topic || item['टॉपिक'] || '').trim();
-        if (rawQSubj) qObj._subj = rawQSubj;
-        if (rawQTopic) qObj._topic = rawQTopic;
+        const rawQM = String(item.m || item.tag || item.meta || '').trim();
+        const rawQSubj = String(item.subject || item.subj || item._subj || item._sub || item.sub || item.section || item['विषय'] || '').trim();
+        const rawQTopic = String(item.chapter || item.topic || item._topic || item.subTopic || item.sub_topic || item['टॉपिक'] || '').trim();
+        if (rawQM) qObj.m = rawQM;
+        if (rawQSubj) { qObj.subject = rawQSubj; qObj._subj = rawQSubj; }
+        if (rawQTopic) { qObj.chapter = rawQTopic; qObj._topic = rawQTopic; }
+        if (item.q_en) qObj.q_en = String(item.q_en);
+        if (Array.isArray(item.o_en)) qObj.o_en = item.o_en.map(x => String(x ?? ''));
+        if (item.s_en) qObj.s_en = String(item.s_en);
         return qObj;
       }
 
@@ -15763,6 +15778,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
                 subject: String(t.subject || t.subj || defSubj).trim(),
                 mins: Math.max(1, parseInt(t.mins || t.minutes || t.time || (t.timeSec ? Math.round(t.timeSec / 60) : defMins), 10) || defMins),
                 category: String(t.category || t.cat || defCat).trim(),
+                examDate: String(t.examDate || t.exam_date || '').trim(),
                 questions: qs
               };
             }).filter(t => t.questions.length > 0);
@@ -15779,6 +15795,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               subject: String(parsed.subject || parsed.subj || defSubj).trim(),
               mins: Math.max(1, parseInt(parsed.mins || parsed.minutes || parsed.time || (parsed.timeSec ? Math.round(parsed.timeSec / 60) : defMins), 10) || defMins),
               category: String(parsed.category || parsed.cat || defCat).trim(),
+              examDate: String(parsed.examDate || parsed.exam_date || '').trim(),
               questions: qs
             }] : [];
           }
@@ -18985,9 +19002,9 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       const mSub = parts[0].match(/^(Physics|Chemistry|Biology|Maths|Reasoning|Computer|GK|Current Affairs|Science)\s+(.+)$/i);
       if (mSub) parts = [mSub[1].trim(), mSub[2].trim()];
     }
-    const rawSub = parts[0] || String(q.subject || q._sub || q.sub || '').trim();
-    const rawTop = parts[1] || String(q.topic || q.chapter || '').trim();
-    const qChap = String(q.chapter || '').trim();
+    const rawSub = parts[0] || String(q.subject || q._sub || q._subj || q.sub || '').trim();
+    const rawTop = parts[1] || String(q.topic || q._topic || q.chapter || '').trim();
+    const qChap = String(q.chapter || q._topic || q.topic || '').trim();
 
     let subj = '';
     let topic = '';
@@ -19621,6 +19638,21 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 
     let contentHtml = '';
 
+    let boxTitlesMap = {};
+    try { boxTitlesMap = JSON.parse(localStorage.getItem('rp_box_titles_v1') || '{}') || {}; } catch (e) {}
+    const escRen = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const rpBoxTitle = (key, defLabel) => (boxTitlesMap[key] && String(boxTitlesMap[key]).trim()) ? String(boxTitlesMap[key]).trim() : String(defLabel || '');
+    const rpRenBtn = (key, defLabel, extraCls = '') => window.__rpIsAdminUnlocked
+      ? `<button type="button" data-rp-rename-box="${escRen(key)}" data-rp-default-label="${escRen(defLabel)}" title="नाम बदलें (Rename)" class="shrink-0 px-1.5 py-0.5 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer ${extraCls}">✏️</button>`
+      : '';
+    const rpAddBtn = (catId, subjName = '', examDate = '') => window.__rpIsAdminUnlocked
+      ? `<button type="button" data-rp-quick-add="1" data-cat="${escRen(catId)}" data-subj="${escRen(subjName)}" data-date="${escRen(examDate)}" title="यहाँ नया टेस्ट जोड़ें" class="shrink-0 px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold transition cursor-pointer">➕ टेस्ट जोड़ें</button>`
+      : '';
+    let rpOrderList = [];
+    try { rpOrderList = JSON.parse(localStorage.getItem('rp_test_order_v1') || '[]') || []; } catch (e) {}
+    const rpOrderMap = new Map();
+    if (Array.isArray(rpOrderList)) rpOrderList.forEach((id, i) => rpOrderMap.set(String(id), i));
+
     const renderDateGroupedTests = (list, emptyTitle, emptySub) => {
       const escG = (s) => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
       const dateGroups = new Map();
@@ -19649,6 +19681,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       }
 
       const renderCard = ({ test: t, shiftLabel }) => {
+        const cardTitleKey = `test::${t.id}`;
+        const shownShiftLabel = rpBoxTitle(cardTitleKey, shiftLabel);
         const prog = getTestProg(t);
         const qLen = (t.questions || []).length;
         const mins = Math.max(1, Math.round((t.timeSec || 5400) / 60));
@@ -19661,7 +19695,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               <div class="flex items-start justify-between gap-2">
                 <div class="flex items-start gap-2 font-bold text-slate-900 text-sm sm:text-base leading-snug">
                   <span class="shrink-0">⏰</span>
-                  <span>${escG(shiftLabel)}</span>
+                  <span>${escG(shownShiftLabel)}</span>
+                  ${rpRenBtn(cardTitleKey, shiftLabel)}
                 </div>
                 ${prog ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 shrink-0">✓ ${prog.accuracy}% (${prog.score}/${qLen})</span>` : `<span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold shrink-0">${qLen}Q</span>`}
               </div>
@@ -19685,18 +19720,34 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
                   <span>📊</span><span>परिणाम देखें</span>
                 </button>
               ` : ''}
+              ${window.__rpIsAdminUnlocked ? `
+                <div class="flex items-center justify-between gap-1 pt-1.5 border-t border-slate-200/70">
+                  <div class="flex items-center gap-1">
+                    <button type="button" data-rp-order-move="-1" data-tid="${escG(t.id)}" title="आगे ले जाएँ (Move Left)" class="px-1.5 py-0.5 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 text-slate-600 text-[10px] font-bold cursor-pointer">◀</button>
+                    <button type="button" data-rp-order-move="1" data-tid="${escG(t.id)}" title="पीछे ले जाएँ (Move Right)" class="px-1.5 py-0.5 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 text-slate-600 text-[10px] font-bold cursor-pointer">▶</button>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <button type="button" data-rp-quick-move="${escG(t.id)}" data-cat="${escG(activeCat)}" data-subj="${escG(t.subject || '')}" data-date="${escG(t.examDate || '')}" title="दूसरे बॉक्स या कैटेगरी में Move करें" class="px-2 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-bold cursor-pointer">↗️ Move</button>
+                    <button type="button" data-rp-quick-del="${escG(t.id)}" title="टेस्ट हटाएँ (Delete)" class="px-1.5 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-[10px] font-bold cursor-pointer">🗑️</button>
+                  </div>
+                </div>
+              ` : ''}
             </div>
           </div>
         `;
       };
 
-      let boxTitlesMap = {};
-      try { boxTitlesMap = JSON.parse(localStorage.getItem('rp_box_titles_v1') || '{}') || {}; } catch (e) {}
       const isDateStr = (s) => /^\d{2}\/\d{2}\/\d{4}$/.test(String(s || '').trim());
       const boxGroups = [];
       const singleLooseItems = [];
+      const sortByOrderThenSet = (a, b) => {
+        const ia = rpOrderMap.has(String(a.test.id)) ? rpOrderMap.get(String(a.test.id)) : 999999;
+        const ib = rpOrderMap.has(String(b.test.id)) ? rpOrderMap.get(String(b.test.id)) : 999999;
+        if (ia !== ib) return ia - ib;
+        return a.setNum - b.setNum;
+      };
       sortedDates.forEach(dg => {
-        dg.items.sort((a, b) => a.setNum - b.setNum);
+        dg.items.sort(sortByOrderThenSet);
         if (isDateStr(dg.dateStr) || dg.items.length > 1) {
           boxGroups.push(dg);
         } else {
@@ -19719,7 +19770,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
                 <span class="truncate">${escG(shownBoxTitle)}</span>
                 ${window.__rpIsAdminUnlocked ? `<button type="button" data-rp-rename-box="${escG(boxKey)}" data-rp-default-label="${escG(defaultBoxTitle)}" title="नाम बदलें (Rename)" class="shrink-0 px-1.5 py-0.5 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer">✏️</button>` : ''}
               </div>
-              <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">${dg.items.length} ${isActualDate ? 'शिफ्ट' : 'टेस्ट'} • ${totalQs} प्रश्न</span>
+              <div class="flex items-center gap-2 shrink-0">
+                ${rpAddBtn(activeCat, (typeof ui.mode === 'string' && ui.mode.startsWith('custom:')) ? ui.mode.slice(7) : '', isActualDate ? dg.dateStr : '')}
+                <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">${dg.items.length} ${isActualDate ? 'शिफ्ट' : 'टेस्ट'} • ${totalQs} प्रश्न</span>
+              </div>
             </div>
             <div>
               <span class="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold">पूर्ण: ${doneInDate} / ${dg.items.length}</span>
@@ -19745,7 +19799,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
                 <span class="truncate">${escG(looseShownTitle)}</span>
                 ${window.__rpIsAdminUnlocked ? `<button type="button" data-rp-rename-box="${escG(looseBoxKey)}" data-rp-default-label="${escG(looseDefaultTitle)}" title="नाम बदलें (Rename)" class="shrink-0 px-1.5 py-0.5 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer">✏️</button>` : ''}
               </div>
-              <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">${singleLooseItems.length} टेस्ट • ${totalQs} प्रश्न</span>
+              <div class="flex items-center gap-2 shrink-0">
+                ${rpAddBtn(activeCat, (typeof ui.mode === 'string' && ui.mode.startsWith('custom:')) ? ui.mode.slice(7) : '', '')}
+                <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">${singleLooseItems.length} टेस्ट • ${totalQs} प्रश्न</span>
+              </div>
             </div>
             <div>
               <span class="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold">पूर्ण: ${doneLoose} / ${singleLooseItems.length}</span>
@@ -19785,10 +19842,13 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           ${subjDefs.map(sd => {
             const active = ui.subj === sd.id;
             return `
-              <button type="button" data-ntpc-subj="${escN(sd.id)}" class="shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 ${active ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}">
-                <span>${sd.icon}</span>
-                <span>${escN(sd.label)} (${subjCounts[sd.id] || 0})</span>
-              </button>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-ntpc-subj="${escN(sd.id)}" class="shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 ${active ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}">
+                  <span>${sd.icon}</span>
+                  <span>${escN(rpBoxTitle(`${activeCat}::subj::${sd.id}`, sd.label))} (${subjCounts[sd.id] || 0})</span>
+                </button>
+                ${rpRenBtn(`${activeCat}::subj::${sd.id}`, sd.label)}
+              </div>
             `;
           }).join('')}
         </div>
@@ -19925,9 +19985,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               return `
                 <div class="rounded-2xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
                   <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2 font-bold text-slate-900 text-sm sm:text-base">
-                      <span>📝</span>
-                      <span>Set ${setNum}</span>
+                    <div class="flex items-center gap-2 font-bold text-slate-900 text-sm sm:text-base min-w-0">
+                      <span class="shrink-0">📝</span>
+                      <span class="truncate">${escRen(rpBoxTitle(`test::${t.id}`, `Set ${setNum}`))}</span>
+                      ${rpRenBtn(`test::${t.id}`, `Set ${setNum}`)}
                     </div>
                     <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">${qLen}Q SET</span>
                   </div>
@@ -19957,7 +20018,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             return `
               <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <h3 class="font-bold text-slate-900 text-sm sm:text-base">${idx + 1}. ${escN(tg.topic)}</h3>
+                  <div class="flex items-center gap-2 min-w-0">
+                    <h3 class="font-bold text-slate-900 text-sm sm:text-base truncate">${idx + 1}. ${escN(rpBoxTitle(`${activeCat}::topic::${ui.subj}::${tg.topic}`, tg.topic))}</h3>
+                    ${rpRenBtn(`${activeCat}::topic::${ui.subj}::${tg.topic}`, tg.topic)}
+                  </div>
                   <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold shrink-0">${totalQs} प्रश्न • ${tg.items.length} सेट</span>
                 </div>
                 <div>
@@ -20031,13 +20095,18 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         <!-- Mode Toggle Row -->
         <div class="flex items-center gap-2.5 overflow-x-auto pb-1 no-scrollbar">
           ${showCatTab ? `
-          <button type="button" data-ntpc-mode="cat:${escN(catTabLabel)}" class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 ${ui.mode === catModeKey ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}">
-            <span>📂</span><span>${escN(catTabLabel)}${fullShifts.length > 0 ? ` (${fullShifts.length})` : ''}</span>
-          </button>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-ntpc-mode="cat:${escN(catTabLabel)}" class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 ${ui.mode === catModeKey ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}">
+              <span>📂</span><span>${escN(rpBoxTitle(`${activeCat}::tab::cat`, catTabLabel))}${fullShifts.length > 0 ? ` (${fullShifts.length})` : ''}</span>
+            </button>
+            ${rpRenBtn(`${activeCat}::tab::cat`, catTabLabel)}
+          </div>
           ` : ''}
           ${customModeTabs.map(cName => {
             const cEsc = String(cName).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
             const cModeKey = 'custom:' + cName;
+            const cShown = rpBoxTitle(`${activeCat}::tab::${cModeKey}`, cName);
+            const cShownEsc = String(cShown).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
             const isMergedCatTab = matchedCatCustomTab && cName.toLowerCase() === matchedCatCustomTab.toLowerCase();
             const cOwnList = allNtpc.filter(t => t && !t._isDynamicMini && String(t.subject || '').toLowerCase() === cName.toLowerCase());
             let cCnt = cOwnList.length;
@@ -20046,11 +20115,15 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               fullShifts.forEach(ft => { if (ft && ft.id && !seenIds.has(ft.id)) { cCnt++; seenIds.add(ft.id); } });
             }
             const active = ui.mode === cModeKey;
-            return `<button type="button" data-ntpc-mode="${cEsc ? 'custom:' + cEsc : ''}" class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 ${active ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}"><span>📂</span><span>${cEsc}${cCnt > 0 ? ` (${cCnt})` : ''}</span></button>`;
+            return `<div class="flex items-center gap-1 shrink-0"><button type="button" data-ntpc-mode="${cEsc ? 'custom:' + cEsc : ''}" class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 ${active ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}"><span>📂</span><span>${cShownEsc}${cCnt > 0 ? ` (${cCnt})` : ''}</span></button>${rpRenBtn(`${activeCat}::tab::${cModeKey}`, cName)}</div>`;
           }).join('')}
-          <button type="button" data-ntpc-mode="mini" class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 ${ui.mode === 'mini' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}">
-            <span>📚</span><span>विषयवार मिनी टेस्ट (20Q)</span>
-          </button>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-ntpc-mode="mini" class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 ${ui.mode === 'mini' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}">
+              <span>📚</span><span>${escN(rpBoxTitle(`${activeCat}::tab::mini`, 'विषयवार मिनी टेस्ट (20Q)'))}</span>
+            </button>
+            ${rpRenBtn(`${activeCat}::tab::mini`, 'विषयवार मिनी टेस्ट (20Q)')}
+          </div>
+          ${rpAddBtn(activeCat, (typeof ui.mode === 'string' && ui.mode.startsWith('custom:')) ? ui.mode.slice(7) : '', '')}
         </div>
 
         <!-- Content Area -->
@@ -20150,7 +20223,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     });
 
     cont.querySelectorAll('[data-rp-rename-box]').forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (e) => {
+        if (e) { e.stopPropagation(); e.preventDefault(); }
         if (!window.__rpIsAdminUnlocked) return;
         const key = btn.getAttribute('data-rp-rename-box');
         const defLabel = btn.getAttribute('data-rp-default-label') || '';
@@ -20174,6 +20248,175 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         }
         if (window.showToast) window.showToast(clean && clean !== defLabel ? `✅ नाम अपडेट: ${clean}` : '↩️ डिफ़ॉल्ट नाम वापस आ गया');
         window.renderNtpcSection();
+      });
+    });
+
+    // Admin Quick Add (+ टेस्ट जोड़ें)
+    cont.querySelectorAll('[data-rp-quick-add]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        if (e) { e.stopPropagation(); e.preventDefault(); }
+        if (!window.__rpIsAdminUnlocked) return;
+        const catId = btn.getAttribute('data-cat') || activeCat;
+        const subjName = btn.getAttribute('data-subj') || '';
+        const exDate = btn.getAttribute('data-date') || '';
+        if (typeof window.openAdminPanel === 'function') window.openAdminPanel();
+        setTimeout(() => {
+          try {
+            const tabTestsBtn = document.querySelector('[data-admin-tab="tests"], [data-tab="tests"]');
+            if (tabTestsBtn) tabTestsBtn.click();
+            const catSel = document.getElementById('admNewTestCat');
+            if (catSel && catId) { catSel.value = catId; catSel.dispatchEvent(new Event('change')); }
+            const subjSel = document.getElementById('admNewTestSubj');
+            if (subjSel && subjName) {
+              if (!Array.from(subjSel.options).some(o => o.value === subjName)) {
+                const opt = document.createElement('option');
+                opt.value = subjName; opt.textContent = subjName;
+                subjSel.appendChild(opt);
+              }
+              subjSel.value = subjName;
+            }
+            const dtInp = document.getElementById('admBulkDateInput');
+            if (dtInp && exDate) dtInp.value = exDate;
+          } catch (err) {}
+        }, 120);
+      });
+    });
+
+    // Admin Quick Reorder (◀ / ▶)
+    cont.querySelectorAll('[data-rp-order-move]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        if (e) { e.stopPropagation(); e.preventDefault(); }
+        if (!window.__rpIsAdminUnlocked) return;
+        const dir = parseInt(btn.getAttribute('data-rp-order-move') || '0', 10);
+        const tid = String(btn.getAttribute('data-tid') || '');
+        if (!tid || !dir) return;
+        const gridEl = btn.closest('.grid');
+        const siblingIds = gridEl
+          ? Array.from(gridEl.querySelectorAll('[data-rp-order-move="-1"]')).map(b => String(b.getAttribute('data-tid') || '')).filter(Boolean)
+          : [];
+        const idx = siblingIds.indexOf(tid);
+        const swapIdx = idx + dir;
+        if (idx < 0 || swapIdx < 0 || swapIdx >= siblingIds.length) return;
+        const tmp = siblingIds[idx]; siblingIds[idx] = siblingIds[swapIdx]; siblingIds[swapIdx] = tmp;
+        let fullOrd = [];
+        try { fullOrd = JSON.parse(localStorage.getItem('rp_test_order_v1') || '[]') || []; } catch (err) {}
+        if (!Array.isArray(fullOrd)) fullOrd = [];
+        const sibSet = new Set(siblingIds);
+        const rest = fullOrd.filter(id => !sibSet.has(String(id)));
+        const nextOrd = [...siblingIds, ...rest];
+        try { localStorage.setItem('rp_test_order_v1', JSON.stringify(nextOrd)); } catch (err) {}
+        if (window.rpSyncCustomTestsToCloud) {
+          let curCts = []; try { curCts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (err) {}
+          window.rpSyncCustomTestsToCloud(curCts);
+        }
+        if (window.showToast) window.showToast('✅ क्रम अपडेट हो गया');
+        window.renderNtpcSection();
+      });
+    });
+
+    // Admin Quick Move (दूसरे बॉक्स / कैटेगरी में भेजें)
+    cont.querySelectorAll('[data-rp-quick-move]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        if (e) { e.stopPropagation(); e.preventDefault(); }
+        if (!window.__rpIsAdminUnlocked) return;
+        const tid = String(btn.getAttribute('data-rp-quick-move') || '');
+        const curCat = String(btn.getAttribute('data-cat') || '');
+        const curSubj = String(btn.getAttribute('data-subj') || '');
+        const curDate = String(btn.getAttribute('data-date') || '');
+        if (!tid) return;
+        let oldM = document.getElementById('rpQuickMoveModal');
+        if (oldM) oldM.remove();
+        const cats = (typeof window.rpGetAllCategoriesOrdered === 'function') ? window.rpGetAllCategoriesOrdered() : [];
+        const modal = document.createElement('div');
+        modal.id = 'rpQuickMoveModal';
+        modal.className = 'fixed inset-0 z-[9999] bg-black/50 backdrop-blur-xs flex items-center justify-center p-4';
+        modal.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-sm w-full p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-slate-900 text-sm">↗️ टेस्ट Move करें</h3>
+              <button type="button" id="rpQmClose" class="text-slate-400 hover:text-slate-700 font-bold cursor-pointer">✕</button>
+            </div>
+            <div class="space-y-2 text-xs">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">कैटेगरी (Category)</label>
+                <select id="rpQmCat" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-medium">
+                  ${cats.map(c => `<option value="${escRen(c.id)}" ${c.id === curCat ? 'selected' : ''}>${escRen(c.icon || '📁')} ${escRen(c.name || c.short || c.id)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">टैब / विषय (Subject / Folder)</label>
+                <input id="rpQmSubj" type="text" value="${escRen(curSubj)}" placeholder="जैसे: MCQ, Mixed, NTPC PYQ..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-medium" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">परीक्षा तिथि बॉक्स (वैकल्पिक — DD/MM/YYYY)</label>
+                <input id="rpQmDate" type="text" value="${escRen(curDate)}" placeholder="28/12/2026" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-medium" />
+              </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-1">
+              <button type="button" id="rpQmCancel" class="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold cursor-pointer">रद्द करें</button>
+              <button type="button" id="rpQmSave" class="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Save & Move</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+        const closeM = () => modal.remove();
+        modal.querySelector('#rpQmClose').onclick = closeM;
+        modal.querySelector('#rpQmCancel').onclick = closeM;
+        modal.querySelector('#rpQmSave').onclick = () => {
+          const newCat = modal.querySelector('#rpQmCat').value;
+          const newSubj = modal.querySelector('#rpQmSubj').value.trim();
+          const newDate = modal.querySelector('#rpQmDate').value.trim();
+          let ov = {};
+          try { ov = JSON.parse(localStorage.getItem('rp_test_overrides_v1') || '{}') || {}; } catch (err) {}
+          ov[tid] = Object.assign({}, ov[tid] || {}, { category: newCat });
+          if (newSubj) ov[tid].subject = newSubj;
+          if (newDate) ov[tid].examDate = newDate; else delete ov[tid].examDate;
+          try { localStorage.setItem('rp_test_overrides_v1', JSON.stringify(ov)); } catch (err) {}
+          let cts = [];
+          try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (err) {}
+          let touched = false;
+          cts.forEach(ct => {
+            if (ct && String(ct.id) === tid) {
+              ct.category = newCat;
+              if (newSubj) ct.subject = newSubj;
+              if (newDate) ct.examDate = newDate; else delete ct.examDate;
+              touched = true;
+            }
+          });
+          if (touched) {
+            try { localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (err) {}
+            if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(cts);
+          }
+          if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
+          closeM();
+          if (window.showToast) window.showToast('✅ टेस्ट सफलतापूर्वक Move हो गया');
+          if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
+          else window.renderNtpcSection();
+        };
+      });
+    });
+
+    // Admin Quick Delete (टेस्ट हटाएँ)
+    cont.querySelectorAll('[data-rp-quick-del]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        if (e) { e.stopPropagation(); e.preventDefault(); }
+        if (!window.__rpIsAdminUnlocked) return;
+        const tid = String(btn.getAttribute('data-rp-quick-del') || '');
+        if (!tid) return;
+        if (!window.confirm('क्या आप इस टेस्ट को हटाना चाहते हैं?')) return;
+        let cts = [];
+        try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (err) {}
+        const nextCts = cts.filter(ct => ct && String(ct.id) !== tid);
+        try { localStorage.setItem('rp_custom_tests_v1', JSON.stringify(nextCts)); } catch (err) {}
+        if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(nextCts);
+        let delIds = [];
+        try { delIds = JSON.parse(localStorage.getItem('rp_custom_tests_deleted_v1') || '[]') || []; } catch (err) {}
+        if (!delIds.includes(tid)) delIds.push(tid);
+        try { localStorage.setItem('rp_custom_tests_deleted_v1', JSON.stringify(delIds)); } catch (err) {}
+        if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(nextCts);
+        if (window.showToast) window.showToast('🗑️ टेस्ट हटा दिया गया');
+        if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
+        else window.renderNtpcSection();
       });
     });
 
