@@ -488,8 +488,8 @@
     .opt-btn { min-width: 0; overflow: visible !important; }
     .opt-btn .opt-html { min-width: 0; white-space: normal; overflow-wrap: break-word; word-break: normal; }
     .rp-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 0.16em; line-height: 1.08; font-size: 0.9em; }
-    .rp-frac > .rp-num { border-bottom: 1.5px solid currentColor; padding: 0 0.22em 1px; text-align: center; }
-    .rp-frac > .rp-den { padding: 1px 0.22em 0; text-align: center; }
+    .rp-frac > .rp-num, .rp-frac > .n, .rp-frac > span:first-child { border-bottom: 1.5px solid currentColor; padding: 0 0.22em 1px; text-align: center; }
+    .rp-frac > .rp-den, .rp-frac > .d, .rp-frac > span:last-child { padding: 1px 0.22em 0; text-align: center; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .q-html, .opt-html { overflow-wrap: anywhere; word-break: break-word; }
@@ -4507,7 +4507,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       const cKey = targetLang + '::' + raw.slice(0, 180) + '::' + raw.length;
       if (rpTransCache[cKey]) return { raw, skip: true, result: rpTransCache[cKey] };
       const tokens = [];
-      let safe = raw.replace(/<svg\b[^>]*>[\s\S]*?<\/svg>|<span class="rp-frac">.*?<\/span>|<img\b[^>]*>|<su[bp]\b[^>]*>.*?<\/su[bp]>/gi, (m) => {
+      let safe = raw.replace(/<svg\b[^>]*>[\s\S]*?<\/svg>|<span\b[^>]*class=["'][^"']*\brp-frac\b[^"']*["'][^>]*>(?:\s*<span\b[^>]*>[\s\S]*?<\/span>\s*)+<\/span>|<img\b[^>]*>|<su[bp]\b[^>]*>[\s\S]*?<\/su[bp]>/gi, (m) => {
         const id = ` [[RPTOK${tokens.length}]] `;
         tokens.push(m);
         return id;
@@ -18493,8 +18493,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           .sol li { margin: 0 !important; padding: 0 !important; }
           .imgs img { max-width: 180px; max-height: 100px; margin-top: 2px; border: 1px solid #cbd5e1; border-radius: 3px; }
           .rp-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.05; margin: 0 2px; font-size: 0.85em; }
-          .rp-frac .rp-num { border-bottom: 1px solid currentColor; padding: 0 2px; }
-          .rp-frac .rp-den { padding: 0 2px; }
+          .rp-frac .rp-num, .rp-frac .n, .rp-frac > span:first-child { border-bottom: 1px solid currentColor; padding: 0 2px; }
+          .rp-frac .rp-den, .rp-frac .d, .rp-frac > span:last-child { padding: 0 2px; }
           .ans-key { margin-top: 10px; padding-top: 6px; border-top: 1.5px solid #1e293b; break-inside: avoid; }
           .ans-key h3 { margin: 0 0 5px; font-size: 12px; }
           .key-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px 6px; font-size: 10px; }
@@ -19074,19 +19074,51 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       .trim();
 
     let examPrefix = '';
-    if (mRaw) {
-      if (mRaw.includes('•')) {
-        examPrefix = cleanPrefix(mRaw.split('•')[0]);
-        const afterRaw = mRaw.split('•').slice(1).join('•').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]+/gu, '').trim();
-        if (afterRaw && !/[\u0900-\u097F]/.test(afterRaw) && (afterRaw.includes('|') || /^[A-Za-z0-9]/.test(afterRaw))) {
-          return examPrefix ? `${examPrefix} • ${afterRaw}` : afterRaw;
-        }
-      } else if (mRaw.includes('|') && !/[\u0900-\u097F]/.test(mRaw)) {
-        return cleanPrefix(mRaw.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]+/gu, '').trim());
-      } else if (!mRaw.includes('|')) {
-        const pyqM = mRaw.match(/^(.+?\(\d{2}\/\d{2}\/\d{4}(?:\/\s*S\d+)?\))\s+/);
-        examPrefix = cleanPrefix(pyqM ? pyqM[1] : mRaw);
+    const splitSubjectTopic = (str) => {
+      const cleaned = String(str || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]+/gu, '').trim();
+      if (!cleaned) return '';
+      if (cleaned.includes('|')) {
+        const ps = cleaned.split('|').map(x => x.trim()).filter(Boolean);
+        return ps.join(' | ');
       }
+      const mSub = cleaned.match(/^(Physics|Chemistry|Biology|Mathematics|Maths|Math|Reasoning|Computer|General\s+Knowledge|GK|GS|General\s+Science|Science|Current\s+Affairs|Static\s+GK|History|Geography|Polity|Economy|Environment|English|Hindi)\s+([\s\S]+)$/i);
+      if (mSub) {
+        let s = mSub[1].trim();
+        let tp = mSub[2].replace(/^[:\-–—\/]+\s*/, '').trim();
+        if (/^Math/i.test(s)) s = 'Maths';
+        if (tp) return `${s} | ${tp}`;
+      }
+      return cleaned;
+    };
+    const mFallback = mRaw || String(q.tag || q.meta || '').trim();
+    if (mFallback) {
+      if (mFallback.includes('•')) {
+        examPrefix = cleanPrefix(mFallback.split('•')[0]);
+        const afterRaw = mFallback.split('•').slice(1).join('•').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]+/gu, '').trim();
+        if (afterRaw && !/[\u0900-\u097F]/.test(afterRaw) && (afterRaw.includes('|') || /^[A-Za-z0-9]/.test(afterRaw))) {
+          const normAfter = splitSubjectTopic(afterRaw);
+          return examPrefix ? `${examPrefix} • ${normAfter}` : normAfter;
+        }
+      } else if (mFallback.includes('|') && !/[\u0900-\u097F]/.test(mFallback)) {
+        return cleanPrefix(splitSubjectTopic(mFallback));
+      } else if (!mFallback.includes('|')) {
+        const pyqM = mFallback.match(/^(.+?\(\d{2}\/\d{2}\/\d{4}(?:\/\s*S\d+)?\))\s+(.+)$/);
+        if (pyqM) {
+          examPrefix = cleanPrefix(pyqM[1]);
+          const tail = pyqM[2].trim();
+          if (tail && !/[\u0900-\u097F]/.test(tail)) {
+            return `${examPrefix} • ${splitSubjectTopic(tail)}`;
+          }
+        } else {
+          const direct = splitSubjectTopic(mFallback);
+          if (direct.includes('|')) return cleanPrefix(direct);
+          examPrefix = cleanPrefix(mFallback);
+        }
+      }
+    }
+    if (!examPrefix && testObj && testObj.examDate) {
+      const ed = String(testObj.examDate).trim();
+      if (ed) examPrefix = ed;
     }
 
     const meta = window.rpClassifyQuestionMeta(q, testObj);
