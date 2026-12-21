@@ -7624,6 +7624,22 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         hdrFill.className = `h-full transition-all duration-300 ease-out ${barColorCls}`;
       }
     }
+    let _rpSyncWatchdogTimer = null;
+    function rpWithTimeout(promise, ms, label) {
+      const timeoutMs = ms || 20000;
+      let timerId = null;
+      return Promise.race([
+        Promise.resolve(promise).finally(() => { if (timerId) clearTimeout(timerId); }),
+        new Promise((_, reject) => {
+          timerId = setTimeout(() => {
+            const err = new Error('Sync timeout' + (label ? (': ' + label) : ''));
+            err.code = 'timeout';
+            reject(err);
+          }, timeoutMs);
+        })
+      ]);
+    }
+    window.rpWithTimeout = rpWithTimeout;
     function setSyncStatus(text) {
       const cleanText = String(text || '').replace(/\s+/g, ' ').trim();
       let displayTxt = cleanText;
@@ -7635,6 +7651,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       }
       if (_rpSyncProgTimer) { clearInterval(_rpSyncProgTimer); _rpSyncProgTimer = null; }
       if (_rpSyncHideTimer) { clearTimeout(_rpSyncHideTimer); _rpSyncHideTimer = null; }
+      if (_rpSyncWatchdogTimer) { clearTimeout(_rpSyncWatchdogTimer); _rpSyncWatchdogTimer = null; }
       const isSyncing = cleanText.includes('⏳');
       const isError = cleanText.includes('⚠️') || cleanText.includes('त्रुटि');
       const isOffline = cleanText.includes('📴') || cleanText.includes('ऑफलाइन') || cleanText.includes('ऑफ़लाइन');
@@ -7650,6 +7667,11 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             _rpSyncProgTimer = null;
           }
         }, 220);
+        _rpSyncWatchdogTimer = setTimeout(() => {
+          if (_rpSyncProgTimer) { clearInterval(_rpSyncProgTimer); _rpSyncProgTimer = null; }
+          _rpSyncWatchdogTimer = null;
+          setSyncStatus(navigator.onLine === false ? "📴 ऑफलाइन (लोकल सेव)" : "⚠️ सिंक धीमा / टाइमआउट — पुनः प्रयास करें");
+        }, 25000);
       } else if (isError) {
         _rpSyncPct = 100;
         updateSyncProgressLine(100, 'bg-rose-500', true);
@@ -8013,11 +8035,21 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       };
     }
 
-    window.rpSyncCustomTestsToCloud = async function (customTests, deletedIds, customCategories, deletedCatIds) {
-      setSyncStatus("⏳ टेस्ट सिंक हो रहे हैं...");
-      if (!db && window.__rpTryInitFirebase) await window.__rpTryInitFirebase();
+    let _rpCustomTestsSyncInFlight = false;
+    window.rpSyncCustomTestsToCloud = async function (customTests, deletedIds, customCategories, deletedCatIds, opts) {
+      const silentStatus = Boolean(opts && opts.silent);
+      const metaOnly = Boolean(opts && opts.metaOnly);
+      if (_rpCustomTestsSyncInFlight && silentStatus) {
+        return { ok: false, skipped: true };
+      }
+      _rpCustomTestsSyncInFlight = true;
+      if (!silentStatus) setSyncStatus("⏳ टेस्ट सिंक हो रहे हैं...");
+      if (!db && window.__rpTryInitFirebase) {
+        try { await rpWithTimeout(window.__rpTryInitFirebase(), 12000, 'firebase_init'); } catch (e) {}
+      }
       if (!db || navigator.onLine === false) {
-        setSyncStatus("📴 ऑफलाइन (लोकल सेव)");
+        _rpCustomTestsSyncInFlight = false;
+        if (!silentStatus) setSyncStatus("📴 ऑफलाइन (लोकल सेव)");
         return { ok: false, offline: true };
       }
       try {
@@ -8040,48 +8072,54 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           });
         }
         const rawTests = Array.isArray(customTests) ? customTests : [];
-        const cleanTests = JSON.parse(JSON.stringify(rawTests)).map(t => (typeof window.__rpNormalizeCustomTest === 'function' ? window.__rpNormalizeCustomTest(t) : t));
+        const cleanTests = metaOnly ? [] : JSON.parse(JSON.stringify(rawTests)).map(t => (typeof window.__rpNormalizeCustomTest === 'function' ? window.__rpNormalizeCustomTest(t) : t));
         const nowTs = Date.now();
         const baseMeta = { categories: cats, deletedCatIds: delCats, categoryOverrides: catOv, categoryOrder: catOrd, testOverrides: testOv, testOrder: testOrd, subjectOrder: subjOrd, customSubjects: customSubjs, boxTitles: boxTitles, updatedAt: nowTs };
         if (Array.isArray(deletedIds)) baseMeta.deletedIds = deletedIds;
         const cleanMeta = JSON.parse(JSON.stringify(baseMeta));
-        const fullPayload = Object.assign({ tests: cleanTests, testChunkCount: 0 }, cleanMeta);
-        const byteLen = (obj) => {
-          const s = JSON.stringify(obj);
-          return (typeof TextEncoder !== 'undefined') ? new TextEncoder().encode(s).length : s.length * 2;
-        };
-        if (byteLen(fullPayload) <= 700000) {
-          await setDoc(doc(db, "public_media", "railpath_custom_tests"), fullPayload, { merge: true });
+        if (metaOnly) {
+          await rpWithTimeout(setDoc(doc(db, "public_media", "railpath_custom_tests"), cleanMeta, { merge: true }), 18000, 'custom_tests_meta');
         } else {
-          const chunks = [];
-          let curChunk = [];
-          let curSize = 200;
-          for (const t of cleanTests) {
-            const tSize = byteLen(t) + 2;
-            if (curChunk.length > 0 && curSize + tSize > 420000) {
-              chunks.push(curChunk);
-              curChunk = [];
-              curSize = 200;
+          const fullPayload = Object.assign({ tests: cleanTests, testChunkCount: 0 }, cleanMeta);
+          const byteLen = (obj) => {
+            const s = JSON.stringify(obj);
+            return (typeof TextEncoder !== 'undefined') ? new TextEncoder().encode(s).length : s.length * 2;
+          };
+          if (byteLen(fullPayload) <= 700000) {
+            await rpWithTimeout(setDoc(doc(db, "public_media", "railpath_custom_tests"), fullPayload, { merge: true }), 20000, 'custom_tests_single');
+          } else {
+            const chunks = [];
+            let curChunk = [];
+            let curSize = 200;
+            for (const t of cleanTests) {
+              const tSize = byteLen(t) + 2;
+              if (curChunk.length > 0 && curSize + tSize > 420000) {
+                chunks.push(curChunk);
+                curChunk = [];
+                curSize = 200;
+              }
+              curChunk.push(t);
+              curSize += tSize;
             }
-            curChunk.push(t);
-            curSize += tSize;
+            if (curChunk.length > 0) chunks.push(curChunk);
+            for (let ci = 0; ci < chunks.length; ci++) {
+              await rpWithTimeout(setDoc(doc(db, "public_media", `railpath_custom_tests_c_${ci}`), {
+                chunkIndex: ci,
+                tests: chunks[ci],
+                updatedAt: nowTs
+              }), 20000, `custom_tests_chunk_${ci}`);
+            }
+            await rpWithTimeout(setDoc(doc(db, "public_media", "railpath_custom_tests"), Object.assign({ tests: [], testChunkCount: chunks.length }, cleanMeta), { merge: true }), 18000, 'custom_tests_index');
           }
-          if (curChunk.length > 0) chunks.push(curChunk);
-          for (let ci = 0; ci < chunks.length; ci++) {
-            await setDoc(doc(db, "public_media", `railpath_custom_tests_c_${ci}`), {
-              chunkIndex: ci,
-              tests: chunks[ci],
-              updatedAt: nowTs
-            });
-          }
-          await setDoc(doc(db, "public_media", "railpath_custom_tests"), Object.assign({ tests: [], testChunkCount: chunks.length }, cleanMeta), { merge: true });
         }
-        setSyncStatus("☁️ सिंक्ड");
+        if (!silentStatus) setSyncStatus("☁️ सिंक्ड");
         return { ok: true };
       } catch (e) {
         console.warn("Custom tests cloud sync warning:", e);
-        setSyncStatus("⚠️ सिंक त्रुटि");
+        if (!silentStatus) setSyncStatus(e && e.code === 'timeout' ? "⚠️ सिंक टाइमआउट — पुनः प्रयास करें" : "⚠️ सिंक त्रुटि");
         return { ok: false, error: e };
+      } finally {
+        _rpCustomTestsSyncInFlight = false;
       }
     };
 
@@ -8630,7 +8668,13 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               if (localMetaDirty && window.rpSyncCustomTestsToCloud) {
                 let curCts = [];
                 try { curCts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
-                window.rpSyncCustomTestsToCloud(curCts);
+                if ((!Array.isArray(curCts) || curCts.length === 0) && Array.isArray(window.__rpBackupCustomTests)) {
+                  curCts = window.__rpBackupCustomTests.slice();
+                }
+                window.rpSyncCustomTestsToCloud(curCts, undefined, undefined, undefined, {
+                  silent: true,
+                  metaOnly: !Array.isArray(curCts) || curCts.length === 0
+                });
               }
               if (typeof window.rpApplyTestOverridesAndOrder === 'function') window.rpApplyTestOverridesAndOrder();
               if (typeof window.rpRefreshCategoryDropdowns === 'function') window.rpRefreshCategoryDropdowns();
@@ -8682,7 +8726,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
                 localTests.forEach(addIfValid);
                 cloudTests.forEach(addIfValid);
                 localStorage.removeItem('rp_html_backup_sync_pending');
-                if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(mergedTests, Array.from(delIds));
+                if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(mergedTests, Array.from(delIds), undefined, undefined, { silent: true });
               } else {
                 cloudTests.forEach(addIfValid);
                 localTests.forEach(addIfValid);
@@ -9046,7 +9090,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           payload.dailyRoutine = window.getDailyRoutineForCloud();
         }
         const safeMainPayload = serializeSafeCloudPayload(payload);
-        const [mainRes, ntpcRes, repRes] = await Promise.allSettled([
+        const [mainRes, ntpcRes, repRes] = await rpWithTimeout(Promise.allSettled([
           setDoc(ref, safeMainPayload, { merge: true }).then(() => {
             if (typeof updateDoc === 'function') {
               return updateDoc(ref, {
@@ -9057,7 +9101,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           }),
           window.saveNtpcToCloud ? window.saveNtpcToCloud() : Promise.resolve(),
           window.rpSyncReportsToCloud ? window.rpSyncReportsToCloud() : Promise.resolve(true)
-        ]);
+        ]), 22000, 'save_progress');
         if (mainRes.status === 'rejected' && ntpcRes.status === 'rejected') {
           throw mainRes.reason;
         }
@@ -9248,7 +9292,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             try { hasDirtyLocal = Boolean(localStorage.getItem('rp_offline_dirty') || localStorage.getItem('rp_reports_dirty_at')); } catch (e) {}
             const sRef = doc(db, "users", currentUser.uid, "data", "rrb_sci_mock_1_35_progress");
             const nRef = doc(db, "users", currentUser.uid, "data", "railpath_ntpc_progress");
-            const [sSnap, nSnap] = await Promise.all([getDoc(sRef), getDoc(nRef).catch(() => null)]);
+            const [sSnap, nSnap] = await rpWithTimeout(Promise.all([getDoc(sRef), getDoc(nRef).catch(() => null)]), 20000, 'sync_from_cloud');
             const sData = (sSnap && sSnap.exists()) ? (sSnap.data() || {}) : {};
             const nData = (nSnap && nSnap.exists()) ? (nSnap.data() || {}) : {};
             if (nData.ntpcProgress) {
@@ -9259,6 +9303,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               const np = (typeof window.getNtpcProg === 'function') ? window.getNtpcProg() : {};
               if (Object.keys(state.progress || {}).length > 0 || Object.keys(np.completedShifts || {}).length > 0 || Object.keys(np.completedMiniSets || {}).length > 0) {
                 await window.saveProgressToCloud();
+              } else {
+                setSyncStatus("☁️ सिंक्ड");
               }
               return;
             }
@@ -9347,7 +9393,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           setSyncStatus("⏳ लोड हो रहा है...");
           const ref = doc(db, "users", user.uid, "data", "rrb_sci_mock_1_35_progress");
           const ntpcDocRef = doc(db, "users", user.uid, "data", "railpath_ntpc_progress");
-          const [snap, ntpcSnap] = await Promise.all([getDoc(ref), getDoc(ntpcDocRef).catch(() => null)]);
+          const [snap, ntpcSnap] = await rpWithTimeout(Promise.all([getDoc(ref), getDoc(ntpcDocRef).catch(() => null)]), 20000, 'initial_load');
           const data = snap.exists() ? snap.data() : {};
           const dedicatedNtpc = (ntpcSnap && ntpcSnap.exists() && ntpcSnap.data() && ntpcSnap.data().ntpcProgress) ? ntpcSnap.data().ntpcProgress : null;
           const cloudProgress = data.progress || {};
