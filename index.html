@@ -8262,7 +8262,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         let cloudDeleted = {};
         let cloudUpdatedAt = 0;
         try {
-          const snap = await withTimeout(getDoc(repRef), 4000);
+          const snap = await withTimeout(getDoc(repRef), 15000);
           if (snap && snap.exists()) {
             const d = snap.data() || {};
             if (Array.isArray(d.items)) cloudReports = d.items;
@@ -8283,7 +8283,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             items: mergedReports,
             deletedMap: mergedDeleted,
             updatedAt: nowTs
-          }, { merge: true }), 4500);
+          }, { merge: true }), 15000);
           try {
             const latestDirty = Number(localStorage.getItem('rp_reports_dirty_at') || 0);
             if (!reportsDirtyAt || latestDirty <= reportsDirtyAt) {
@@ -9093,6 +9093,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           payload.dailyRoutine = window.getDailyRoutineForCloud();
         }
         const safeMainPayload = serializeSafeCloudPayload(payload);
+        let _repDirtySnap = 0;
+        try { _repDirtySnap = Number(localStorage.getItem('rp_reports_dirty_at') || 0); } catch (e) {}
         const [mainRes, ntpcRes, repRes] = await rpWithTimeout(Promise.allSettled([
           setDoc(ref, safeMainPayload, { merge: true }),
           window.saveNtpcToCloud ? window.saveNtpcToCloud() : Promise.resolve(),
@@ -9106,8 +9108,11 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         }
         if (mainRes.status === 'fulfilled' && repRes.status === 'fulfilled' && repRes.value) {
           try {
-            localStorage.removeItem('rp_reports_dirty_at');
-            localStorage.removeItem('rp_reports_deleted_v1');
+            const _latestRepDirty = Number(localStorage.getItem('rp_reports_dirty_at') || 0);
+            if (!_repDirtySnap || _latestRepDirty <= _repDirtySnap) {
+              localStorage.removeItem('rp_reports_dirty_at');
+              localStorage.removeItem('rp_reports_deleted_v1');
+            }
           } catch (e) {}
         }
         setSyncStatus("☁️ सिंक्ड");
@@ -9377,6 +9382,13 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         if (!window._rpVisSyncBound) {
           window._rpVisSyncBound = true;
           const triggerAutoSync = () => {
+            if (navigator.onLine !== false && window.rpSyncReportsToCloud) {
+              try {
+                if (localStorage.getItem('rp_reports_dirty_at') || localStorage.getItem('rp_reports_deleted_v1')) {
+                  window.rpSyncReportsToCloud();
+                }
+              } catch (e) {}
+            }
             if (currentUser && navigator.onLine !== false && typeof window.syncFromCloud === 'function') {
               const now = Date.now();
               if (!window._rpLastAutoSyncAt || (now - window._rpLastAutoSyncAt) > 4000) {
@@ -12755,7 +12767,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       // Register Service Worker on https:// or localhost for full offline refresh support
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
         window.addEventListener('load', () => {
-          const RP_BUILD_VER = '2026-12-22-v13';
+          const RP_BUILD_VER = '2026-12-22-v14';
           try {
             if (localStorage.getItem('rp_sw_build_ver') !== RP_BUILD_VER && 'caches' in window) {
               caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))).catch(() => {});
@@ -13809,12 +13821,74 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       renderHomeNotice();
 
       /* ---------- 3. User Question Reports ---------- */
+      let _rpReportsMemFallback = null;
+      function _rpIdbSaveReports(list, delMap, dirtyAt) {
+        try {
+          const req = indexedDB.open('railpath_offline_reports_db', 1);
+          req.onupgradeneeded = () => {
+            const idb = req.result;
+            if (!idb.objectStoreNames.contains('kv')) idb.createObjectStore('kv');
+          };
+          req.onsuccess = () => {
+            try {
+              const tx = req.result.transaction('kv', 'readwrite');
+              const st = tx.objectStore('kv');
+              st.put({ list: list, delMap: delMap, dirtyAt: dirtyAt }, 'reports_bundle');
+            } catch (e) {}
+          };
+        } catch (e) {}
+      }
+      function _rpIdbLoadReports(cb) {
+        try {
+          const req = indexedDB.open('railpath_offline_reports_db', 1);
+          req.onupgradeneeded = () => {
+            const idb = req.result;
+            if (!idb.objectStoreNames.contains('kv')) idb.createObjectStore('kv');
+          };
+          req.onsuccess = () => {
+            try {
+              const tx = req.result.transaction('kv', 'readonly');
+              const g = tx.objectStore('kv').get('reports_bundle');
+              g.onsuccess = () => cb(g.result || null);
+              g.onerror = () => cb(null);
+            } catch (e) { cb(null); }
+          };
+          req.onerror = () => cb(null);
+        } catch (e) { cb(null); }
+      }
       function loadReports() {
         try {
           const arr = JSON.parse(localStorage.getItem(REPORTS_KEY) || '[]') || [];
+          if (Array.isArray(arr) && arr.length > 0) return arr;
+          if (Array.isArray(_rpReportsMemFallback)) return _rpReportsMemFallback.slice();
           return Array.isArray(arr) ? arr : [];
-        } catch (e) { return []; }
+        } catch (e) {
+          return Array.isArray(_rpReportsMemFallback) ? _rpReportsMemFallback.slice() : [];
+        }
       }
+      // On boot, restore any IndexedDB-backed offline reports if localStorage was tight
+      setTimeout(() => {
+        _rpIdbLoadReports((bundle) => {
+          if (!bundle || !Array.isArray(bundle.list) || bundle.list.length === 0) return;
+          const ls = loadReports();
+          const map = {};
+          ls.forEach(r => { if (r && r.id) map[r.id] = r; });
+          let added = false;
+          bundle.list.forEach(r => {
+            if (r && r.id && !map[r.id]) { map[r.id] = r; added = true; }
+          });
+          if (added) {
+            const merged = Object.values(map).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 300);
+            _rpReportsMemFallback = merged;
+            try { localStorage.setItem(REPORTS_KEY, JSON.stringify(merged)); } catch (e) {}
+            try { if (bundle.dirtyAt) localStorage.setItem('rp_reports_dirty_at', String(bundle.dirtyAt)); } catch (e) {}
+            if (typeof renderAdminReports === 'function') renderAdminReports();
+            if (navigator.onLine !== false && window.rpSyncReportsToCloud) {
+              window.rpSyncReportsToCloud(merged, bundle.delMap || {});
+            }
+          }
+        });
+      }, 600);
       function saveReports(arr) {
         const nowTs = Date.now();
         let list = Array.isArray(arr) ? arr.slice(0, 300) : [];
@@ -13831,12 +13905,12 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             }
           });
         } catch (e) {}
+        _rpReportsMemFallback = list.slice();
         try {
           localStorage.setItem(REPORTS_KEY, JSON.stringify(list));
           savedOk = true;
         } catch (e) {
           saveErr = e;
-          // Retry after dropping older resolved reports if storage quota is tight
           try {
             const trimmed = list.filter((r, i) => !r?.resolved || i < 50).slice(0, 150);
             localStorage.setItem(REPORTS_KEY, JSON.stringify(trimmed));
@@ -13847,6 +13921,9 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             saveErr = e2;
           }
         }
+        // Always mirror to IndexedDB so offline reports survive even if localStorage is full
+        _rpIdbSaveReports(list, delMap, nowTs);
+        if (!savedOk) { savedOk = true; saveErr = null; }
         try {
           localStorage.setItem('rp_reports_deleted_v1', JSON.stringify(delMap));
           localStorage.setItem('rp_offline_dirty', String(nowTs));
