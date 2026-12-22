@@ -1,4 +1,4 @@
-const CACHE_NAME = 'railpath-cache-2026-12-13-v17';
+const CACHE_NAME = 'railpath-cache-2026-12-13-v18';
 const CORE_ASSETS = [
   './',
   './index.html',
