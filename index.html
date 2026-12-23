@@ -525,7 +525,8 @@
     .sol-html, .sol-html p, .sol-html div, .sol-html ul, .sol-html li, .sol-html span { font-size: var(--q-font-size) !important; line-height: 1.65 !important; }
     html { background-color: #f1f5f9; color-scheme: light; }
     html.dark-mode { background-color: #0f172a !important; color-scheme: dark; }
-    body { padding-bottom: env(safe-area-inset-bottom); }
+    html.sepia-mode { background-color: #f4ebd9 !important; color-scheme: light; }
+    body { padding-bottom: env(safe-area-inset-bottom); background-color: inherit; }
     body.dark-mode { background-color: var(--rp-bg-page) !important; color: #e2e8f0 !important; }
     body.dark-mode .bg-white { background-color: var(--rp-bg-card) !important; color: #e2e8f0 !important; }
     sub { font-size: 0.72em !important; line-height: 0; vertical-align: sub; }
@@ -12516,6 +12517,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       let savedHomeScroll = 0;
       let savedTestsScroll = 0;
       let cameFromTestsSection = false;
+      let isHandlingPopstate = false;
 
       function showBackExitToast() {
         let toast = document.getElementById('rpBackExitToast');
@@ -12579,9 +12581,9 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             savedHomeScroll = window.scrollY || 0;
           }
         }
-        if (e.target.closest('button, .cat-tab, [data-sidebar-cat]')) {
+        if (!isHandlingPopstate && e.target.closest('button, .cat-tab, [data-sidebar-cat]')) {
           ensureGuard(false);
-          setTimeout(() => ensureGuard(false), 50);
+          setTimeout(() => { if (!isHandlingPopstate) ensureGuard(false); }, 50);
         }
       }, true);
 
@@ -12595,6 +12597,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         restoreScroll(targetScroll);
       });
       window.addEventListener('popstate', () => {
+        isHandlingPopstate = true;
+        setTimeout(() => { isHandlingPopstate = false; }, 120);
         const rearm = () => ensureGuard(true);
         if (isVisible('syllabusTrackerView')) {
           if (window.closeSyllabusTracker) window.closeSyllabusTracker();
@@ -12730,8 +12734,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               description: "193 Mock Tests & 10,254 Questions Practice App",
               start_url: location.href,
               display: "standalone",
-              background_color: (function(){ try { return localStorage.getItem('rrb_sci_theme') === 'dark' ? '#0f172a' : '#f1f5f9'; } catch(e){ return '#f1f5f9'; } })(),
-              theme_color: (function(){ try { return localStorage.getItem('rrb_sci_theme') === 'dark' ? '#0f172a' : '#f1f5f9'; } catch(e){ return '#f1f5f9'; } })(),
+              background_color: (function(){ try { var t = localStorage.getItem('rrb_sci_theme'); return t === 'dark' ? '#0f172a' : (t === 'sepia' ? '#f4ebd9' : '#f1f5f9'); } catch(e){ return '#f4ebd9'; } })(),
+              theme_color: (function(){ try { var t = localStorage.getItem('rrb_sci_theme'); return t === 'dark' ? '#0f172a' : (t === 'sepia' ? '#f4ebd9' : '#f1f5f9'); } catch(e){ return '#f4ebd9'; } })(),
               icons: [
                 { src: icon192, sizes: "192x192", type: "image/png", purpose: "any maskable" },
                 { src: icon512, sizes: "512x512", type: "image/png", purpose: "any maskable" }
