@@ -528,6 +528,7 @@
     html.sepia-mode { background-color: #f4ebd9 !important; color-scheme: light !important; }
     body { padding-bottom: env(safe-area-inset-bottom, 0px); background-color: inherit; }
     html.dark-mode body { background-color: #0f172a !important; color-scheme: dark !important; }
+    html.sepia-mode body { background-color: #f4ebd9 !important; color-scheme: light !important; }
     /* Match edge-to-edge bottom safe area behind Android navigation bar to active theme */
     body::after {
       content: "";
@@ -539,9 +540,57 @@
       background-color: #f1f5f9;
       pointer-events: none;
       z-index: 9998;
+      transition: background-color 0.2s ease;
     }
     html.dark-mode body::after, body.dark-mode::after { background-color: #0f172a !important; }
     html.sepia-mode body::after, body.sepia-mode::after { background-color: #f4ebd9 !important; }
+    /* Theme-adaptive in-app bottom navigation bars */
+    #testBottomNav, #revBottomNav {
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    html.dark-mode #testBottomNav, body.dark-mode #testBottomNav,
+    html.dark-mode #revBottomNav, body.dark-mode #revBottomNav {
+      background-color: var(--rp-bg-card) !important;
+      border-top-color: var(--rp-border) !important;
+    }
+    body.dark-mode #prevBtn, body.dark-mode #clearRespBtn, body.dark-mode #mobilePaletteBtn,
+    body.dark-mode #revPrevBtn, body.dark-mode #revReattemptBtn, body.dark-mode #revMobilePaletteBtn {
+      background-color: #1e293b !important;
+      color: #f1f5f9 !important;
+      border-color: #334155 !important;
+    }
+    body.dark-mode #prevBtn:hover:not(:disabled), body.dark-mode #clearRespBtn:hover:not(:disabled), body.dark-mode #mobilePaletteBtn:hover:not(:disabled),
+    body.dark-mode #revPrevBtn:hover:not(:disabled), body.dark-mode #revReattemptBtn:hover:not(:disabled), body.dark-mode #revMobilePaletteBtn:hover:not(:disabled) {
+      background-color: #334155 !important;
+    }
+    body.dark-mode #markReviewBtn {
+      background-color: #3b0764 !important;
+      color: #e9d5ff !important;
+      border-color: #6b21a8 !important;
+    }
+    body.dark-mode #markReviewBtn:hover:not(:disabled) {
+      background-color: #581c87 !important;
+    }
+    html.sepia-mode #testBottomNav, body.sepia-mode #testBottomNav,
+    html.sepia-mode #revBottomNav, body.sepia-mode #revBottomNav {
+      background-color: #fbf4e4 !important;
+      border-top-color: #dfd0b2 !important;
+    }
+    body.sepia-mode #prevBtn, body.sepia-mode #clearRespBtn, body.sepia-mode #mobilePaletteBtn,
+    body.sepia-mode #revPrevBtn, body.sepia-mode #revReattemptBtn, body.sepia-mode #revMobilePaletteBtn {
+      background-color: #f9f0dc !important;
+      color: #3b2f20 !important;
+      border-color: #dccaa6 !important;
+    }
+    body.sepia-mode #prevBtn:hover:not(:disabled), body.sepia-mode #clearRespBtn:hover:not(:disabled), body.sepia-mode #mobilePaletteBtn:hover:not(:disabled),
+    body.sepia-mode #revPrevBtn:hover:not(:disabled), body.sepia-mode #revReattemptBtn:hover:not(:disabled), body.sepia-mode #revMobilePaletteBtn:hover:not(:disabled) {
+      background-color: #efe2c6 !important;
+    }
+    body.sepia-mode #markReviewBtn {
+      background-color: #f3e8ff !important;
+      color: #581c87 !important;
+      border-color: #d8b4fe !important;
+    }
     body.dark-mode { background-color: var(--rp-bg-page) !important; color: #e2e8f0 !important; }
     body.dark-mode .bg-white { background-color: var(--rp-bg-card) !important; color: #e2e8f0 !important; }
     sub { font-size: 0.72em !important; line-height: 0; vertical-align: sub; }
@@ -1014,7 +1063,7 @@ body.dark-mode .sol-html .bg-slate-200 { background-color: #334155 !important; c
 body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; color: #c7d2fe !important; }
 </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen overflow-x-hidden sepia-mode"><script>window.rpInflateB64 = function(b64) {
+<body class="bg-slate-50 text-slate-800 min-h-screen overflow-x-hidden"><script>window.rpInflateB64 = function(b64) {
   const bin = atob(b64), src = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) src[i] = bin.charCodeAt(i);
   let pos = 0, bitBuf = 0, bitCnt = 0;
@@ -9700,23 +9749,35 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       if (fDecBtn) fDecBtn.title = `फ़ॉन्ट छोटा करें (${state.fontSizePx}px)`;
       if (fIncBtn) fIncBtn.title = `फ़ॉन्ट बड़ा करें (${state.fontSizePx}px)`;
       const navBg = isDark ? '#0f172a' : (isSepia ? '#f4ebd9' : '#f1f5f9');
+      const schemeVal = isDark ? 'dark' : 'light';
       document.documentElement.style.backgroundColor = navBg;
-      document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+      document.documentElement.style.colorScheme = schemeVal;
       document.body.style.backgroundColor = navBg;
-      // Re-insert theme-color meta so Android Chrome immediately repaints status/navigation bar
+      document.body.style.colorScheme = schemeVal;
+      // Re-insert theme-color & color-scheme metas so Android Chrome/WebView immediately repaints bottom navigation & status bars
       let themeMeta = document.getElementById('rpThemeColorMeta') || document.querySelector('meta[name="theme-color"]');
-      if (themeMeta) {
-        if (themeMeta.getAttribute('content') !== navBg) {
-          const freshMeta = themeMeta.cloneNode(false);
-          freshMeta.setAttribute('content', navBg);
-          themeMeta.parentNode.replaceChild(freshMeta, themeMeta);
-        }
+      if (themeMeta && themeMeta.parentNode) {
+        const freshMeta = themeMeta.cloneNode(false);
+        freshMeta.setAttribute('content', navBg);
+        themeMeta.parentNode.replaceChild(freshMeta, themeMeta);
       } else {
         themeMeta = document.createElement('meta');
         themeMeta.id = 'rpThemeColorMeta';
         themeMeta.name = 'theme-color';
         themeMeta.content = navBg;
         document.head.appendChild(themeMeta);
+      }
+      let csNode = document.getElementById('rpColorSchemeMeta') || document.querySelector('meta[name="color-scheme"]');
+      if (csNode && csNode.parentNode) {
+        const freshCs = csNode.cloneNode(false);
+        freshCs.setAttribute('content', schemeVal);
+        csNode.parentNode.replaceChild(freshCs, csNode);
+      } else {
+        csNode = document.createElement('meta');
+        csNode.id = 'rpColorSchemeMeta';
+        csNode.name = 'color-scheme';
+        csNode.content = schemeVal;
+        document.head.appendChild(csNode);
       }
       const appleBarMeta = document.getElementById('rpAppleStatusBarMeta');
       if (appleBarMeta) appleBarMeta.setAttribute('content', isDark ? 'black-translucent' : 'default');
