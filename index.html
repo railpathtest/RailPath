@@ -13925,29 +13925,35 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           return Array.isArray(_rpReportsMemFallback) ? _rpReportsMemFallback.slice() : [];
         }
       }
-      // On boot, restore any IndexedDB-backed offline reports if localStorage was tight
-      setTimeout(() => {
+      // On boot & reconnect, restore any IndexedDB-backed offline reports and flush dirty queue
+      function _rpFlushOfflineReports() {
         _rpIdbLoadReports((bundle) => {
-          if (!bundle || !Array.isArray(bundle.list) || bundle.list.length === 0) return;
           const ls = loadReports();
           const map = {};
           ls.forEach(r => { if (r && r.id) map[r.id] = r; });
           let added = false;
-          bundle.list.forEach(r => {
-            if (r && r.id && !map[r.id]) { map[r.id] = r; added = true; }
-          });
+          if (bundle && Array.isArray(bundle.list)) {
+            bundle.list.forEach(r => {
+              if (r && r.id && !map[r.id]) { map[r.id] = r; added = true; }
+            });
+          }
+          const merged = Object.values(map).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 300);
+          let hasDirty = false;
+          try { hasDirty = Boolean(localStorage.getItem('rp_reports_dirty_at') || localStorage.getItem('rp_reports_deleted_v1')); } catch (e) {}
           if (added) {
-            const merged = Object.values(map).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 300);
             _rpReportsMemFallback = merged;
             try { localStorage.setItem(REPORTS_KEY, JSON.stringify(merged)); } catch (e) {}
-            try { if (bundle.dirtyAt) localStorage.setItem('rp_reports_dirty_at', String(bundle.dirtyAt)); } catch (e) {}
+            try { if (bundle && bundle.dirtyAt) localStorage.setItem('rp_reports_dirty_at', String(bundle.dirtyAt)); } catch (e) {}
+            hasDirty = true;
             if (typeof renderAdminReports === 'function') renderAdminReports();
-            if (navigator.onLine !== false && window.rpSyncReportsToCloud) {
-              window.rpSyncReportsToCloud(merged, bundle.delMap || {});
-            }
+          }
+          if ((hasDirty || (bundle && bundle.dirtyAt)) && navigator.onLine !== false && window.rpSyncReportsToCloud) {
+            window.rpSyncReportsToCloud(merged, (bundle && bundle.delMap) || undefined);
           }
         });
-      }, 600);
+      }
+      setTimeout(_rpFlushOfflineReports, 1400);
+      window.addEventListener('online', () => setTimeout(_rpFlushOfflineReports, 500));
       function saveReports(arr) {
         const nowTs = Date.now();
         let list = Array.isArray(arr) ? arr.slice(0, 300) : [];
@@ -13983,6 +13989,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         // Always mirror to IndexedDB so offline reports survive even if localStorage is full
         _rpIdbSaveReports(list, delMap, nowTs);
         if (!savedOk) { savedOk = true; saveErr = null; }
+        if (window._rpReportsPendingFlush !== true) window._rpReportsPendingFlush = true;
         try {
           localStorage.setItem('rp_reports_deleted_v1', JSON.stringify(delMap));
           localStorage.setItem('rp_offline_dirty', String(nowTs));
