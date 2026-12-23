@@ -7838,10 +7838,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     }
 
     function getAppSettingsForCloud() {
-      let notice = null, reports = [], customData = null, adminPin = null, customSyllabusMap = null;
+      let notice = null, customData = null, adminPin = null, customSyllabusMap = null;
       try { notice = JSON.parse(localStorage.getItem(APP_META_KEYS.notice) || 'null'); } catch (e) {}
-      try { reports = JSON.parse(localStorage.getItem(APP_META_KEYS.reports) || '[]') || []; } catch (e) {}
       try { customData = localStorage.getItem(APP_META_KEYS.customData); } catch (e) {}
+      if (customData && customData.length > 50000) customData = null;
       try { adminPin = localStorage.getItem(APP_META_KEYS.pin); } catch (e) {}
       try { customSyllabusMap = JSON.parse(localStorage.getItem(APP_META_KEYS.syllabusMap) || 'null'); } catch (e) {}
       return {
@@ -7850,7 +7850,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         revReattemptMode: Boolean(state.revReattemptMode),
         testLang: state.testLang || 'hi',
         notice,
-        reports,
+        reports: [],
         adminPin,
         customData,
         customSyllabusMap,
@@ -8182,7 +8182,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             let curSize = 200;
             for (const t of cleanTests) {
               const tSize = byteLen(t) + 2;
-              if (curChunk.length > 0 && curSize + tSize > 420000) {
+              if (curChunk.length > 0 && curSize + tSize > 250000) {
                 chunks.push(curChunk);
                 curChunk = [];
                 curSize = 200;
@@ -8191,15 +8191,13 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               curSize += tSize;
             }
             if (curChunk.length > 0) chunks.push(curChunk);
-            for (let ci = 0; ci < chunks.length; ci += 3) {
-              const batch = chunks.slice(ci, ci + 3);
-              await Promise.all(batch.map((ch, bi) =>
-                rpWithTimeout(setDoc(doc(db, "public_media", `railpath_custom_tests_c_${ci + bi}`), {
-                  chunkIndex: ci + bi,
-                  tests: ch,
-                  updatedAt: nowTs
-                }), 30000, `custom_tests_chunk_${ci + bi}`)
-              ));
+            for (let ci = 0; ci < chunks.length; ci++) {
+              const ch = chunks[ci];
+              await rpWithTimeout(setDoc(doc(db, "public_media", `railpath_custom_tests_c_${ci}`), {
+                chunkIndex: ci,
+                tests: ch,
+                updatedAt: nowTs
+              }), 45000, `custom_tests_chunk_${ci}`);
             }
             await rpWithTimeout(setDoc(doc(db, "public_media", "railpath_custom_tests"), Object.assign({ tests: [], testChunkCount: chunks.length }, cleanMeta), { merge: true }), 25000, 'custom_tests_index');
           }
@@ -9140,16 +9138,49 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       });
     }
 
+    function rpUtf8ByteLen(str) {
+      try {
+        if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(str).length;
+      } catch (e) {}
+      return unescape(encodeURIComponent(str)).length;
+    }
+
     function serializeSafeCloudPayload(payloadObj) {
       let json = JSON.stringify(payloadObj);
-      if (json.length <= 850000) return JSON.parse(json);
+      if (rpUtf8ByteLen(json) <= 820000) return JSON.parse(json);
       const shrunk = Object.assign({}, payloadObj);
+      if (shrunk.appSettings && typeof shrunk.appSettings === 'object') {
+        shrunk.appSettings = Object.assign({}, shrunk.appSettings);
+        // Reports are synced separately in public_media/railpath_question_reports
+        if (Array.isArray(shrunk.appSettings.reports) && shrunk.appSettings.reports.length > 0) {
+          shrunk.appSettings.reports = [];
+        }
+      }
       if (shrunk.progress) shrunk.progress = compactAttemptListForCloud(shrunk.progress, 5, true);
+      if (shrunk.practiceProgress) shrunk.practiceProgress = compactAttemptListForCloud(shrunk.practiceProgress, 3, true);
       if (shrunk.ntpcProgress) shrunk.ntpcProgress = compactNtpcForCloud(shrunk.ntpcProgress, 3, true);
       json = JSON.stringify(shrunk);
-      if (json.length <= 920000) return JSON.parse(json);
+      if (rpUtf8ByteLen(json) <= 900000) return JSON.parse(json);
+      if (shrunk.appSettings && typeof shrunk.appSettings === 'object') {
+        delete shrunk.appSettings.customData;
+      }
       if (shrunk.ntpcProgress) shrunk.ntpcProgress = compactNtpcForCloud(shrunk.ntpcProgress, 1, true);
       if (shrunk.progress) shrunk.progress = compactAttemptListForCloud(shrunk.progress, 2, true);
+      if (shrunk.practiceProgress) shrunk.practiceProgress = compactAttemptListForCloud(shrunk.practiceProgress, 1, true);
+      json = JSON.stringify(shrunk);
+      if (rpUtf8ByteLen(json) <= 780000) return JSON.parse(json);
+      // Final safety tier for oversized Firestore docs (hard limit 1,048,576 bytes)
+      if (shrunk.ntpcProgress !== undefined) shrunk.ntpcProgress = null;
+      if (shrunk.progress) shrunk.progress = compactAttemptListForCloud(shrunk.progress, 1, true);
+      if (shrunk.practiceProgress) shrunk.practiceProgress = {};
+      if (shrunk.pausedTests && typeof shrunk.pausedTests === 'object') {
+        const lightPaused = {};
+        Object.keys(shrunk.pausedTests).forEach(pk => {
+          const p = shrunk.pausedTests[pk];
+          if (p) lightPaused[pk] = Object.assign({}, p, { randomQuestions: null });
+        });
+        shrunk.pausedTests = lightPaused;
+      }
       return JSON.parse(JSON.stringify(shrunk));
     }
 
@@ -9201,7 +9232,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           pausedTest: compactSinglePaused,
           pausedTests: compactPaused,
           submittedPausedAt: state.submittedPausedAt || {},
-          ntpcProgress: np,
+          ntpcProgress: null,
           appSettings: getAppSettingsForCloud(),
           updatedAt: Date.now()
         };
@@ -9211,24 +9242,26 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         if (window.getDailyRoutineForCloud) {
           payload.dailyRoutine = window.getDailyRoutineForCloud();
         }
+        try {
+          const _lc = Number(localStorage.getItem(G_LOGIN_CNT_KEY) || 0);
+          if (_lc > 0) payload.loginCount = _lc;
+        } catch (e) {}
         const safeMainPayload = serializeSafeCloudPayload(payload);
         let _repDirtySnap = 0;
         try { _repDirtySnap = Number(localStorage.getItem('rp_reports_dirty_at') || 0); } catch (e) {}
         const [mainRes, ntpcRes, repRes] = await rpWithTimeout(Promise.allSettled([
-          setDoc(ref, safeMainPayload, { merge: true }).then(() => {
-            if (typeof updateDoc === 'function') {
-              return updateDoc(ref, {
-                pausedTests: JSON.parse(JSON.stringify(compactPaused)),
-                pausedTest: JSON.parse(JSON.stringify(compactSinglePaused)),
-                submittedPausedAt: JSON.parse(JSON.stringify(state.submittedPausedAt || {}))
-              }).catch(() => {});
-            }
+          setDoc(ref, safeMainPayload).catch((firstErr) => {
+            console.warn("Main doc full setDoc fallback to merge:", firstErr);
+            return setDoc(ref, safeMainPayload, { merge: true });
           }),
           window.saveNtpcToCloud ? window.saveNtpcToCloud() : Promise.resolve(),
           window.rpSyncReportsToCloud ? window.rpSyncReportsToCloud() : Promise.resolve(true)
         ]), 40000, 'save_progress');
-        if (mainRes.status === 'rejected' && ntpcRes.status === 'rejected') {
+        if (mainRes.status === 'rejected') {
           throw mainRes.reason;
+        }
+        if (ntpcRes.status === 'rejected') {
+          console.error("NTPC cloud save failed:", ntpcRes.reason);
         }
         const coreOk = (mainRes.status === 'fulfilled' && ntpcRes.status === 'fulfilled');
         if (coreOk) {
@@ -9473,7 +9506,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               setSyncStatus("☁️ सिंक्ड");
             }
           } catch (e) {
-            if (!silent) setSyncStatus("⚠️ सिंक त्रुटि");
+            console.error("syncFromCloud error:", e);
+            if (!silent) setSyncStatus("⚠️ सिंक त्रुटि: " + (e && e.code ? e.code : "Error"));
           }
         };
 
@@ -9761,7 +9795,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               pausedTest: _cmpSingle,
               pausedTests: _cmpPaused,
               submittedPausedAt: state.submittedPausedAt || {},
-              ntpcProgress: (typeof window.getNtpcProg === 'function') ? window.getNtpcProg() : null,
+              ntpcProgress: null,
               appSettings: getAppSettingsForCloud(),
               updatedAt: Date.now()
             };
@@ -9771,16 +9805,11 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             if (window.getDailyRoutineForCloud) {
               uploadPayload.dailyRoutine = window.getDailyRoutineForCloud();
             }
+            const safeUpload = serializeSafeCloudPayload(uploadPayload);
+            if (typeof data.loginCount === 'number') safeUpload.loginCount = data.loginCount;
+            if (data.lastLoginAt) safeUpload.lastLoginAt = data.lastLoginAt;
             await Promise.all([
-              setDoc(ref, serializeSafeCloudPayload(uploadPayload), { merge: true }).then(() => {
-                if (typeof updateDoc === 'function') {
-                  return updateDoc(ref, {
-                    pausedTests: JSON.parse(JSON.stringify(_cmpPaused)),
-                    pausedTest: JSON.parse(JSON.stringify(_cmpSingle)),
-                    submittedPausedAt: JSON.parse(JSON.stringify(state.submittedPausedAt || {}))
-                  }).catch(() => {});
-                }
-              }),
+              setDoc(ref, safeUpload).catch(() => setDoc(ref, safeUpload, { merge: true })),
               window.saveNtpcToCloud ? window.saveNtpcToCloud() : Promise.resolve()
             ]);
           }
