@@ -7602,7 +7602,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           } catch (e) {}
         }
         if (window.syncAllMediaWithCloud) {
-          await window.syncAllMediaWithCloud();
+          await window.syncAllMediaWithCloud({ force: true });
         }
       });
       window.addEventListener("offline", updateOfflineBadge);
@@ -7910,6 +7910,9 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         localReports.forEach(r => {
           if (!r || !r.id) return;
           const rid = String(r.id);
+          const delTsLoc = Number(deletedMap[rid] || 0);
+          const locTsCheck = Number(r.updatedAt || r.createdAt || 0);
+          if (delTsLoc && delTsLoc >= locTsCheck) return;
           if (!cloudIds.has(rid)) {
             repMap[rid] = r;
             reportsNeedsUpload = true;
@@ -8201,6 +8204,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             await rpWithTimeout(setDoc(doc(db, "public_media", "railpath_custom_tests"), Object.assign({ tests: [], testChunkCount: chunks.length }, cleanMeta), { merge: true }), 25000, 'custom_tests_index');
           }
         }
+        window._rpLastCtUpdatedAt = nowTs;
         if (!silentStatus) setSyncStatus("☁️ सिंक्ड");
         return { ok: true };
       } catch (e) {
@@ -8573,10 +8577,25 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       }
     };
 
-    window.syncAllMediaWithCloud = async function () {
+    let _rpMediaSyncInFlight = false;
+    let _rpMediaSyncQueued = false;
+    let _rpLastMediaSyncAt = 0;
+    window.syncAllMediaWithCloud = async function (opts) {
+      const force = Boolean(opts && opts.force);
       if (!window.railpathMediaBridge) return;
+      if (navigator.onLine === false) return;
+      if (_rpMediaSyncInFlight) {
+        if (force) _rpMediaSyncQueued = true;
+        return;
+      }
+      const nowMs = Date.now();
+      if (!force && _rpLastMediaSyncAt > 0 && (nowMs - _rpLastMediaSyncAt) < 45000) {
+        return;
+      }
       if (!db && window.__rpTryInitFirebase) await window.__rpTryInitFirebase();
       if (!db) return;
+      _rpMediaSyncInFlight = true;
+      _rpLastMediaSyncAt = nowMs;
       try {
         const bridge = window.railpathMediaBridge;
         let pubUiDirty = false;
@@ -8644,6 +8663,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             if (ctSnap.exists()) {
               const ctData = ctSnap.data() || {};
               const cloudUpdatedAt = Number(ctData.updatedAt || 0);
+              if (cloudUpdatedAt > 0) window._rpLastCtUpdatedAt = cloudUpdatedAt;
               let localMetaDirty = false;
               if (Array.isArray(ctData.categories)) {
                 const cloudCats = ctData.categories;
@@ -8666,7 +8686,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
                   const cTs = Number((cc && cc.updatedAt) || cloudUpdatedAt || 0);
                   if (!cc || lTs >= cTs) {
                     catMap.set(lc.id, lc);
-                    if (cc && lTs > cTs) localMetaDirty = true;
+                    if (!cc || lTs > cTs) localMetaDirty = true;
                   }
                 });
                 localStorage.setItem('rp_custom_categories_v1', JSON.stringify(Array.from(catMap.values())));
@@ -8712,7 +8732,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
                   const cTs = Number((ce && ce.updatedAt) || cloudUpdatedAt || 0);
                   if (!ce || lTs >= cTs) {
                     mergedCatOv[k] = le;
-                    if (lTs > cTs) localMetaDirty = true;
+                    if (!ce || lTs > cTs) localMetaDirty = true;
                   }
                 });
                 Object.keys(mergedCatOv).forEach(k => {
@@ -8772,6 +8792,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             if (ctSnap.exists() && (Array.isArray(ctSnap.data().tests) || Number(ctSnap.data().testChunkCount || 0) > 0)) {
               let cloudTests = Array.isArray(ctSnap.data().tests) ? ctSnap.data().tests.slice() : [];
               const chunkCnt = Number(ctSnap.data().testChunkCount || 0);
+              let chunkFetchFailed = false;
               if (chunkCnt > 0) {
                 const chunkDocs = await Promise.all(
                   Array.from({ length: chunkCnt }, (_, ci) => getDoc(doc(db, "public_media", `railpath_custom_tests_c_${ci}`)).catch(() => null))
@@ -8779,8 +8800,14 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
                 chunkDocs.forEach(cSnap => {
                   if (cSnap && cSnap.exists() && Array.isArray(cSnap.data().tests)) {
                     cloudTests = cloudTests.concat(cSnap.data().tests);
+                  } else {
+                    chunkFetchFailed = true;
                   }
                 });
+              }
+              if (chunkFetchFailed) {
+                console.warn('Custom tests sync: chunk fetch incomplete, keeping local tests intact.');
+                throw new Error('incomplete_custom_test_chunks');
               }
               const delIds = new Set(Array.isArray(ctSnap.data().deletedIds) ? ctSnap.data().deletedIds : []);
               let localDel = [];
@@ -9052,6 +9079,12 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         }
       } catch (err) {
         console.error("Media cloud sync error:", err);
+      } finally {
+        _rpMediaSyncInFlight = false;
+        if (_rpMediaSyncQueued) {
+          _rpMediaSyncQueued = false;
+          setTimeout(() => { window.syncAllMediaWithCloud && window.syncAllMediaWithCloud({ force: true }); }, 400);
+        }
       }
     };
 
@@ -9182,14 +9215,23 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         let _repDirtySnap = 0;
         try { _repDirtySnap = Number(localStorage.getItem('rp_reports_dirty_at') || 0); } catch (e) {}
         const [mainRes, ntpcRes, repRes] = await rpWithTimeout(Promise.allSettled([
-          setDoc(ref, safeMainPayload, { merge: true }),
+          setDoc(ref, safeMainPayload, { merge: true }).then(() => {
+            if (typeof updateDoc === 'function') {
+              return updateDoc(ref, {
+                pausedTests: JSON.parse(JSON.stringify(compactPaused)),
+                pausedTest: JSON.parse(JSON.stringify(compactSinglePaused)),
+                submittedPausedAt: JSON.parse(JSON.stringify(state.submittedPausedAt || {}))
+              }).catch(() => {});
+            }
+          }),
           window.saveNtpcToCloud ? window.saveNtpcToCloud() : Promise.resolve(),
           window.rpSyncReportsToCloud ? window.rpSyncReportsToCloud() : Promise.resolve(true)
         ]), 40000, 'save_progress');
         if (mainRes.status === 'rejected' && ntpcRes.status === 'rejected') {
           throw mainRes.reason;
         }
-        if (mainRes.status === 'fulfilled' && ntpcRes.status === 'fulfilled') {
+        const coreOk = (mainRes.status === 'fulfilled' && ntpcRes.status === 'fulfilled');
+        if (coreOk) {
           try { localStorage.removeItem('rp_offline_dirty'); } catch (e) {}
         }
         if (mainRes.status === 'fulfilled' && repRes.status === 'fulfilled' && repRes.value) {
@@ -9201,10 +9243,17 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             }
           } catch (e) {}
         }
-        setSyncStatus("☁️ सिंक्ड");
+        if (coreOk) {
+          setSyncStatus("☁️ सिंक्ड");
+          return true;
+        } else {
+          setSyncStatus("⚠️ आंशिक सिंक त्रुटि (पुनः प्रयास करें)");
+          return false;
+        }
       } catch (err) {
         console.error("Cloud save error:", err);
         setSyncStatus(err && err.code === "timeout" ? "⚠️ सिंक धीमा (लोकल सेव)" : ("⚠️ सिंक त्रुटि: " + (err && err.code ? err.code : "Error")));
+        return false;
       } finally {
         _rpCloudSaving = false;
         if (_rpCloudSaveQueued) {
@@ -9332,13 +9381,29 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             state.submittedPausedAt = mSub;
           }
           if (sData.pausedTests && typeof sData.pausedTests === 'object') {
-            const cleanedCloudPaused = {};
-            Object.keys(sData.pausedTests).forEach(pk => {
-              const p = sData.pausedTests[pk];
-              if (!p) return;
-              cleanedCloudPaused[pk] = (p.isNtpc && p.ntpcShiftId) ? Object.assign({}, p, { randomQuestions: null }) : p;
+            const mergedPaused = {};
+            const allPKeys = new Set([...Object.keys(sData.pausedTests), ...Object.keys(state.pausedTests || {})]);
+            allPKeys.forEach(pk => {
+              const cpRaw = sData.pausedTests[pk];
+              const cp = cpRaw ? ((cpRaw.isNtpc && cpRaw.ntpcShiftId) ? Object.assign({}, cpRaw, { randomQuestions: null }) : cpRaw) : null;
+              const lp = (state.pausedTests && state.pausedTests[pk]) || null;
+              if (cp && !lp) {
+                mergedPaused[pk] = cp;
+              } else if (lp && !cp) {
+                mergedPaused[pk] = lp;
+                needsUp = true;
+              } else if (cp && lp) {
+                const cTs = Number(cp.updatedAt || 0);
+                const lTs = Number(lp.updatedAt || 0);
+                if (lTs >= cTs) {
+                  mergedPaused[pk] = lp;
+                  if (lTs > cTs) needsUp = true;
+                } else {
+                  mergedPaused[pk] = cp;
+                }
+              }
             });
-            state.pausedTests = Object.assign({}, cleanedCloudPaused, state.pausedTests || {});
+            state.pausedTests = mergedPaused;
           }
           saveProgress(true);
           let ntpcUp = false;
@@ -9367,7 +9432,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           return needsUp || ntpcUp || stUp || drUp || appUp;
         };
 
-        window.syncFromCloud = async function(silent) {
+        window.syncFromCloud = async function(silent, opts) {
+          const skipMedia = Boolean(opts && opts.skipMedia);
           if (navigator.onLine === false) {
             if (!silent) setSyncStatus("📴 ऑफलाइन (लोकल सेव)");
             return;
@@ -9396,13 +9462,16 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               return;
             }
             const needsUp = window.applyCloudSnapshotData(sData) || hasDirtyLocal;
+            let savedOk = true;
             if (needsUp) {
-              await window.saveProgressToCloud();
+              savedOk = (await window.saveProgressToCloud()) !== false;
             }
-            if (window.syncAllMediaWithCloud) {
-              await window.syncAllMediaWithCloud().catch(() => {});
+            if (!skipMedia && window.syncAllMediaWithCloud) {
+              await window.syncAllMediaWithCloud({ force: !silent }).catch(() => {});
             }
-            setSyncStatus("☁️ सिंक्ड");
+            if (savedOk) {
+              setSyncStatus("☁️ सिंक्ड");
+            }
           } catch (e) {
             if (!silent) setSyncStatus("⚠️ सिंक त्रुटि");
           }
@@ -9442,7 +9511,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             const upd = Number(d.updatedAt || 0);
             if (upd > 0 && upd !== window._rpLastCtUpdatedAt) {
               window._rpLastCtUpdatedAt = upd;
-              if (window.syncAllMediaWithCloud) window.syncAllMediaWithCloud().catch(() => {});
+              if (window.syncAllMediaWithCloud) window.syncAllMediaWithCloud({ force: true }).catch(() => {});
             }
           }, () => {});
           window._rpUnsubReportsSnap = onSnapshot(rtReportsRef, (snap) => {
@@ -9479,7 +9548,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               const now = Date.now();
               if (!window._rpLastAutoSyncAt || (now - window._rpLastAutoSyncAt) > 4000) {
                 window._rpLastAutoSyncAt = now;
-                window.syncFromCloud(true);
+                window.syncFromCloud(true, { skipMedia: true });
               }
             }
           };
@@ -9491,7 +9560,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           window.addEventListener('online', triggerAutoSync);
           setInterval(() => {
             if (document.visibilityState === 'visible') triggerAutoSync();
-          }, 15000);
+          }, 60000);
           document.getElementById('btn-cloud-sync-now')?.addEventListener('click', () => {
             if (userProfileMenu) userProfileMenu.classList.add('hidden');
             window.syncFromCloud && window.syncFromCloud(false);
@@ -9529,6 +9598,26 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             }
           });
           state.progress = merged;
+          const cloudPracProgress = data.practiceProgress || {};
+          const mergedPrac = Object.assign({}, cloudPracProgress);
+          Object.keys(state.practiceProgress || {}).forEach((k) => {
+            const loc = state.practiceProgress[k];
+            const cld = cloudPracProgress[k];
+            if (!cld) {
+              mergedPrac[k] = loc;
+              progressNeedsUpload = true;
+            } else {
+              const locTs = (loc && (loc.completedAt || loc.timestamp || loc.updatedAt)) || 0;
+              const cldTs = (cld && (cld.completedAt || cld.timestamp || cld.updatedAt)) || 0;
+              const mAtts = window.rpMergeAttempts(loc, cld);
+              const latest = mAtts[0] || ((locTs >= cldTs) ? loc : cld);
+              mergedPrac[k] = Object.assign({}, latest, { attempts: mAtts });
+              if (locTs > cldTs || mAtts.length > window.rpGetAttempts(cld).length) {
+                progressNeedsUpload = true;
+              }
+            }
+          });
+          state.practiceProgress = mergedPrac;
           if (data.submittedPausedAt && typeof data.submittedPausedAt === 'object') {
             const mSub = Object.assign({}, state.submittedPausedAt || {});
             Object.keys(data.submittedPausedAt).forEach(sk => {
@@ -9539,13 +9628,29 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             state.submittedPausedAt = mSub;
           }
           if (data.pausedTests && typeof data.pausedTests === 'object') {
-            const cleanedCloudPaused = {};
-            Object.keys(data.pausedTests).forEach(pk => {
-              const p = data.pausedTests[pk];
-              if (!p) return;
-              cleanedCloudPaused[pk] = (p.isNtpc && p.ntpcShiftId) ? Object.assign({}, p, { randomQuestions: null }) : p;
+            const mergedInitPaused = {};
+            const allInitPKeys = new Set([...Object.keys(data.pausedTests), ...Object.keys(state.pausedTests || {})]);
+            allInitPKeys.forEach(pk => {
+              const cpRaw = data.pausedTests[pk];
+              const cp = cpRaw ? ((cpRaw.isNtpc && cpRaw.ntpcShiftId) ? Object.assign({}, cpRaw, { randomQuestions: null }) : cpRaw) : null;
+              const lp = (state.pausedTests && state.pausedTests[pk]) || null;
+              if (cp && !lp) {
+                mergedInitPaused[pk] = cp;
+              } else if (lp && !cp) {
+                mergedInitPaused[pk] = lp;
+                progressNeedsUpload = true;
+              } else if (cp && lp) {
+                const cTs = Number(cp.updatedAt || 0);
+                const lTs = Number(lp.updatedAt || 0);
+                if (lTs >= cTs) {
+                  mergedInitPaused[pk] = lp;
+                  if (lTs > cTs) progressNeedsUpload = true;
+                } else {
+                  mergedInitPaused[pk] = cp;
+                }
+              }
             });
-            state.pausedTests = Object.assign({}, cleanedCloudPaused, state.pausedTests || {});
+            state.pausedTests = mergedInitPaused;
           }
           if (!state.pausedTest && data.pausedTest) {
             state.pausedTest = data.pausedTest;
@@ -9651,9 +9756,11 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               : (state.pausedTest || null);
             const uploadPayload = {
               progress: state.progress,
+              practiceProgress: state.practiceProgress || {},
               negativeMarking: state.negativeMarking,
               pausedTest: _cmpSingle,
               pausedTests: _cmpPaused,
+              submittedPausedAt: state.submittedPausedAt || {},
               ntpcProgress: (typeof window.getNtpcProg === 'function') ? window.getNtpcProg() : null,
               appSettings: getAppSettingsForCloud(),
               updatedAt: Date.now()
@@ -9669,7 +9776,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
                 if (typeof updateDoc === 'function') {
                   return updateDoc(ref, {
                     pausedTests: JSON.parse(JSON.stringify(_cmpPaused)),
-                    pausedTest: JSON.parse(JSON.stringify(_cmpSingle))
+                    pausedTest: JSON.parse(JSON.stringify(_cmpSingle)),
+                    submittedPausedAt: JSON.parse(JSON.stringify(state.submittedPausedAt || {}))
                   }).catch(() => {});
                 }
               }),
@@ -9686,7 +9794,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           setSyncStatus("☁️ सिंक्ड");
           if (typeof renderHome === 'function' && !document.getElementById('homeView')?.classList.contains('hidden')) renderHome();
           if (window.syncRailPathToSyllabus) window.syncRailPathToSyllabus(state.progress);
-          if (window.syncAllMediaWithCloud) window.syncAllMediaWithCloud();
+          if (window.syncAllMediaWithCloud) window.syncAllMediaWithCloud({ force: true });
         } catch (err) {
           console.error("Cloud load error:", err);
           setSyncStatus("⚠️ लोड त्रुटि");
