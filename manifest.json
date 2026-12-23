@@ -1,26 +1,36 @@
 {
   "name": "RailPath Test Series",
   "short_name": "RailPath",
-  "description": "Railway Exam Preparation App (Mock Tests, NTPC PYQ, ALP PYQ, Syllabus Tracker, PDF Library)",
+  "description": "193 Mock Tests & 10,254 Questions Practice App",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
-  "lang": "hi",
+  "background_color": "#ffffff",
+  "theme_color": "#f1f5f9",
   "icons": [
     {
       "src": "icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
