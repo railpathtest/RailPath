@@ -12842,52 +12842,14 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           document.querySelectorAll('img[data-rp-logo-copy]').forEach(function(el) { el.src = rawLogoSrc; });
         }
 
-        function setManifest(icon192, icon512) {
-          try {
-            const manifestObj = {
-              name: "RailPath Test Series",
-              short_name: "RailPath",
-              description: "193 Mock Tests & 10,254 Questions Practice App",
-              start_url: location.href,
-              display: "standalone",
-              background_color: (function(){ try { var t = localStorage.getItem('rrb_sci_theme'); return t === 'dark' ? '#0f172a' : (t === 'sepia' ? '#f4ebd9' : '#f1f5f9'); } catch(e){ return '#f4ebd9'; } })(),
-              theme_color: (function(){ try { var t = localStorage.getItem('rrb_sci_theme'); return t === 'dark' ? '#0f172a' : (t === 'sepia' ? '#f4ebd9' : '#f1f5f9'); } catch(e){ return '#f4ebd9'; } })(),
-              icons: [
-                { src: icon192, sizes: "192x192", type: "image/png", purpose: "any maskable" },
-                { src: icon512, sizes: "512x512", type: "image/png", purpose: "any maskable" }
-              ]
-            };
-            const mLink = document.getElementById('rpManifestLink');
-            if (mLink && !mLink.getAttribute('href')) {
-              mLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
-            }
-          } catch (e) {}
-        }
-
-        if (rawLogoSrc) {
-          setManifest(rawLogoSrc, rawLogoSrc);
-          const img = new Image();
-          img.onload = function() {
-            try {
-              const makePng = (sz) => {
-                const c = document.createElement('canvas');
-                c.width = sz; c.height = sz;
-                const ctx = c.getContext('2d');
-                ctx.drawImage(img, 0, 0, sz, sz);
-                return c.toDataURL('image/png');
-              };
-              setManifest(makePng(192), makePng(512));
-            } catch (e) {}
-          };
-          img.src = rawLogoSrc;
-        }
+        // External manifest.json is used directly via <link id="rpManifestLink" rel="manifest" href="manifest.json"/>
       })();
 
       // Offline mode ready: inline CSS fallback + localStorage/IndexedDB persistence works on both https:// and file://
       // Register Service Worker on https:// or localhost for full offline refresh support
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
         window.addEventListener('load', () => {
-          const RP_BUILD_VER = '2026-12-22-v14';
+          const RP_BUILD_VER = '2026-12-23-v15';
           try {
             if (localStorage.getItem('rp_sw_build_ver') !== RP_BUILD_VER && 'caches' in window) {
               caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))).catch(() => {});
