@@ -12778,7 +12778,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           toast = document.createElement('div');
           toast.id = 'rpBackExitToast';
           toast.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 z-[9999] px-4 py-2 rounded-full bg-slate-900/90 text-white text-xs font-semibold shadow-lg pointer-events-none transition-opacity duration-200';
-          toast.textContent = 'ऐप से बाहर निकलने के लिए फिर से Back दबाएँ';
+          toast.textContent = 'बाहर निकलने के लिए फिर से Back दबाएँ';
           document.body.appendChild(toast);
         }
         toast.style.opacity = '1';
@@ -12849,10 +12849,79 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         const targetScroll = cameFromTestsSection ? savedTestsScroll : savedHomeScroll;
         restoreScroll(targetScroll);
       });
+      function closeModalStep(modalId, btnIds) {
+        const el = document.getElementById(modalId);
+        if (!el || el.classList.contains('hidden')) return false;
+        const list = Array.isArray(btnIds) ? btnIds : [btnIds];
+        let clicked = false;
+        for (const bid of list) {
+          const btn = document.getElementById(bid);
+          if (btn) {
+            btn.click();
+            clicked = true;
+            break;
+          }
+        }
+        if (!el.classList.contains('hidden') && !clicked) {
+          el.classList.add('hidden');
+        }
+        return true;
+      }
+
       window.addEventListener('popstate', () => {
         isHandlingPopstate = true;
         setTimeout(() => { isHandlingPopstate = false; }, 120);
         const rearm = () => ensureGuard(true);
+
+        // 1. Close topmost open modals, dialogs, and dropdowns FIRST (one step at a time)
+        const modalSteps = [
+          ['pdfPinModal', ['pdfPinCancelXBtn', 'pdfPinCancelBtn']],
+          ['pdfDeleteModal', ['pdfDeleteCancelBtn']],
+          ['pdfEditModal', ['pdfEditCancelXBtn', 'pdfEditCancelBtn']],
+          ['pdfViewerModal', ['pdfViewerCloseBtn']],
+          ['htmlSectionViewerModal', ['htmlViewerCloseBtn']],
+          ['admMoveFolderModal', ['admMoveFolderCloseBtn', 'admMoveFolderCancelBtn']],
+          ['admEditQuestionModal', ['admEditQCloseBtn']],
+          ['admEditTestModal', ['admEditTestCloseBtn']],
+          ['admEditCatModal', ['admEditCatCloseBtn']],
+          ['submitModal', ['cancelSubmitBtn']],
+          ['pauseModal', ['resumeFromModalBtn']],
+          ['resetModal', ['cancelResetBtn']],
+          ['mobilePaletteModal', ['closeMobilePaletteBtn']],
+          ['revMobilePaletteModal', ['closeRevMobilePaletteBtn']],
+          ['reportQuestionModal', ['reportCancelXBtn', 'reportCancelBtn']],
+          ['studentFeedbackModal', ['stuFbCloseBtn']],
+          ['resultShareModal', ['resShareCloseBtn']],
+          ['shareAppModal', ['shareModalCloseBtn']],
+          ['clearCacheModal', ['cancelClearCacheBtn']],
+          ['globalSearchModal', ['closeGlobalSearchBtn']],
+          ['completedTestsModal', ['closeCompletedTestsBtn']],
+          ['user-profile-menu', []]
+        ];
+        for (const [mId, bIds] of modalSteps) {
+          if (closeModalStep(mId, bIds)) {
+            if (mId === 'user-profile-menu') {
+              document.getElementById('user-avatar-btn')?.setAttribute('aria-expanded', 'false');
+            }
+            rearm();
+            return;
+          }
+        }
+        if (isVisible('customMixModal')) {
+          if (window.closeCustomMixPage) window.closeCustomMixPage();
+          else document.getElementById('closeCustomMixBtn')?.click();
+          rearm();
+          return;
+        }
+
+        // 2. Close mobile sidebar drawer if open
+        if (isSidebarOpen()) {
+          document.getElementById('closeSidebarBtn')?.click();
+          rearm();
+          return;
+        }
+
+        // 3. Close top-level overlay pages (Syllabus, PDF Library, Admin Panel) one step at a time
         if (isVisible('syllabusTrackerView')) {
           if (window.closeSyllabusTracker) window.closeSyllabusTracker();
           rearm();
@@ -12868,81 +12937,34 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           rearm();
           return;
         }
-        // 1. Close open modals first
-        if (isVisible('submitModal')) {
-          document.getElementById('cancelSubmitBtn')?.click();
-          rearm();
-          return;
-        }
-        if (isVisible('pauseModal')) {
-          document.getElementById('resumeFromModalBtn')?.click();
-          rearm();
-          return;
-        }
-        if (isVisible('mobilePaletteModal')) {
-          document.getElementById('closeMobilePaletteBtn')?.click();
-          rearm();
-          return;
-        }
-        if (isVisible('resetModal')) {
-          document.getElementById('cancelResetBtn')?.click();
-          rearm();
-          return;
-        }
-        if (isVisible('admEditQuestionModal')) {
-          document.getElementById('admEditQCloseBtn')?.click();
-          rearm();
-          return;
-        }
-        if (isVisible('shareAppModal')) {
-          document.getElementById('shareModalCloseBtn')?.click();
-          rearm();
-          return;
-        }
-        if (isVisible('completedTestsModal')) {
-          document.getElementById('closeCompletedTestsBtn')?.click();
-          rearm();
-          return;
-        }
-        if (isVisible('customMixModal')) {
-          if (window.closeCustomMixPage) window.closeCustomMixPage();
-          else document.getElementById('closeCustomMixBtn')?.click();
-          rearm();
-          return;
-        }
-        // 2. Close mobile sidebar drawer if open
-        if (isSidebarOpen()) {
-          document.getElementById('closeSidebarBtn')?.click();
-          rearm();
-          return;
-        }
-        // 3. If in active quiz -> pause & return to exact previous view & scroll
+
+        // 4. Quiz / Review / Result step-by-step back with scroll restore
         if (isVisible('testView')) {
           document.getElementById('backPauseBtn')?.click();
           restoreScroll(cameFromTestsSection ? savedTestsScroll : savedHomeScroll);
           rearm();
           return;
         }
-        // 3b. If in separate reviewPageView -> return to resultView
         if (isVisible('reviewPageView')) {
           document.getElementById('revBackToSummaryBtn')?.click();
           rearm();
           return;
         }
-        // 4. If in result/review view -> return to exact previous view & scroll
         if (isVisible('resultView')) {
           document.getElementById('backHomeBtn')?.click();
           restoreScroll(cameFromTestsSection ? savedTestsScroll : savedHomeScroll);
           rearm();
           return;
         }
-        // 5. If analytics panel is open -> close it
+
+        // 5. Analytics panel -> close it
         if (isVisible('analyticsPanel')) {
           document.getElementById('closeAnalyticsBtn')?.click();
           rearm();
           return;
         }
-        // 6. If category tests list is open -> go back to Home dashboard at saved scroll
+
+        // 6. Category tests list -> Home dashboard at saved scroll
         if (isVisible('testsSection')) {
           document.getElementById('backToHomeDashboardBtn')?.click();
           restoreScroll(savedHomeScroll);
@@ -12950,7 +12972,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           return;
         }
 
-        // 7. On Home dashboard: 1st back warns & lets 2nd back within 2.5s exit natively
+        // 7. Home page: Double Back within 2.5s exits natively
         if (window.__rpBackExitTimer) {
           clearTimeout(window.__rpBackExitTimer);
           window.__rpBackExitTimer = null;
@@ -12959,7 +12981,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         showBackExitToast();
         window.__rpBackExitTimer = setTimeout(() => {
           window.__rpBackExitTimer = null;
-          ensureGuard();
+          ensureGuard(false);
         }, 2500);
       });
     })();
