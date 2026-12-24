@@ -3600,6 +3600,15 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 </div>
 <div class="hidden flex flex-wrap gap-1 mb-3 pb-2.5 border-b border-slate-100" id="revPaletteSubBar"></div>
 <div class="grid grid-cols-5 gap-2" id="revPaletteGrid"></div>
+<div class="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
+<div class="font-bold text-slate-600 mb-1">⌨️ कीबोर्ड शॉर्टकट</div>
+<div class="flex justify-between"><span>प्रश्न बदलें:</span><strong>← / → / Enter / P / N</strong></div>
+<div class="flex justify-between"><span>री-अटेम्प्ट ऑन/ऑफ़:</span><strong>R</strong></div>
+<div class="flex justify-between"><span>उत्तर चुनें (री-अटेम्प्ट):</span><strong>1–4 / A–D</strong></div>
+<div class="flex justify-between"><span>फिर चुनें (री-अटेम्प्ट):</span><strong>X / C</strong></div>
+<div class="flex justify-between"><span>भाषा / थीम बदलें:</span><strong>L / T</strong></div>
+<div class="flex justify-between"><span>पैलेट बंद / वापस:</span><strong>Esc</strong></div>
+</div>
 </aside>
 </main>
 </div>
@@ -10250,15 +10259,118 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         }, { passive: true });
       }
 
+      // --- Mobile Swipe inside Review Mode ---
+      function isAnyReviewModalOpen() {
+        const modalIds = ['revMobilePaletteModal', 'reportQuestionModal'];
+        return modalIds.some(id => {
+          const el = document.getElementById(id);
+          return el && !el.classList.contains('hidden');
+        });
+      }
+      function isReviewPageActive() {
+        const rp = document.getElementById('reviewPageView');
+        return Boolean(rp && !rp.classList.contains('hidden') && !isAnyReviewModalOpen());
+      }
+
+      const revSwipeEl = document.getElementById('reviewPageView');
+      if (revSwipeEl) {
+        let revTouchStartX = 0, revTouchStartY = 0, revTouchStartTime = 0, revTouchValid = false;
+        revSwipeEl.addEventListener('touchstart', (e) => {
+          revTouchValid = false;
+          if (!isReviewPageActive() || !e.touches || e.touches.length !== 1) return;
+          const target = e.target;
+          if (target && target.closest && (target.closest('.overflow-x-auto') || target.closest('#revMobileTopFilters') || target.closest('input, textarea, select'))) {
+            return;
+          }
+          revTouchStartX = e.touches[0].clientX;
+          revTouchStartY = e.touches[0].clientY;
+          revTouchStartTime = Date.now();
+          revTouchValid = true;
+        }, { passive: true });
+
+        revSwipeEl.addEventListener('touchend', (e) => {
+          if (!revTouchValid || !isReviewPageActive() || !e.changedTouches || !e.changedTouches.length) {
+            revTouchValid = false;
+            return;
+          }
+          revTouchValid = false;
+          const dx = e.changedTouches[0].clientX - revTouchStartX;
+          const dy = e.changedTouches[0].clientY - revTouchStartY;
+          const dt = Date.now() - revTouchStartTime;
+          if (dt > 650 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+          if (dx < 0) {
+            document.getElementById('revNextBtn')?.click();
+          } else if (dx > 0) {
+            document.getElementById('revPrevBtn')?.click();
+          }
+        }, { passive: true });
+
+        revSwipeEl.addEventListener('touchcancel', () => {
+          revTouchValid = false;
+        }, { passive: true });
+      }
+
       document.addEventListener('keydown', (e) => {
         const revPageEl = document.getElementById('reviewPageView');
         if (revPageEl && !revPageEl.classList.contains('hidden')) {
-          if (e.key === 'Enter' || e.key === 'ArrowRight') {
+          const tag = document.activeElement?.tagName;
+          const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(document.activeElement?.isContentEditable);
+          if (e.key === 'Escape') {
+            const revPalModal = document.getElementById('revMobilePaletteModal');
+            if (revPalModal && !revPalModal.classList.contains('hidden')) {
+              e.preventDefault();
+              document.getElementById('closeRevMobilePaletteBtn')?.click();
+              return;
+            }
+            const repModal = document.getElementById('reportQuestionModal');
+            if (repModal && !repModal.classList.contains('hidden')) return;
+            if (!isTyping) {
+              e.preventDefault();
+              document.getElementById('revBackToSummaryBtn')?.click();
+            }
+            return;
+          }
+          if (isAnyReviewModalOpen() || isTyping) return;
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+          const revKey = e.key;
+          const revKeyLower = revKey.toLowerCase();
+          const revOptKeys = { '1': 0, '2': 1, '3': 2, '4': 3, 'a': 0, 'b': 1, 'c': 2, 'd': 3 };
+
+          if (revKey === 'Enter' || revKey === 'ArrowRight' || revKeyLower === 'n') {
             e.preventDefault();
             document.getElementById('revNextBtn')?.click();
-          } else if (e.key === 'ArrowLeft') {
+          } else if (revKey === 'ArrowLeft' || revKeyLower === 'p') {
             e.preventDefault();
             document.getElementById('revPrevBtn')?.click();
+          } else if (revKeyLower === 'r') {
+            e.preventDefault();
+            document.getElementById('revReattemptBtn')?.click();
+          } else if (revKeyLower === 'l') {
+            e.preventDefault();
+            document.getElementById('revLangBtn')?.click();
+          } else if (revKeyLower === 't') {
+            e.preventDefault();
+            document.getElementById('revThemeBtn')?.click();
+          } else if ((revKeyLower === 'x' || revKey === 'Backspace') && state.revReattemptMode) {
+            const retryBtn = document.getElementById('revRetrySingleBtn');
+            if (retryBtn) {
+              e.preventDefault();
+              retryBtn.click();
+            }
+          } else if (state.revReattemptMode && Object.prototype.hasOwnProperty.call(revOptKeys, revKeyLower)) {
+            const oi = revOptKeys[revKeyLower];
+            const optBtn = revPageEl.querySelector(`[data-rev-opt="${oi}"]`);
+            if (optBtn && !optBtn.disabled) {
+              e.preventDefault();
+              optBtn.click();
+            } else if (revKeyLower === 'c') {
+              const retryBtn = document.getElementById('revRetrySingleBtn');
+              if (retryBtn) {
+                e.preventDefault();
+                retryBtn.click();
+              }
+            }
           }
           return;
         }
