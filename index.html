@@ -594,9 +594,33 @@
     body.dark-mode { background-color: var(--rp-bg-page) !important; color: #e2e8f0 !important; }
     body.dark-mode .bg-white { background-color: var(--rp-bg-card) !important; color: #e2e8f0 !important; }
     sub { font-size: 0.72em !important; line-height: 0; vertical-align: sub; }
-    body.dark-mode svg { color: #0f172a !important; }
-    body.dark-mode #solText svg, body.dark-mode #revList svg, body.dark-mode #reviewList svg, body.dark-mode #practiceSolBox svg, body.dark-mode #qText svg, body.dark-mode .q-html svg, body.dark-mode .sol-html svg { background: #ffffff !important; background-color: #ffffff !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important; border-radius: 8px !important; }
-    body.dark-mode .sol-html table, body.dark-mode #practiceSolBox table, body.dark-mode #solText table, body.dark-mode #reviewList table { color: #0f172a !important; }
+    body.dark-mode svg { color: inherit !important; }
+    body.dark-mode #solText svg, body.dark-mode #revList svg, body.dark-mode #reviewList svg, body.dark-mode #practiceSolBox svg, body.dark-mode #qText svg, body.dark-mode .q-html svg, body.dark-mode .sol-html svg,
+    body.sepia-mode #solText svg, body.sepia-mode #revList svg, body.sepia-mode #reviewList svg, body.sepia-mode #practiceSolBox svg, body.sepia-mode #qText svg, body.sepia-mode .q-html svg, body.sepia-mode .sol-html svg,
+    #solText svg, #revList svg, #reviewList svg, #practiceSolBox svg, #qText svg, .q-html svg, .sol-html svg {
+      background: transparent !important;
+      background-color: transparent !important;
+      color: inherit !important;
+      border: none !important;
+      border-radius: 0 !important;
+    }
+    body.dark-mode .sol-html table, body.dark-mode #practiceSolBox table, body.dark-mode #solText table, body.dark-mode #reviewList table,
+    body.sepia-mode .sol-html table, body.sepia-mode #practiceSolBox table, body.sepia-mode #solText table, body.sepia-mode #reviewList table {
+      background: transparent !important;
+      color: inherit !important;
+    }
+    body.dark-mode .sol-html td, body.dark-mode .sol-html th, body.dark-mode #practiceSolBox td, body.dark-mode #practiceSolBox th,
+    body.dark-mode #reviewList td, body.dark-mode #reviewList th {
+      background: transparent !important;
+      color: inherit !important;
+      border-color: rgba(148, 163, 184, 0.45) !important;
+    }
+    body.sepia-mode .sol-html td, body.sepia-mode .sol-html th, body.sepia-mode #practiceSolBox td, body.sepia-mode #practiceSolBox th,
+    body.sepia-mode #reviewList td, body.sepia-mode #reviewList th {
+      background: transparent !important;
+      color: inherit !important;
+      border-color: rgba(107, 88, 64, 0.40) !important;
+    }
     body.dark-mode .bg-slate-50, body.dark-mode #testView, body.dark-mode #chapterOneLinerView, body.dark-mode #pdfLibraryView, body.dark-mode #adminPanelView { background-color: var(--rp-bg-page) !important; }
     body.dark-mode #chapterOneLinerView select, body.dark-mode #chapterOneLinerView input, body.dark-mode #pdfLibraryView select, body.dark-mode #pdfLibraryView input, body.dark-mode #adminPanelView select, body.dark-mode #adminPanelView input, body.dark-mode #adminPanelView textarea { background-color: var(--rp-input-bg) !important; color: var(--rp-text-main) !important; border-color: var(--rp-input-border) !important; }
     body.dark-mode .bg-slate-100 { background-color: var(--rp-bg-muted) !important; color: #e2e8f0 !important; }
@@ -677,10 +701,10 @@
     body.dark-mode .border-rose-200, body.dark-mode .border-rose-300 { border-color: #881337 !important; }
     body.dark-mode #reviewList .opt-html { color: inherit !important; }
     body.dark-mode .q-html td, body.dark-mode .q-html th, body.dark-mode .sol-html td, body.dark-mode .sol-html th { border-color: #475569 !important; color: #e2e8f0 !important; }
-    body.dark-mode .sol-html table { background-color: #1e293b !important; color: #e2e8f0 !important; }
+    body.dark-mode .sol-html table { background-color: transparent !important; color: inherit !important; }
     body.dark-mode .bg-indigo-50\/80 { background-color: #1e1b4b !important; color: #e2e8f0 !important; }
     body.dark-mode .bg-emerald-100\/80 { background-color: #065f46 !important; color: #d1fae5 !important; }
-    body.dark-mode .sol-html svg.bg-white { background-color: #ffffff !important; }
+    body.dark-mode .sol-html svg.bg-white { background-color: transparent !important; }
     body.dark-mode .bg-white\/80 { background-color: #1e293b !important; color: #e2e8f0 !important; }
     body.dark-mode .bg-amber-50\/50 { background-color: #451a03 !important; color: #fef3c7 !important; }
     body.dark-mode .bg-rose-50\/50 { background-color: #4c0519 !important; color: #ffe4e6 !important; }
@@ -3600,6 +3624,13 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 </div>
 <div class="hidden flex flex-wrap gap-1 mb-3 pb-2.5 border-b border-slate-100" id="revPaletteSubBar"></div>
 <div class="grid grid-cols-5 gap-2" id="revPaletteGrid"></div>
+<div class="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
+<div class="font-bold text-slate-600 mb-1">⌨️ कीबोर्ड शॉर्टकट</div>
+<div class="flex justify-between"><span>अगला / पिछला:</span><strong>→ / ← / N / P</strong></div>
+<div class="flex justify-between"><span>री-अटेम्प्ट टॉगल:</span><strong>R</strong></div>
+<div class="flex justify-between"><span>उत्तर (री-अटेम्प्ट):</span><strong>1–4 / A–D</strong></div>
+<div class="flex justify-between"><span>वापस सारांश:</span><strong>B / Esc</strong></div>
+</div>
 </aside>
 </main>
 </div>
@@ -5272,6 +5303,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       });
 
       const subjTabsEl = document.getElementById('subjectTabs');
+      const _prevSubjScrollLeft = subjTabsEl ? subjTabsEl.scrollLeft : 0;
       const testsSecEl = document.getElementById('testsSection');
       if (testsSecEl && testsSecEl.classList.contains('hidden')) return;
       const cfBanner = document.getElementById('rpChapterFilterBanner');
@@ -5371,17 +5403,9 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             state.subjectFilter = btn.dataset.subj;
             renderHome();
           });
-          if (btn.dataset.subj === state.subjectFilter) {
-            requestAnimationFrame(() => {
-              try {
-                const p = btn.parentElement;
-                if (p && p.scrollWidth > p.clientWidth) {
-                  p.scrollLeft = Math.max(0, btn.offsetLeft - (p.clientWidth - btn.offsetWidth) / 2);
-                }
-              } catch (e) {}
-            });
-          }
+          // Subject tab auto-scroll disabled
         });
+        subjTabsEl.scrollLeft = _prevSubjScrollLeft;
       }
 
       const q = state.searchQuery.trim().toLowerCase();
@@ -10250,15 +10274,60 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         }, { passive: true });
       }
 
+      // --- Mobile Left/Right Swipe inside Review Mode (#reviewPageView) ---
+      const revPageSwipeEl = document.getElementById('reviewPageView');
+      if (revPageSwipeEl && !revPageSwipeEl.dataset.swipeBound) {
+        revPageSwipeEl.dataset.swipeBound = '1';
+        let rStartX = 0, rStartY = 0, rStartTime = 0, rIgnore = false;
+        revPageSwipeEl.addEventListener('touchstart', (e) => {
+          if (!e.touches || e.touches.length !== 1) return;
+          const t = e.target;
+          // Ignore swipe when touching horizontal-scroll containers (tables, filter pill bars, palettes)
+          rIgnore = Boolean(t && t.closest && t.closest('table, .overflow-x-auto, #revMobilePaletteModal, #reportQuestionModal, #revMobileTopFilters'));
+          rStartX = e.touches[0].clientX;
+          rStartY = e.touches[0].clientY;
+          rStartTime = Date.now();
+        }, { passive: true });
+        revPageSwipeEl.addEventListener('touchend', (e) => {
+          if (rIgnore || revPageSwipeEl.classList.contains('hidden') || !e.changedTouches || !e.changedTouches.length) return;
+          const rm = document.getElementById('revMobilePaletteModal');
+          const rp = document.getElementById('reportQuestionModal');
+          if ((rm && !rm.classList.contains('hidden')) || (rp && !rp.classList.contains('hidden'))) return;
+          const dx = e.changedTouches[0].clientX - rStartX;
+          const dy = e.changedTouches[0].clientY - rStartY;
+          const dt = Date.now() - rStartTime;
+          if (dt > 650 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+          if (dx < 0) {
+            document.getElementById('revNextBtn')?.click();
+          } else {
+            document.getElementById('revPrevBtn')?.click();
+          }
+        }, { passive: true });
+      }
+
       document.addEventListener('keydown', (e) => {
         const revPageEl = document.getElementById('reviewPageView');
         if (revPageEl && !revPageEl.classList.contains('hidden')) {
-          if (e.key === 'Enter' || e.key === 'ArrowRight') {
+          const rTag = document.activeElement?.tagName;
+          if (rTag === 'INPUT' || rTag === 'TEXTAREA' || rTag === 'SELECT') return;
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
+          const rkl = String(e.key || '').toLowerCase();
+          if (e.key === 'Enter' || e.key === 'ArrowRight' || rkl === 'n') {
             e.preventDefault();
             document.getElementById('revNextBtn')?.click();
-          } else if (e.key === 'ArrowLeft') {
+          } else if (e.key === 'ArrowLeft' || rkl === 'p') {
             e.preventDefault();
             document.getElementById('revPrevBtn')?.click();
+          } else if (rkl === 'r') {
+            e.preventDefault();
+            document.getElementById('revReattemptBtn')?.click();
+          } else if (e.key === 'Escape' || rkl === 'b') {
+            e.preventDefault();
+            document.getElementById('revBackToSummaryBtn')?.click();
+          } else if (state.revReattemptMode && ['1','2','3','4','a','b','c','d'].includes(rkl)) {
+            const mapOpt = { '1': 0, '2': 1, '3': 2, '4': 3, 'a': 0, 'b': 1, 'c': 2, 'd': 3 };
+            const optBtn = document.querySelector(`#reviewList [data-rev-opt="${mapOpt[rkl]}"]`);
+            if (optBtn) { e.preventDefault(); optBtn.click(); }
           }
           return;
         }
@@ -20524,6 +20593,11 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 
 
     const _prevScrollY = window.scrollY || window.pageYOffset || 0;
+    const _sameCat = (window.__rpLastPillCat === activeCat);
+    const _prevPillScrolls = _sameCat
+      ? Array.from(cont.querySelectorAll('.overflow-x-auto')).map(el => el.scrollLeft)
+      : [];
+    window.__rpLastPillCat = activeCat;
     cont.innerHTML = `
       <div class="space-y-4">
         <!-- 3-Column Stats & Reset Row -->
@@ -20592,22 +20666,19 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       window.scrollTo({ top: _prevScrollY, behavior: 'auto' });
     }
 
-    // Keep active mode, subject, and sub-category pills horizontally visible without scrolling the page vertically
-    requestAnimationFrame(() => {
-      try {
-        const scrollHorizOnly = (el) => {
-          const p = el && el.parentElement;
-          if (p && p.scrollWidth > p.clientWidth) {
-            p.scrollLeft = Math.max(0, el.offsetLeft - (p.clientWidth - el.offsetWidth) / 2);
+    // Horizontal pill auto-scroll disabled by user request (preserve manual scroll position in every category)
+    if (_sameCat && _prevPillScrolls.length) {
+      const _restorePillScrolls = () => {
+        const bars = cont.querySelectorAll('.overflow-x-auto');
+        bars.forEach((bar, idx) => {
+          if (idx < _prevPillScrolls.length && typeof _prevPillScrolls[idx] === 'number') {
+            bar.scrollLeft = _prevPillScrolls[idx];
           }
-        };
-        scrollHorizOnly(Array.from(cont.querySelectorAll('[data-ntpc-mode]')).find(b => b.getAttribute('data-ntpc-mode') === ui.mode));
-        scrollHorizOnly(cont.querySelector(`[data-ntpc-subj="${ui.subj}"]`));
-        scrollHorizOnly(cont.querySelector(`[data-ntpc-gksub="${ui.gkSub}"]`));
-        scrollHorizOnly(cont.querySelector(`[data-ntpc-mathsub="${ui.mathSub}"]`));
-        scrollHorizOnly(cont.querySelector(`[data-ntpc-sciencesub="${ui.scienceSub}"]`));
-      } catch (e) {}
-    });
+        });
+      };
+      _restorePillScrolls();
+      requestAnimationFrame(_restorePillScrolls);
+    }
 
     // Bind Events
 
