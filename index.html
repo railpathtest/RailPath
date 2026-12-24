@@ -5383,9 +5383,12 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           if (btn.dataset.subj === state.subjectFilter) {
             requestAnimationFrame(() => {
               try {
-                const p = btn.parentElement;
+                const p = btn.closest('.overflow-x-auto') || btn.parentElement;
                 if (p && p.scrollWidth > p.clientWidth) {
-                  p.scrollLeft = Math.max(0, btn.offsetLeft - (p.clientWidth - btn.offsetWidth) / 2);
+                  const pRect = p.getBoundingClientRect();
+                  const bRect = btn.getBoundingClientRect();
+                  const target = p.scrollLeft + (bRect.left - pRect.left) - (p.clientWidth - bRect.width) / 2;
+                  p.scrollLeft = Math.max(0, Math.min(p.scrollWidth - p.clientWidth, target));
                 }
               } catch (e) {}
             });
@@ -20704,20 +20707,28 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       window.scrollTo({ top: _prevScrollY, behavior: 'auto' });
     }
 
-    // Keep active mode, subject, and sub-category pills horizontally visible without scrolling the page vertically
+    // Keep active mode, subject, and sub-category pills right at the front of their horizontal row
     requestAnimationFrame(() => {
       try {
-        const scrollHorizOnly = (el) => {
-          const p = el && el.parentElement;
-          if (p && p.scrollWidth > p.clientWidth) {
-            p.scrollLeft = Math.max(0, el.offsetLeft - (p.clientWidth - el.offsetWidth) / 2);
+        const pinActiveFirst = (el) => {
+          if (!el) return;
+          const p = el.closest('.overflow-x-auto');
+          if (!p) return;
+          // Direct child of the flex scroll container (handles wrapper divs like mode tabs)
+          let item = el;
+          while (item.parentElement && item.parentElement !== p) {
+            item = item.parentElement;
           }
+          if (item.parentElement === p) {
+            item.style.order = '-1';
+          }
+          p.scrollLeft = 0;
         };
-        scrollHorizOnly(Array.from(cont.querySelectorAll('[data-ntpc-mode]')).find(b => b.getAttribute('data-ntpc-mode') === ui.mode));
-        scrollHorizOnly(cont.querySelector(`[data-ntpc-subj="${ui.subj}"]`));
-        scrollHorizOnly(cont.querySelector(`[data-ntpc-gksub="${ui.gkSub}"]`));
-        scrollHorizOnly(cont.querySelector(`[data-ntpc-mathsub="${ui.mathSub}"]`));
-        scrollHorizOnly(cont.querySelector(`[data-ntpc-sciencesub="${ui.scienceSub}"]`));
+        pinActiveFirst(Array.from(cont.querySelectorAll('[data-ntpc-mode]')).find(b => b.getAttribute('data-ntpc-mode') === ui.mode));
+        pinActiveFirst(cont.querySelector(`[data-ntpc-subj="${ui.subj}"]`));
+        pinActiveFirst(cont.querySelector(`[data-ntpc-gksub="${ui.gkSub}"]`));
+        pinActiveFirst(cont.querySelector(`[data-ntpc-mathsub="${ui.mathSub}"]`));
+        pinActiveFirst(cont.querySelector(`[data-ntpc-sciencesub="${ui.scienceSub}"]`));
       } catch (e) {}
     });
 
