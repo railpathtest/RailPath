@@ -604,44 +604,42 @@
       border: none !important;
       border-radius: 0 !important;
     }
-    /* All modes (Light, Dark, Sepia): SVG neutral text/lines/shapes match active text color (currentColor) & fills stay transparent */
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg text {
-      fill: currentColor !important;
+    /* ALL MODES (Light, Dark, Sepia): Force EVERY SVG diagram element to active text color (currentColor) with transparent fills */
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg,
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg * {
+      color: inherit !important;
     }
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [stroke="#0f172a"],
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [stroke="#1e293b"],
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [stroke="#334155"],
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [stroke="#475569"],
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [stroke="#64748b"],
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [stroke="#000"],
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [stroke="#000000"],
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [stroke="black"] {
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg {
+      background: transparent !important;
+      background-color: transparent !important;
+      border-color: currentColor !important;
+      width: 100% !important;
+      max-width: 760px !important;
+      max-height: 620px !important;
+      height: auto !important;
+      display: block !important;
+      margin: 12px auto !important;
+    }
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(text, tspan) {
+      fill: currentColor !important;
+      stroke: none !important;
+    }
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(line, polyline) {
+      stroke: currentColor !important;
+      fill: none !important;
+    }
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(path, circle, ellipse, rect, polygon) {
+      fill: none !important;
+    }
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(path, circle, ellipse, rect, polygon)[stroke]:not([stroke="none"]):not([stroke="transparent"]) {
       stroke: currentColor !important;
     }
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(circle, rect, polygon, ellipse, path)[fill="#0f172a"],
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(circle, rect, polygon, ellipse, path)[fill="#1e293b"],
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(circle, rect, polygon, ellipse, path)[fill="#334155"],
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(circle, rect, polygon, ellipse, path)[fill="#475569"],
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(circle, rect, polygon, ellipse, path)[fill="#64748b"],
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(circle, rect, polygon, ellipse, path)[fill="#000"],
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(circle, rect, polygon, ellipse, path)[fill="#000000"],
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(circle, rect, polygon, ellipse, path)[fill="black"] {
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(marker path, marker polygon, marker circle) {
       fill: currentColor !important;
+      stroke: none !important;
     }
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [fill="#fff"],
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [fill="#ffffff"],
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [fill="white"],
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [fill="#f8fafc"],
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [fill="#f1f5f9"],
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [fill="#eff6ff"],
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [fill="#dbeafe"],
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [fill="#fef3c7"],
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [fill="#fce7f3"],
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [fill="#dcfce7"],
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [fill="#f0fdf4"],
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [fill="#fef2f2"],
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [fill="#e2e8f0"] {
-      fill: transparent !important;
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg circle:is([r="1"], [r="1.5"], [r="2"], [r="2.5"], [r="3"], [r="3.5"], [r="4"], [r="4.5"], [r="5"]) {
+      fill: currentColor !important;
     }
     body.dark-mode .sol-html table, body.dark-mode #practiceSolBox table, body.dark-mode #solText table, body.dark-mode #reviewList table,
     body.sepia-mode .sol-html table, body.sepia-mode #practiceSolBox table, body.sepia-mode #solText table, body.sepia-mode #reviewList table {
