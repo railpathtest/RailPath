@@ -527,6 +527,18 @@
   body.sepia-mode .rp-plan-acc-body { border-top-color: #dfd3b5 !important; }
   body.sepia-mode .rp-plan-pill { background: #efe5cc !important; color: #3b2f2f !important; }
 
+
+  /* Compact Result View cards on mobile */
+  #resultView .grid.grid-cols-2 > div { padding: 0.6rem 0.5rem !important; border-radius: 0.75rem !important; }
+  #resultView #resScore, #resultView #resCorrect, #resultView #resWrong, #resultView #resSkip, #resultView #resAcc {
+    font-size: 1.25rem !important; line-height: 1.2 !important; margin-top: 0.15rem !important;
+  }
+  @media (min-width: 640px) {
+    #resultView #resScore, #resultView #resCorrect, #resultView #resWrong, #resultView #resSkip, #resultView #resAcc {
+      font-size: 1.5rem !important;
+    }
+  }
+
 </style>
 <script>
     if (navigator.onLine !== false) {
@@ -1114,9 +1126,10 @@
   (function() {
     try {
       var t = localStorage.getItem('rrb_sci_theme');
-      var bg = t === 'dark' ? '#0f172a' : (t === 'sepia' ? '#f4ebd9' : '#f1f5f9');
+      if (t !== 'dark') t = 'sepia';
+      var bg = t === 'dark' ? '#0f172a' : '#f4ebd9';
       var isDark = t === 'dark';
-      var isSepia = t === 'sepia';
+      var isSepia = !isDark;
       var root = document.documentElement;
       root.classList.toggle('dark-mode', isDark);
       root.classList.toggle('sepia-mode', isSepia);
@@ -2090,28 +2103,28 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 </div>
 </div>
 <!-- RESULT & REVIEW VIEW -->
-<div class="hidden max-w-5xl mx-auto px-4 py-6 sm:py-8" id="resultView">
-<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 mb-6">
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+<div class="hidden max-w-5xl mx-auto px-2.5 sm:px-4 py-3 sm:py-6" id="resultView">
+<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-5 mb-4">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 pb-3 border-b border-slate-100">
 <div>
-<div class="flex items-center gap-2 flex-wrap">
-<button class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs sm:text-sm shrink-0 transition cursor-pointer" id="backHomeBtn" title="होम पर वापस जाएँ" type="button">← वापस</button>
-<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700" id="resBadge">Test-20</span>
+<div class="flex items-center gap-1.5 flex-wrap">
+<button class="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-xs shrink-0 transition cursor-pointer" id="backHomeBtn" title="होम पर वापस जाएँ" type="button">← वापस</button>
+<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700" id="resBadge">Test-20</span>
 </div>
-<h2 class="text-2xl font-bold text-slate-800 mt-2" id="resTitle">परिणाम एवं समीक्षा</h2>
-<p class="text-sm text-slate-500 mt-0.5" id="resTimeInfo"></p>
+<h2 class="text-base sm:text-xl font-bold text-slate-800 mt-1.5 leading-snug" id="resTitle">परिणाम एवं समीक्षा</h2>
+<p class="text-[11px] sm:text-xs text-slate-500 mt-0.5" id="resTimeInfo"></p>
 </div>
-<div class="flex flex-wrap items-center gap-2">
-<div class="flex items-center gap-0.5 bg-slate-100 rounded-xl p-1">
-<button class="px-2 py-1 rounded-lg hover:bg-white text-slate-700 text-xs font-bold cursor-pointer" id="resFontDecBtn" title="फ़ॉन्ट छोटा करें" type="button">A-</button>
-<button class="px-2 py-1 rounded-lg hover:bg-white text-slate-700 text-xs font-bold cursor-pointer" id="resFontIncBtn" title="फ़ॉन्ट बड़ा करें" type="button">A+</button>
+<div class="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar">
+<div class="flex items-center gap-0.5 bg-slate-100 rounded-lg p-0.5 shrink-0">
+<button class="px-2 py-1 rounded-md hover:bg-white text-slate-700 text-[11px] font-bold cursor-pointer" id="resFontDecBtn" title="फ़ॉन्ट छोटा करें" type="button">A-</button>
+<button class="px-2 py-1 rounded-md hover:bg-white text-slate-700 text-[11px] font-bold cursor-pointer" id="resFontIncBtn" title="फ़ॉन्ट बड़ा करें" type="button">A+</button>
 </div>
-<button class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer" id="shareResultCardBtn" type="button">🖼️ स्कोरकार्ड शेयर</button>
-<button class="px-4 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-semibold cursor-pointer" id="retryTestBtn" type="button">↻ पुनः प्रयास करें</button>
+<button class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-bold cursor-pointer whitespace-nowrap shrink-0" id="shareResultCardBtn" type="button">🖼️ स्कोरकार्ड</button>
+<button class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] sm:text-xs font-bold cursor-pointer whitespace-nowrap shrink-0" id="retryTestBtn" type="button">↻ पुनः प्रयास</button>
 </div>
 </div>
-<div class="hidden mt-4 pt-3 border-t border-slate-100" id="resAttemptHistoryBar"></div>
-<div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-5">
+<div class="hidden mt-3 pt-2.5 border-t border-slate-100" id="resAttemptHistoryBar"></div>
+<div class="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-3 mt-3">
 <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3.5 text-center">
 <div class="text-xs text-indigo-600 font-medium">कुल स्कोर</div>
 <div class="text-2xl font-bold text-indigo-800 mt-1" id="resScore">0</div>
@@ -4244,6 +4257,12 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     }
 
     window.rpStartTest = startTest;
+    window.rpViewSavedResult = viewSavedResult;
+    window.rpHasSavedResult = function(id) {
+      try {
+        return Boolean((state.progress && state.progress[id]) || (state.practiceProgress && state.practiceProgress[id]));
+      } catch (e) { return false; }
+    };
     function startTest(testObj, isPractice = false, forceFresh = false) {
       if (state.timerId) {
         clearInterval(state.timerId);
@@ -6494,7 +6513,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       let changed = false;
       if (typeof cloudApp.darkMode === 'boolean' && cloudApp.darkMode !== state.darkMode) {
         state.darkMode = cloudApp.darkMode;
-        try { localStorage.setItem('rrb_sci_theme', state.darkMode ? 'dark' : 'light'); } catch (e) {}
+        try { localStorage.setItem('rrb_sci_theme', state.darkMode ? 'dark' : 'sepia'); } catch (e) {}
         changed = true;
       }
       let hasLocalFs = false;
@@ -8500,11 +8519,12 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <script>
     // --- Theme (Dark Mode), Font Size & Analytics Dashboard ---
     function applyThemeAndFont() {
-      let mode = state.themeMode || (state.darkMode ? 'dark' : 'light');
+      let mode = state.themeMode || (state.darkMode ? 'dark' : 'sepia');
       try {
         const saved = localStorage.getItem('rrb_sci_theme');
-        if (!state.themeMode && (saved === 'dark' || saved === 'sepia' || saved === 'light')) mode = saved;
+        if (!state.themeMode && (saved === 'dark' || saved === 'sepia')) mode = saved;
       } catch (e) {}
+      if (mode !== 'dark') mode = 'sepia';
       state.themeMode = mode;
       state.darkMode = (mode === 'dark');
       const isDark = mode === 'dark';
@@ -8567,13 +8587,13 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 
     function toggleDarkMode() {
       const cur = state.themeMode || (state.darkMode ? 'dark' : 'light');
-      const next = cur === 'light' ? 'dark' : (cur === 'dark' ? 'sepia' : 'light');
+      const next = cur === 'dark' ? 'sepia' : 'dark';
       state.themeMode = next;
       state.darkMode = (next === 'dark');
       try { localStorage.setItem('rrb_sci_theme', next); } catch (e) {}
       applyThemeAndFont();
       if (window.showToast) {
-        window.showToast(next === 'sepia' ? '📜 Sepia आई-केयर रीडिंग मोड चालू' : (next === 'dark' ? '🌙 डार्क मोड चालू' : '☀️ लाइट मोड चालू'));
+        window.showToast(next === 'sepia' ? '📜 Sepia आई-केयर रीडिंग मोड चालू' : '🌙 डार्क मोड चालू');
       }
       if (window.saveProgressToCloud) window.saveProgressToCloud();
     }
@@ -20392,7 +20412,17 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     return a;
   }
 
-  function launchPlanTask(day, taskId) {
+  function getTaskTestId(day, task) {
+    if (task.mode === 'pyq') {
+      const allTests = (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) ? TESTS_DATA : [];
+      const targetId = `custom-rrb-group-d-2026-shift${task.shiftNum}`;
+      const exact = allTests.find(t => t && (t.id === targetId || (t.category === 'cat_group_d_pyq' && String(t.num) === String(task.shiftNum))));
+      return exact ? exact.id : targetId;
+    }
+    return `rp_plan_${task.id}`;
+  }
+
+  function launchPlanTask(day, taskId, isPractice, viewResultOnly) {
     const row = PLAN_DATA.find(r => r[0] === day);
     if (!row) return;
     const task = getTasksForRow(row).find(t => t.id === taskId);
@@ -20408,12 +20438,19 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     if (task.mode === 'pyq') {
       const targetId = `custom-rrb-group-d-2026-shift${task.shiftNum}`;
       const exact = allTests.find(t => t && (t.id === targetId || (t.category === 'cat_group_d_pyq' && String(t.num) === String(task.shiftNum))));
-      if (exact && typeof window.rpStartTest === 'function') {
-        const doneMap = loadDone(); doneMap[task.id] = 1; saveDone(doneMap);
-        renderPlan();
-        document.getElementById('rpGroupDPlanView')?.classList.add('hidden');
-        window.rpStartTest(exact, false, true);
-        return;
+      if (exact) {
+        if (viewResultOnly && typeof window.rpViewSavedResult === 'function') {
+          document.getElementById('rpGroupDPlanView')?.classList.add('hidden');
+          window.rpViewSavedResult(exact);
+          return;
+        }
+        if (typeof window.rpStartTest === 'function') {
+          const doneMap = loadDone(); doneMap[task.id] = 1; saveDone(doneMap);
+          renderPlan();
+          document.getElementById('rpGroupDPlanView')?.classList.add('hidden');
+          window.rpStartTest(exact, Boolean(isPractice), true);
+          return;
+        }
       }
     }
 
@@ -20472,6 +20509,12 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       questions: picked,
     };
 
+    if (viewResultOnly && typeof window.rpViewSavedResult === 'function') {
+      document.getElementById('rpGroupDPlanView')?.classList.add('hidden');
+      window.rpViewSavedResult(tempTest);
+      return;
+    }
+
     const doneMap = loadDone();
     doneMap[task.id] = 1;
     saveDone(doneMap);
@@ -20479,7 +20522,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 
     if (typeof window.rpStartTest === 'function') {
       document.getElementById('rpGroupDPlanView')?.classList.add('hidden');
-      window.rpStartTest(tempTest, false, true);
+      window.rpStartTest(tempTest, Boolean(isPractice), true);
     }
   }
 
@@ -20556,10 +20599,17 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
                 <input type="checkbox" class="rp-plan-task-chk w-4 h-4 accent-emerald-600 cursor-pointer" data-task-id="${t.id}" ${tDone ? 'checked' : ''}/>
               </label>
             </div>
-            <button type="button" data-plan-start-day="${day}" data-plan-start-task="${t.id}" class="rp-plan-start-btn w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-xs font-extrabold cursor-pointer transition flex items-center justify-center gap-1.5">
-              <span>▶ Start Test</span>
-              <span class="opacity-85 font-semibold">(${t.qCount} Q)</span>
-            </button>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-plan-start-day="${day}" data-plan-start-task="${t.id}" data-plan-practice="0" class="rp-plan-start-btn flex-1 min-w-[100px] py-1.5 px-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-[11px] font-extrabold cursor-pointer transition flex items-center justify-center gap-1">
+                <span>▶ स्टार्ट</span><span class="opacity-85">(${t.qCount})</span>
+              </button>
+              <button type="button" data-plan-start-day="${day}" data-plan-start-task="${t.id}" data-plan-practice="1" class="rp-plan-start-btn flex-1 min-w-[92px] py-1.5 px-2 rounded-lg bg-sky-600 hover:bg-sky-700 active:scale-[0.99] text-white text-[11px] font-extrabold cursor-pointer transition flex items-center justify-center gap-1">
+                <span>📖 अभ्यास</span>
+              </button>
+              ${(typeof window.rpHasSavedResult === 'function' && window.rpHasSavedResult(getTaskTestId(day, t)))
+                ? `<button type="button" data-plan-res-day="${day}" data-plan-res-task="${t.id}" class="rp-plan-res-btn w-full py-1.5 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-[11px] font-extrabold cursor-pointer transition flex items-center justify-center gap-1"><span>📊 परिणाम देखें</span></button>`
+                : ''}
+            </div>
           </div>`;
         }).join('');
 
@@ -20605,7 +20655,15 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     if (startBtn) {
       const d = parseInt(startBtn.getAttribute('data-plan-start-day'), 10);
       const tid = startBtn.getAttribute('data-plan-start-task');
-      launchPlanTask(d, tid);
+      const isPrac = startBtn.getAttribute('data-plan-practice') === '1';
+      launchPlanTask(d, tid, isPrac, false);
+      return;
+    }
+    const resBtn = e.target && e.target.closest ? e.target.closest('.rp-plan-res-btn') : null;
+    if (resBtn) {
+      const d = parseInt(resBtn.getAttribute('data-plan-res-day'), 10);
+      const tid = resBtn.getAttribute('data-plan-res-task');
+      launchPlanTask(d, tid, false, true);
       return;
     }
     const subjBtn = e.target && e.target.closest ? e.target.closest('.rp-plan-subj-pill') : null;
