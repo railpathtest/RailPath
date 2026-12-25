@@ -9764,6 +9764,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         'RRB ALP 2026 CBT-1': 'ALP PYQ'
       };
 
+      window.rpShowTestsSection = showTestsSection;
       function showTestsSection(cat) {
         if (typeof state !== 'undefined' && cat) state.categoryFilter = cat;
         if (overview) overview.classList.add('hidden');
@@ -20848,7 +20849,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     var titleEl = document.getElementById('resTitle');
     var scoreEl = document.getElementById('resScore');
     var accEl = document.getElementById('resAccuracy');
-    var title = (titleEl && titleEl.textContent.trim()) || (t && (t.titleHi || t.titleEn)) || 'RailPath Test';
+    var rawTitle = (titleEl && titleEl.textContent.trim()) || (t && (t.titleHi || t.titleEn)) || 'RailPath Test';
+    var title = rawTitle.replace(/\s*[—–-]\s*टेस्ट परिणाम\s*$/i, '').trim();
     var score = (scoreEl && scoreEl.textContent.trim()) || '0';
     var acc = (accEl && accEl.textContent.trim()) || '0%';
 
@@ -20856,19 +20858,20 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       ? (window.location.origin + window.location.pathname)
       : 'https://railpathtest.github.io/RailPath/';
     var shareUrl = testId ? (baseUrl + '?test=' + encodeURIComponent(testId)) : baseUrl;
-    var shareText = withScore
-      ? '🏆 मैंने RailPath पर "' + title + '" टेस्ट में ' + score + ' अंक (सटीकता: ' + acc + ') पाए!\nआप भी यही टेस्ट देकर अपना स्कोर देखें:\n' + shareUrl
-      : '📘 RailPath पर "' + title + '" टेस्ट दें:\n' + shareUrl;
+    var shareTextOnly = withScore
+      ? '🏆 मैंने RailPath पर "' + title + '" टेस्ट में ' + score + ' अंक (सटीकता: ' + acc + ') पाए!\nआप भी यही टेस्ट देकर अपना स्कोर देखें:'
+      : '📘 RailPath पर "' + title + '" टेस्ट दें:';
+    var copyText = shareTextOnly + '\n' + shareUrl;
     var doneMsg = withScore ? 'स्कोर और टेस्ट लिंक कॉपी हो गया!' : 'टेस्ट लिंक कॉपी हो गया!';
 
     if (navigator.share) {
-      navigator.share({ title: title + ' — RailPath', text: shareText, url: shareUrl }).catch(function() {});
+      navigator.share({ title: title + ' — RailPath', text: shareTextOnly, url: shareUrl }).catch(function() {});
     } else if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(shareText).then(function() {
+      navigator.clipboard.writeText(copyText).then(function() {
         showShareToast(doneMsg);
-      }).catch(function() { copyFallback(shareText, doneMsg); });
+      }).catch(function() { copyFallback(copyText, doneMsg); });
     } else {
-      copyFallback(shareText, doneMsg);
+      copyFallback(copyText, doneMsg);
     }
   }
 
@@ -20912,23 +20915,53 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     openShareChoiceModal();
   });
 
-  // Auto-open shared test when ?test=<id> is present in URL
+  // Navigate to shared test card (DO NOT auto-start) when ?test=<id> is present in URL
   try {
     var params = new URLSearchParams(window.location.search);
     var sharedId = params.get('test');
-    var isPractice = params.get('mode') === 'practice';
     if (sharedId) {
       var tries = 0;
       var timer = setInterval(function() {
         tries++;
         var list = (typeof window.rpGetAllTests === 'function') ? window.rpGetAllTests() : [];
         var found = list.find(function(x) { return x && String(x.id) === sharedId; });
-        if (found && typeof window.rpStartTest === 'function') {
+        if (found) {
           clearInterval(timer);
           try {
             window.history.replaceState({}, document.title, window.location.pathname);
           } catch (e) {}
-          window.rpStartTest(found, isPractice);
+          if (found.category && typeof window.rpShowTestsSection === 'function') {
+            window.rpShowTestsSection(found.category);
+          }
+          // Wait briefly for category cards to render, then scroll & highlight that exact test card
+          var findTries = 0;
+          var findTimer = setInterval(function() {
+            findTries++;
+            var escId = (window.CSS && CSS.escape) ? CSS.escape(sharedId) : sharedId.replace(/["\\]/g, '\\$&');
+            var btn = document.querySelector('[data-start-id="' + escId + '"]') ||
+                      document.querySelector('[data-practice-id="' + escId + '"]');
+            if (btn) {
+              clearInterval(findTimer);
+              var card = btn.closest('.rounded-2xl, .rounded-xl, .border') || btn;
+              card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              var prevOutline = card.style.outline;
+              var prevOffset = card.style.outlineOffset;
+              var prevShadow = card.style.boxShadow;
+              var prevTrans = card.style.transition;
+              card.style.transition = 'box-shadow 0.3s ease, outline 0.3s ease';
+              card.style.outline = '3px solid #0284c7';
+              card.style.outlineOffset = '2px';
+              card.style.boxShadow = '0 0 0 6px rgba(2,132,199,0.22)';
+              setTimeout(function() {
+                card.style.outline = prevOutline;
+                card.style.outlineOffset = prevOffset;
+                card.style.boxShadow = prevShadow;
+                card.style.transition = prevTrans;
+              }, 4500);
+            } else if (findTries >= 24) {
+              clearInterval(findTimer);
+            }
+          }, 200);
         } else if (tries >= 48) {
           clearInterval(timer);
         }
