@@ -2385,7 +2385,14 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         }
         if (window.rpApplyTestOverridesAndOrder) window.rpApplyTestOverridesAndOrder();
       } catch (e) {}
-      if (typeof renderHome === 'function') renderHome();
+      var _inTestView = document.getElementById('testView') && !document.getElementById('testView').classList.contains('hidden');
+      var _inResView = document.getElementById('resultView') && !document.getElementById('resultView').classList.contains('hidden');
+      var _inRevView = document.getElementById('reviewPageView') && !document.getElementById('reviewPageView').classList.contains('hidden');
+      var _inPlanView = document.getElementById('rpGroupDPlanView') && !document.getElementById('rpGroupDPlanView').classList.contains('hidden');
+      var _inSharedWait = Boolean(window.__rpPendingSharedTestId);
+      if (!_inTestView && !_inResView && !_inRevView && !_inPlanView && !_inSharedWait) {
+        if (typeof renderHome === 'function') renderHome();
+      }
       if (typeof renderSidebar === 'function') renderSidebar();
       if (typeof renderAnalytics === 'function') renderAnalytics();
       if (typeof window.__rpRefreshCatBackupDropdown === 'function') window.__rpRefreshCatBackupDropdown();
@@ -2558,6 +2565,9 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         await window.__rpSaveExtDb(payload);
       }
       window.__rpRefreshAllUi();
+      if (typeof window.__rpHandleSharedTestLink === 'function') {
+        try { window.__rpHandleSharedTestLink(true); } catch (e) {}
+      }
       return true;
     };
     const STORAGE_KEY = 'rrb_sci_mock_20_35_v1';
@@ -20917,9 +20927,25 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 
   // Navigate to shared test card (DO NOT auto-start) when ?test=<id> is present in URL
   try {
-    var params = new URLSearchParams(window.location.search);
-    var sharedId = params.get('test');
-    if (sharedId) {
+    var initParams = new URLSearchParams(window.location.search);
+    var initSharedId = initParams.get('test');
+    if (initSharedId) {
+      window.__rpPendingSharedTestId = initSharedId;
+    }
+
+    function navigateToSharedTest(isRetryAfterLoad) {
+      var sharedId = window.__rpPendingSharedTestId;
+      if (!sharedId) return;
+
+      if (typeof window.rpEnsureDynamicMiniTests === 'function' &&
+          /^(dyn-mini-|tg3-mini-|all-mini-)/.test(sharedId)) {
+        try { window.rpEnsureDynamicMiniTests(); } catch (e) {}
+      }
+
+      var list = (typeof window.rpGetAllTests === 'function') ? window.rpGetAllTests() : [];
+      var found = list.find(function(x) { return x && String(x.id) === sharedId; });
+      if (!found) return false;
+
       var escId = (window.CSS && CSS.escape) ? CSS.escape(sharedId) : sharedId.replace(/["\\]/g, '\\$&');
 
       function findCardBtn() {
@@ -20937,34 +20963,41 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           anc = anc.parentElement;
         }
         var card = btn.closest('.rounded-2xl') || (btn.parentElement && btn.parentElement.parentElement) || btn;
+        // Clear any previous highlight
+        document.querySelectorAll('[data-rp-shared-hl]').forEach(function(el) {
+          el.removeAttribute('data-rp-shared-hl');
+          el.style.outline = '';
+          el.style.outlineOffset = '';
+          el.style.boxShadow = '';
+          el.style.backgroundColor = '';
+        });
+        card.setAttribute('data-rp-shared-hl', '1');
         setTimeout(function() {
           card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          var prevOutline = card.style.outline;
-          var prevOffset = card.style.outlineOffset;
-          var prevShadow = card.style.boxShadow;
-          var prevTrans = card.style.transition;
-          var prevBg = card.style.backgroundColor;
           card.style.transition = 'box-shadow 0.3s ease, outline 0.3s ease, background-color 0.3s ease';
           card.style.outline = '3px solid #0284c7';
           card.style.outlineOffset = '3px';
           card.style.boxShadow = '0 0 0 7px rgba(2,132,199,0.28)';
-          card.style.backgroundColor = 'rgba(2,132,199,0.10)';
+          card.style.backgroundColor = 'rgba(2,132,199,0.12)';
           setTimeout(function() {
-            card.style.outline = prevOutline;
-            card.style.outlineOffset = prevOffset;
-            card.style.boxShadow = prevShadow;
-            card.style.transition = prevTrans;
-            card.style.backgroundColor = prevBg;
-          }, 6000);
-        }, 400);
+            if (card.getAttribute('data-rp-shared-hl') === '1') {
+              card.removeAttribute('data-rp-shared-hl');
+              card.style.outline = '';
+              card.style.outlineOffset = '';
+              card.style.boxShadow = '';
+              card.style.backgroundColor = '';
+            }
+          }, 7000);
+        }, 450);
       }
 
-      function locateInMultiMode(found) {
-        var btn = findCardBtn();
-        if (btn) return btn;
-        var cont = document.getElementById('ntpcContainer');
-        if (!cont || typeof window.renderNtpcSection !== 'function') return null;
+      if (found.category && typeof window.rpShowTestsSection === 'function') {
+        window.rpShowTestsSection(found.category);
+      }
 
+      // Ensure multi-mode category selects the exact mode, subject & sub-tab
+      var cont = document.getElementById('ntpcContainer');
+      if (cont && typeof window.renderNtpcSection === 'function') {
         window._catUiStates = window._catUiStates || {};
         var catKey = found.category || 'ntpc';
         window._catUiStates[catKey] = window._catUiStates[catKey] || {
@@ -20973,7 +21006,6 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         var ui = window._catUiStates[catKey];
         ui.showCompleted = true;
 
-        // 1. Switch mode & subject to match found test
         if (found._isDynamicMini) {
           ui.mode = 'mini';
           if (found.subject) ui.subj = found.subject;
@@ -20983,87 +21015,181 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           ui.mode = found.subject;
         }
         window.renderNtpcSection();
-        btn = findCardBtn();
-        if (btn) return btn;
 
-        // 2. If still not visible, probe subject tabs & sub-category tabs inside #ntpcContainer
-        var subjBtns = Array.prototype.slice.call(cont.querySelectorAll('[data-ntpc-subj]'));
-        var subAttrOrder = ['data-ntpc-mathsub', 'data-ntpc-sciencesub', 'data-ntpc-gksub'];
-
-        function probeSubTabs() {
-          for (var a = 0; a < subAttrOrder.length; a++) {
-            var attr = subAttrOrder[a];
-            var subBtns = Array.prototype.slice.call(cont.querySelectorAll('[' + attr + ']'));
-            for (var s = 0; s < subBtns.length; s++) {
-              var val = subBtns[s].getAttribute(attr);
-              if (!val) continue;
-              if (attr === 'data-ntpc-mathsub') ui.mathSub = val;
-              if (attr === 'data-ntpc-sciencesub') ui.scienceSub = val;
-              if (attr === 'data-ntpc-gksub') ui.gkSub = val;
+        var btn = findCardBtn();
+        if (!btn) {
+          var subAttrOrder = ['data-ntpc-mathsub', 'data-ntpc-sciencesub', 'data-ntpc-gksub'];
+          var probeSubTabs = function() {
+            for (var a = 0; a < subAttrOrder.length; a++) {
+              var attr = subAttrOrder[a];
+              var subBtns = Array.prototype.slice.call(cont.querySelectorAll('[' + attr + ']'));
+              for (var s = 0; s < subBtns.length; s++) {
+                var val = subBtns[s].getAttribute(attr);
+                if (!val) continue;
+                if (attr === 'data-ntpc-mathsub') ui.mathSub = val;
+                if (attr === 'data-ntpc-sciencesub') ui.scienceSub = val;
+                if (attr === 'data-ntpc-gksub') ui.gkSub = val;
+                window.renderNtpcSection();
+                var b = findCardBtn();
+                if (b) return b;
+              }
+            }
+            return null;
+          };
+          btn = probeSubTabs();
+          if (!btn) {
+            var subjBtns = Array.prototype.slice.call(cont.querySelectorAll('[data-ntpc-subj]'));
+            for (var i = 0; i < subjBtns.length; i++) {
+              var sv = subjBtns[i].getAttribute('data-ntpc-subj');
+              if (!sv) continue;
+              ui.mode = 'mini';
+              ui.subj = sv;
               window.renderNtpcSection();
-              var b = findCardBtn();
-              if (b) return b;
+              btn = findCardBtn() || probeSubTabs();
+              if (btn) break;
             }
           }
-          return null;
+          if (!btn) {
+            var modes = ['full', 'cat_default'];
+            for (var m = 0; m < modes.length; m++) {
+              ui.mode = modes[m];
+              window.renderNtpcSection();
+              btn = findCardBtn();
+              if (btn) break;
+            }
+          }
         }
-
-        btn = probeSubTabs();
-        if (btn) return btn;
-
-        for (var i = 0; i < subjBtns.length; i++) {
-          var sv = subjBtns[i].getAttribute('data-ntpc-subj');
-          if (!sv) continue;
-          ui.mode = 'mini';
-          ui.subj = sv;
-          window.renderNtpcSection();
-          btn = findCardBtn() || probeSubTabs();
-          if (btn) return btn;
+        if (btn) {
+          highlightCard(btn);
+          if (isRetryAfterLoad) {
+            // Only clear URL & pending ID after fresh external data has applied and card is highlighted
+            try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
+            window.__rpPendingSharedTestId = null;
+          }
+          return true;
         }
-
-        // 3. Last try: full mode & cat_default
-        var modes = ['full', 'cat_default'];
-        for (var m = 0; m < modes.length; m++) {
-          ui.mode = modes[m];
-          window.renderNtpcSection();
-          btn = findCardBtn();
-          if (btn) return btn;
+      } else {
+        var b2 = findCardBtn();
+        if (b2) {
+          highlightCard(b2);
+          if (isRetryAfterLoad) {
+            try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
+            window.__rpPendingSharedTestId = null;
+          }
+          return true;
         }
-        return null;
       }
+      return false;
+    }
 
+    window.__rpHandleSharedTestLink = navigateToSharedTest;
+
+    if (initSharedId) {
       var tries = 0;
       var timer = setInterval(function() {
         tries++;
-        if (typeof window.rpEnsureDynamicMiniTests === 'function' &&
-            /^(dyn-mini-|tg3-mini-|all-mini-)/.test(sharedId)) {
-          try { window.rpEnsureDynamicMiniTests(); } catch (e) {}
-        }
-        var list = (typeof window.rpGetAllTests === 'function') ? window.rpGetAllTests() : [];
-        var found = list.find(function(x) { return x && String(x.id) === sharedId; });
-        if (found) {
+        if (navigateToSharedTest(false)) {
           clearInterval(timer);
-          try {
-            window.history.replaceState({}, document.title, window.location.pathname);
-          } catch (e) {}
-          if (found.category && typeof window.rpShowTestsSection === 'function') {
-            window.rpShowTestsSection(found.category);
-          }
-          var findTries = 0;
-          var findTimer = setInterval(function() {
-            findTries++;
-            var btn = findCardBtn() || locateInMultiMode(found);
-            if (btn) {
-              clearInterval(findTimer);
-              highlightCard(btn);
-            } else if (findTries >= 20) {
-              clearInterval(findTimer);
-            }
-          }, 220);
         } else if (tries >= 48) {
           clearInterval(timer);
         }
       }, 250);
+    }
+  } catch (e) {}
+})();
+</script>
+
+<script id="rpSessionViewPersistScript">
+(function() {
+  var KEY = 'rp_last_view_v1';
+  var isRestoring = false;
+
+  function saveCurrentView() {
+    if (isRestoring) return;
+    try {
+      var planEl = document.getElementById('rpGroupDPlanView');
+      if (planEl && !planEl.classList.contains('hidden')) {
+        sessionStorage.setItem(KEY, JSON.stringify({ view: 'plan' }));
+        return;
+      }
+      var testsSec = document.getElementById('testsSection');
+      var testView = document.getElementById('testView');
+      var resView = document.getElementById('resultView');
+      if ((testView && !testView.classList.contains('hidden')) ||
+          (resView && !resView.classList.contains('hidden'))) {
+        // Keep last category saved; active test itself is handled by Auto-Save/Pause banner
+        return;
+      }
+      if (testsSec && !testsSec.classList.contains('hidden') &&
+          typeof state !== 'undefined' && state.categoryFilter) {
+        var cat = state.categoryFilter;
+        var ui = (window._catUiStates && window._catUiStates[cat]) ? Object.assign({}, window._catUiStates[cat]) : null;
+        sessionStorage.setItem(KEY, JSON.stringify({ view: 'cat', cat: cat, ui: ui }));
+        return;
+      }
+      sessionStorage.removeItem(KEY);
+    } catch (e) {}
+  }
+
+  // Save on clicks (tabs, categories, back button) and right before page unload/refresh
+  document.addEventListener('click', function(ev) {
+    if (ev.target && ev.target.closest && ev.target.closest('#backHomeBtn, [data-sidebar-cat="home"]')) {
+      try { sessionStorage.removeItem(KEY); } catch (e) {}
+      return;
+    }
+    setTimeout(saveCurrentView, 180);
+  }, true);
+  window.addEventListener('beforeunload', saveCurrentView);
+  window.addEventListener('pagehide', saveCurrentView);
+
+  // Restore exact view on refresh (unless a ?test= shared link is present)
+  try {
+    var hasShared = new URLSearchParams(window.location.search).get('test');
+    if (!hasShared) {
+      var raw = sessionStorage.getItem(KEY);
+      if (raw) {
+        var saved = JSON.parse(raw);
+        if (saved && saved.view === 'plan') {
+          var pt = 0;
+          var pTimer = setInterval(function() {
+            pt++;
+            var openBtn = document.getElementById('openDailyRoutineBtn');
+            var planEl = document.getElementById('rpGroupDPlanView');
+            if (planEl && openBtn && typeof window.rpShowTestsSection !== 'undefined') {
+              clearInterval(pTimer);
+              isRestoring = true;
+              openBtn.click();
+              setTimeout(function() { isRestoring = false; }, 600);
+            } else if (pt >= 30) {
+              clearInterval(pTimer);
+            }
+          }, 200);
+        } else if (saved && saved.view === 'cat' && saved.cat) {
+          var ct = 0;
+          var cTimer = setInterval(function() {
+            ct++;
+            if (typeof window.rpShowTestsSection === 'function' &&
+                typeof window.rpGetAllTests === 'function' &&
+                window.rpGetAllTests().length > 0) {
+              clearInterval(cTimer);
+              isRestoring = true;
+              if (saved.ui) {
+                window._catUiStates = window._catUiStates || {};
+                window._catUiStates[saved.cat] = saved.ui;
+              }
+              window.rpShowTestsSection(saved.cat);
+              if (typeof window.renderNtpcSection === 'function' &&
+                  document.getElementById('ntpcContainer') &&
+                  !document.getElementById('ntpcContainer').classList.contains('hidden')) {
+                window.renderNtpcSection();
+              }
+              setTimeout(function() { isRestoring = false; }, 600);
+            } else if (ct >= 36) {
+              clearInterval(cTimer);
+            }
+          }, 200);
+        }
+      }
     }
   } catch (e) {}
 })();
