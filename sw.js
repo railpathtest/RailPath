@@ -1,4 +1,4 @@
-const CACHE_NAME = 'railpath-pwa-v2';
+const CACHE_NAME = 'railpath-pwa-v3';
 self.addEventListener('install', (e) => {
   self.skipWaiting();
 });
