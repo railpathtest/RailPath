@@ -17715,234 +17715,6 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <\/script>
 
 
-<script id="rpGroupD70DayPlanScript">
-(function() {
-  const PLAN_KEY = 'rp_groupd_70d_plan_v1';
-  // [day, date, weekday, type ('mr'|'sg'|'rev'|'pyq'), col1(maths/title), col2(reas/badge), col3(sci), col4(ga)]
-  const PLAN_DATA = [
-    // WEEKS 1-4 (Exact from Schedule Page 1)
-    [1,'28 Dec','Mon','mr','Number System','Letter Series','',''],
-    [2,'29 Dec','Tue','sg','','','Cell','National Current Affairs'],
-    [3,'30 Dec','Wed','rev','REVISION MOCK 1','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
-    [4,'31 Dec','Thu','mr','HCF and LCM','Number Series','',''],
-    [5,'1 Jan','Fri','sg','','','Tissues in Action','International Current Affairs'],
-    [6,'2 Jan','Sat','rev','REVISION MOCK 2','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
-    [7,'3 Jan','Sun','pyq','PREVIOUS YEAR BASED MOCK 1','Easy','',''],
-    [8,'4 Jan','Mon','mr','Simplification','Letter Analogy','',''],
-    [9,'5 Jan','Tue','sg','','','Reproduction','Sports Current Affairs'],
-    [10,'6 Jan','Wed','rev','REVISION MOCK 3','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
-    [11,'7 Jan','Thu','mr','Percentage','Number Analogy','',''],
-    [12,'8 Jan','Fri','sg','','','Life Processes','Recent Awards and Honours'],
-    [13,'9 Jan','Sat','rev','REVISION MOCK 4','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
-    [14,'10 Jan','Sun','pyq','PREVIOUS YEAR BASED MOCK 2','Easy','',''],
-    [15,'11 Jan','Mon','mr','Profit and Loss','Mixed + Coded Analogy','',''],
-    [16,'12 Jan','Tue','sg','','','Control and Coordination','Recent Appointments and Resignations'],
-    [17,'13 Jan','Wed','rev','REVISION MOCK 5','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
-    [18,'14 Jan','Thu','mr','Simple and Compound Interest','Classification','',''],
-    [19,'15 Jan','Fri','sg','','','Heredity','Defence Current Affairs'],
-    [20,'16 Jan','Sat','rev','REVISION MOCK 6','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
-    [21,'17 Jan','Sun','pyq','PREVIOUS YEAR BASED MOCK 3','Easy','',''],
-    [22,'18 Jan','Mon','mr','Ratio and Proportion','Coding Decoding','',''],
-    [23,'19 Jan','Tue','sg','','','Our Environment','Science and Technology Current Affairs'],
-    [24,'20 Jan','Wed','rev','REVISION MOCK 7','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
-    [25,'21 Jan','Thu','mr','Partnership','Long Series - Letter/Number/Mixed','',''],
-    [26,'22 Jan','Fri','sg','','','Force and Motion','Recent Government Schemes/Missions/Yojana'],
-    [27,'23 Jan','Sat','rev','REVISION MOCK 8','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
-    [28,'24 Jan','Sun','pyq','PREVIOUS YEAR BASED MOCK 4','Moderate','',''],
-    // WEEKS 5-8 (Exact from Schedule Page 2)
-    [29,'25 Jan','Mon','mr','Average','Group Based Arrangement','',''],
-    [30,'26 Jan','Tue','sg','','','Work, Energy, and Simple Machines','State Current Affairs'],
-    [31,'27 Jan','Wed','rev','REVISION MOCK 9','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
-    [32,'28 Jan','Thu','mr','Mixture and Alligation','Operation Based arrangement','',''],
-    [33,'29 Jan','Fri','sg','','','Sound Waves','Recent Reports/Ranks/Indices'],
-    [34,'30 Jan','Sat','rev','REVISION MOCK 10','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
-    [35,'31 Jan','Sun','pyq','PREVIOUS YEAR BASED MOCK 5','Moderate','',''],
-    [36,'1 Feb','Mon','mr','Time and Work','Blood Relation','',''],
-    [37,'2 Feb','Tue','sg','','','Reflection and Refraction','Recent Summits and Meetings'],
-    [38,'3 Feb','Wed','rev','REVISION MOCK 11','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
-    [39,'4 Feb','Thu','mr','Pipe and Cistern','Distance and Direction','',''],
-    [40,'5 Feb','Fri','sg','','','Human Eye','Important Days and Events'],
-    [41,'6 Feb','Sat','rev','REVISION MOCK 12','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
-    [42,'7 Feb','Sun','pyq','PREVIOUS YEAR BASED MOCK 6','Moderate','',''],
-    [43,'8 Feb','Mon','mr','Time Speed and Distance','Syllogism','',''],
-    [44,'9 Feb','Tue','sg','','','Electricity','Books and Authors'],
-    [45,'10 Feb','Wed','rev','REVISION MOCK 13','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
-    [46,'11 Feb','Thu','mr','Mensuration 2D','Ranking Test','',''],
-    [47,'12 Feb','Fri','sg','','','Magnetic Effects of Electric Current','Ancient History'],
-    [48,'13 Feb','Sat','rev','REVISION MOCK 14','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
-    [49,'14 Feb','Sun','pyq','PREVIOUS YEAR BASED MOCK 7','Moderate','',''],
-    [50,'15 Feb','Mon','mr','Mensuration 3D','Mathematical Reasoning','',''],
-    [51,'16 Feb','Tue','sg','','','Mixtures and their Separation','Medieval History'],
-    [52,'17 Feb','Wed','rev','REVISION MOCK 15','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
-    [53,'18 Feb','Thu','mr','Trigonometry','Puzzle - Box + Floors Based','',''],
-    [54,'19 Feb','Fri','sg','','','Atomic Foundations of Matter','Modern History'],
-    [55,'20 Feb','Sat','rev','REVISION MOCK 16','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
-    [56,'21 Feb','Sun','pyq','PREVIOUS YEAR BASED MOCK 8','Difficult','',''],
-    // WEEKS 9-10 (Exact from Schedule Page 3)
-    [57,'22 Feb','Mon','mr','Algebra','Puzzle - Days Based','',''],
-    [58,'23 Feb','Tue','sg','','','Chemical Reactions and Equations','Indian Geography'],
-    [59,'24 Feb','Wed','rev','REVISION MOCK 17','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
-    [60,'25 Feb','Thu','mr','Geometry','Seating Arrangement - Circular','',''],
-    [61,'26 Feb','Fri','sg','','','Acids, Bases and Salts','Indian Polity and Constitution'],
-    [62,'27 Feb','Sat','rev','REVISION MOCK 18','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
-    [63,'28 Feb','Sun','pyq','PREVIOUS YEAR BASED MOCK 9','Difficult','',''],
-    [64,'1 Mar','Mon','mr','Statistics','Seating Arrangement - Linear','',''],
-    [65,'2 Mar','Tue','sg','','','Metals and Non-metals','Indian Economy'],
-    [66,'3 Mar','Wed','rev','REVISION MOCK 19','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
-    [67,'4 Mar','Thu','mr','Data Interpretation','Data Sufficiency','',''],
-    [68,'5 Mar','Fri','sg','','','Carbon and its Compounds','Art and Culture'],
-    [69,'6 Mar','Sat','rev','REVISION MOCK 20','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
-    [70,'7 Mar','Sun','pyq','PREVIOUS YEAR BASED MOCK 10','Difficult','','']
-  ];
-
-  let curFilter = 'all';
-  function loadDone() {
-    try {
-      const d = JSON.parse(localStorage.getItem(PLAN_KEY) || '{}');
-      return (d && typeof d === 'object') ? d : {};
-    } catch (e) { return {}; }
-  }
-  function saveDone(d) {
-    try { localStorage.setItem(PLAN_KEY, JSON.stringify(d)); } catch (e) {}
-  }
-
-  function updateSummary(doneMap) {
-    const total = PLAN_DATA.length;
-    const doneCount = PLAN_DATA.filter(r => Boolean(doneMap[r[0]])).length;
-    const pct = Math.round((doneCount / total) * 100);
-    const badge = document.getElementById('rpPlanProgressBadge');
-    const bar = document.getElementById('rpPlanProgressBar');
-    const sub = document.getElementById('kpiDailyRoutineSub');
-    if (badge) badge.textContent = `${doneCount}/${total} दिन • ${pct}%`;
-    if (bar) bar.style.width = `${pct}%`;
-    if (sub) sub.textContent = `${pct}% • ${doneCount}/${total} दिन`;
-  }
-
-  function renderPlan() {
-    const tbody = document.getElementById('rpPlanTableBody');
-    if (!tbody) return;
-    const doneMap = loadDone();
-    updateSummary(doneMap);
-
-    const rows = PLAN_DATA.filter(r => {
-      const day = r[0];
-      if (curFilter === 'w1_4') return day >= 1 && day <= 28;
-      if (curFilter === 'w5_8') return day >= 29 && day <= 56;
-      if (curFilter === 'w9_10') return day >= 57 && day <= 70;
-      if (curFilter === 'pending') return !doneMap[day];
-      return true;
-    });
-
-    if (!rows.length) {
-      tbody.innerHTML = '<tr><td colspan="8" class="px-3 py-6 text-center text-slate-500 font-semibold">🎉 शानदार! इस फ़िल्टर के सभी दिन पूर्ण हो गए हैं।</td></tr>';
-      return;
-    }
-
-    tbody.innerHTML = rows.map(r => {
-      const [day, dt, wd, type, c1, c2, c3, c4] = r;
-      const isDone = Boolean(doneMap[day]);
-      const chk = `<input type="checkbox" data-plan-day="${day}" class="rp-plan-chk w-4 h-4 accent-emerald-600 cursor-pointer" ${isDone ? 'checked' : ''}/>`;
-      const rowOpacity = isDone ? 'opacity-65' : '';
-      const strike = isDone ? 'line-through' : '';
-
-      if (type === 'rev') {
-        return `<tr class="bg-amber-50/70 dark:bg-amber-900/20 ${rowOpacity}">
-          <td class="px-2 py-2 text-center">${chk}</td>
-          <td class="px-2 py-2 font-bold whitespace-nowrap">${dt} <span class="text-slate-500 font-normal">${wd}</span></td>
-          <td class="px-2 py-2 font-extrabold whitespace-nowrap">Day ${day}</td>
-          <td colspan="4" class="px-2 py-2 ${strike}">
-            <span class="inline-block px-2 py-0.5 rounded bg-amber-400 text-slate-900 font-extrabold text-[10px] mr-1.5">${c1}</span>
-            <span class="font-semibold text-slate-700">${c2}</span>
-          </td>
-          <td class="px-2 py-2 text-right font-semibold whitespace-nowrap text-slate-600">~90 min</td>
-        </tr>`;
-      }
-      if (type === 'pyq') {
-        const diffCls = c2 === 'Easy' ? 'bg-emerald-600' : (c2 === 'Moderate' ? 'bg-amber-500 text-slate-900' : 'bg-red-700');
-        return `<tr class="bg-rose-50/70 dark:bg-rose-900/20 ${rowOpacity}">
-          <td class="px-2 py-2 text-center">${chk}</td>
-          <td class="px-2 py-2 font-bold whitespace-nowrap text-rose-700">${dt} <span class="font-normal">${wd}</span></td>
-          <td class="px-2 py-2 font-extrabold whitespace-nowrap text-rose-700">Day ${day}</td>
-          <td colspan="4" class="px-2 py-2 ${strike}">
-            <span class="inline-block px-2 py-0.5 rounded bg-rose-600 text-white font-extrabold text-[10px] mr-1.5">${c1}</span>
-            <span class="inline-block px-2 py-0.5 rounded ${diffCls} text-white font-bold text-[10px]">${c2}</span>
-          </td>
-          <td class="px-2 py-2 text-right font-semibold whitespace-nowrap text-rose-700">~90 min</td>
-        </tr>`;
-      }
-      return `<tr class="hover:bg-slate-50/80 ${rowOpacity}">
-        <td class="px-2 py-2 text-center">${chk}</td>
-        <td class="px-2 py-2 font-bold whitespace-nowrap">${dt} <span class="text-slate-500 font-normal">${wd}</span></td>
-        <td class="px-2 py-2 font-extrabold whitespace-nowrap">Day ${day}</td>
-        <td class="px-2 py-2 font-semibold ${c1 ? 'bg-blue-50/50 text-blue-900' : 'text-slate-400 text-center'} ${strike}">${c1 || '—'}</td>
-        <td class="px-2 py-2 font-semibold ${c2 ? 'bg-rose-50/50 text-rose-900' : 'text-slate-400 text-center'} ${strike}">${c2 || '—'}</td>
-        <td class="px-2 py-2 font-semibold ${c3 ? 'bg-emerald-50/50 text-emerald-900' : 'text-slate-400 text-center'} ${strike}">${c3 || '—'}</td>
-        <td class="px-2 py-2 font-semibold ${c4 ? 'bg-purple-50/50 text-purple-900' : 'text-slate-400 text-center'} ${strike}">${c4 || '—'}</td>
-        <td class="px-2 py-2 text-right font-semibold whitespace-nowrap text-slate-600">~90 min</td>
-      </tr>`;
-    }).join('');
-  }
-
-  // Bind checkbox changes
-  document.addEventListener('change', function(e) {
-    if (e.target && e.target.classList && e.target.classList.contains('rp-plan-chk')) {
-      const day = e.target.getAttribute('data-plan-day');
-      const doneMap = loadDone();
-      if (e.target.checked) doneMap[day] = 1;
-      else delete doneMap[day];
-      saveDone(doneMap);
-      renderPlan();
-    }
-  });
-
-  // Bind filter tabs & open/close/reset
-  document.addEventListener('click', function(e) {
-    const tab = e.target && e.target.closest ? e.target.closest('.rp-plan-tab') : null;
-    if (tab) {
-      curFilter = tab.getAttribute('data-plan-filter') || 'all';
-      document.querySelectorAll('.rp-plan-tab').forEach(b => {
-        b.className = 'rp-plan-tab px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer shrink-0';
-      });
-      tab.className = 'rp-plan-tab px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white cursor-pointer shrink-0';
-      renderPlan();
-      return;
-    }
-    if (e.target && e.target.closest && e.target.closest('#openDailyRoutineBtn')) {
-      setTimeout(() => {
-        const card = document.getElementById('homeDailyRoutineCard');
-        if (card && !card.classList.contains('hidden')) renderPlan();
-        updateSummary(loadDone());
-      }, 20);
-      return;
-    }
-    if (e.target && e.target.closest && e.target.closest('#closeDailyRoutineBtn')) {
-      const card = document.getElementById('homeDailyRoutineCard');
-      if (card) card.classList.add('hidden');
-      return;
-    }
-    if (e.target && e.target.closest && e.target.closest('#rpPlanResetBtn')) {
-      if (confirm('क्या आप 70-Day Study Plan की प्रोग्रेस रीसेट करना चाहते हैं?')) {
-        saveDone({});
-        renderPlan();
-      }
-    }
-  });
-
-  // Override old auto-tick safely so existing calls never overwrite KPI subtitle
-  window.rpAutoTickDailyRoutine = function() {};
-  window.rpRenderGroupD70DayPlan = renderPlan;
-
-  // Initial render (after DOM ready & slight delay so old routine script doesn't overwrite KPI)
-  function initPlan() {
-    updateSummary(loadDone());
-    renderPlan();
-    setTimeout(() => updateSummary(loadDone()), 400);
-    setTimeout(() => updateSummary(loadDone()), 1200);
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPlan);
-  else initPlan();
-})();
-</script>
 
 </body></html>`;
         return { test, htmlDoc };
@@ -20358,6 +20130,235 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       console.warn('[RailPath] Unhandled rejection:', reason);
     } catch (_) {}
   });
+})();
+</script>
+
+<script id="rpGroupD70DayPlanScript">
+(function() {
+  const PLAN_KEY = 'rp_groupd_70d_plan_v1';
+  // [day, date, weekday, type ('mr'|'sg'|'rev'|'pyq'), col1(maths/title), col2(reas/badge), col3(sci), col4(ga)]
+  const PLAN_DATA = [
+    // WEEKS 1-4 (Exact from Schedule Page 1)
+    [1,'28 Dec','Mon','mr','Number System','Letter Series','',''],
+    [2,'29 Dec','Tue','sg','','','Cell','National Current Affairs'],
+    [3,'30 Dec','Wed','rev','REVISION MOCK 1','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
+    [4,'31 Dec','Thu','mr','HCF and LCM','Number Series','',''],
+    [5,'1 Jan','Fri','sg','','','Tissues in Action','International Current Affairs'],
+    [6,'2 Jan','Sat','rev','REVISION MOCK 2','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
+    [7,'3 Jan','Sun','pyq','PREVIOUS YEAR BASED MOCK 1','Easy','',''],
+    [8,'4 Jan','Mon','mr','Simplification','Letter Analogy','',''],
+    [9,'5 Jan','Tue','sg','','','Reproduction','Sports Current Affairs'],
+    [10,'6 Jan','Wed','rev','REVISION MOCK 3','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
+    [11,'7 Jan','Thu','mr','Percentage','Number Analogy','',''],
+    [12,'8 Jan','Fri','sg','','','Life Processes','Recent Awards and Honours'],
+    [13,'9 Jan','Sat','rev','REVISION MOCK 4','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
+    [14,'10 Jan','Sun','pyq','PREVIOUS YEAR BASED MOCK 2','Easy','',''],
+    [15,'11 Jan','Mon','mr','Profit and Loss','Mixed + Coded Analogy','',''],
+    [16,'12 Jan','Tue','sg','','','Control and Coordination','Recent Appointments and Resignations'],
+    [17,'13 Jan','Wed','rev','REVISION MOCK 5','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
+    [18,'14 Jan','Thu','mr','Simple and Compound Interest','Classification','',''],
+    [19,'15 Jan','Fri','sg','','','Heredity','Defence Current Affairs'],
+    [20,'16 Jan','Sat','rev','REVISION MOCK 6','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
+    [21,'17 Jan','Sun','pyq','PREVIOUS YEAR BASED MOCK 3','Easy','',''],
+    [22,'18 Jan','Mon','mr','Ratio and Proportion','Coding Decoding','',''],
+    [23,'19 Jan','Tue','sg','','','Our Environment','Science and Technology Current Affairs'],
+    [24,'20 Jan','Wed','rev','REVISION MOCK 7','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
+    [25,'21 Jan','Thu','mr','Partnership','Long Series - Letter/Number/Mixed','',''],
+    [26,'22 Jan','Fri','sg','','','Force and Motion','Recent Government Schemes/Missions/Yojana'],
+    [27,'23 Jan','Sat','rev','REVISION MOCK 8','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
+    [28,'24 Jan','Sun','pyq','PREVIOUS YEAR BASED MOCK 4','Moderate','',''],
+    // WEEKS 5-8 (Exact from Schedule Page 2)
+    [29,'25 Jan','Mon','mr','Average','Group Based Arrangement','',''],
+    [30,'26 Jan','Tue','sg','','','Work, Energy, and Simple Machines','State Current Affairs'],
+    [31,'27 Jan','Wed','rev','REVISION MOCK 9','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
+    [32,'28 Jan','Thu','mr','Mixture and Alligation','Operation Based arrangement','',''],
+    [33,'29 Jan','Fri','sg','','','Sound Waves','Recent Reports/Ranks/Indices'],
+    [34,'30 Jan','Sat','rev','REVISION MOCK 10','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
+    [35,'31 Jan','Sun','pyq','PREVIOUS YEAR BASED MOCK 5','Moderate','',''],
+    [36,'1 Feb','Mon','mr','Time and Work','Blood Relation','',''],
+    [37,'2 Feb','Tue','sg','','','Reflection and Refraction','Recent Summits and Meetings'],
+    [38,'3 Feb','Wed','rev','REVISION MOCK 11','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
+    [39,'4 Feb','Thu','mr','Pipe and Cistern','Distance and Direction','',''],
+    [40,'5 Feb','Fri','sg','','','Human Eye','Important Days and Events'],
+    [41,'6 Feb','Sat','rev','REVISION MOCK 12','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
+    [42,'7 Feb','Sun','pyq','PREVIOUS YEAR BASED MOCK 6','Moderate','',''],
+    [43,'8 Feb','Mon','mr','Time Speed and Distance','Syllogism','',''],
+    [44,'9 Feb','Tue','sg','','','Electricity','Books and Authors'],
+    [45,'10 Feb','Wed','rev','REVISION MOCK 13','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
+    [46,'11 Feb','Thu','mr','Mensuration 2D','Ranking Test','',''],
+    [47,'12 Feb','Fri','sg','','','Magnetic Effects of Electric Current','Ancient History'],
+    [48,'13 Feb','Sat','rev','REVISION MOCK 14','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
+    [49,'14 Feb','Sun','pyq','PREVIOUS YEAR BASED MOCK 7','Moderate','',''],
+    [50,'15 Feb','Mon','mr','Mensuration 3D','Mathematical Reasoning','',''],
+    [51,'16 Feb','Tue','sg','','','Mixtures and their Separation','Medieval History'],
+    [52,'17 Feb','Wed','rev','REVISION MOCK 15','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
+    [53,'18 Feb','Thu','mr','Trigonometry','Puzzle - Box + Floors Based','',''],
+    [54,'19 Feb','Fri','sg','','','Atomic Foundations of Matter','Modern History'],
+    [55,'20 Feb','Sat','rev','REVISION MOCK 16','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
+    [56,'21 Feb','Sun','pyq','PREVIOUS YEAR BASED MOCK 8','Difficult','',''],
+    // WEEKS 9-10 (Exact from Schedule Page 3)
+    [57,'22 Feb','Mon','mr','Algebra','Puzzle - Days Based','',''],
+    [58,'23 Feb','Tue','sg','','','Chemical Reactions and Equations','Indian Geography'],
+    [59,'24 Feb','Wed','rev','REVISION MOCK 17','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
+    [60,'25 Feb','Thu','mr','Geometry','Seating Arrangement - Circular','',''],
+    [61,'26 Feb','Fri','sg','','','Acids, Bases and Salts','Indian Polity and Constitution'],
+    [62,'27 Feb','Sat','rev','REVISION MOCK 18','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
+    [63,'28 Feb','Sun','pyq','PREVIOUS YEAR BASED MOCK 9','Difficult','',''],
+    [64,'1 Mar','Mon','mr','Statistics','Seating Arrangement - Linear','',''],
+    [65,'2 Mar','Tue','sg','','','Metals and Non-metals','Indian Economy'],
+    [66,'3 Mar','Wed','rev','REVISION MOCK 19','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
+    [67,'4 Mar','Thu','mr','Data Interpretation','Data Sufficiency','',''],
+    [68,'5 Mar','Fri','sg','','','Carbon and its Compounds','Art and Culture'],
+    [69,'6 Mar','Sat','rev','REVISION MOCK 20','Maths · Reasoning · Science · GA & CA — one sectional revision test each','',''],
+    [70,'7 Mar','Sun','pyq','PREVIOUS YEAR BASED MOCK 10','Difficult','','']
+  ];
+
+  let curFilter = 'all';
+  function loadDone() {
+    try {
+      const d = JSON.parse(localStorage.getItem(PLAN_KEY) || '{}');
+      return (d && typeof d === 'object') ? d : {};
+    } catch (e) { return {}; }
+  }
+  function saveDone(d) {
+    try { localStorage.setItem(PLAN_KEY, JSON.stringify(d)); } catch (e) {}
+  }
+
+  function updateSummary(doneMap) {
+    const total = PLAN_DATA.length;
+    const doneCount = PLAN_DATA.filter(r => Boolean(doneMap[r[0]])).length;
+    const pct = Math.round((doneCount / total) * 100);
+    const badge = document.getElementById('rpPlanProgressBadge');
+    const bar = document.getElementById('rpPlanProgressBar');
+    const sub = document.getElementById('kpiDailyRoutineSub');
+    if (badge) badge.textContent = `${doneCount}/${total} दिन • ${pct}%`;
+    if (bar) bar.style.width = `${pct}%`;
+    if (sub) sub.textContent = `${pct}% • ${doneCount}/${total} दिन`;
+  }
+
+  function renderPlan() {
+    const tbody = document.getElementById('rpPlanTableBody');
+    if (!tbody) return;
+    const doneMap = loadDone();
+    updateSummary(doneMap);
+
+    const rows = PLAN_DATA.filter(r => {
+      const day = r[0];
+      if (curFilter === 'w1_4') return day >= 1 && day <= 28;
+      if (curFilter === 'w5_8') return day >= 29 && day <= 56;
+      if (curFilter === 'w9_10') return day >= 57 && day <= 70;
+      if (curFilter === 'pending') return !doneMap[day];
+      return true;
+    });
+
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="8" class="px-3 py-6 text-center text-slate-500 font-semibold">🎉 शानदार! इस फ़िल्टर के सभी दिन पूर्ण हो गए हैं।</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = rows.map(r => {
+      const [day, dt, wd, type, c1, c2, c3, c4] = r;
+      const isDone = Boolean(doneMap[day]);
+      const chk = `<input type="checkbox" data-plan-day="${day}" class="rp-plan-chk w-4 h-4 accent-emerald-600 cursor-pointer" ${isDone ? 'checked' : ''}/>`;
+      const rowOpacity = isDone ? 'opacity-65' : '';
+      const strike = isDone ? 'line-through' : '';
+
+      if (type === 'rev') {
+        return `<tr class="bg-amber-50/70 dark:bg-amber-900/20 ${rowOpacity}">
+          <td class="px-2 py-2 text-center">${chk}</td>
+          <td class="px-2 py-2 font-bold whitespace-nowrap">${dt} <span class="text-slate-500 font-normal">${wd}</span></td>
+          <td class="px-2 py-2 font-extrabold whitespace-nowrap">Day ${day}</td>
+          <td colspan="4" class="px-2 py-2 ${strike}">
+            <span class="inline-block px-2 py-0.5 rounded bg-amber-400 text-slate-900 font-extrabold text-[10px] mr-1.5">${c1}</span>
+            <span class="font-semibold text-slate-700">${c2}</span>
+          </td>
+          <td class="px-2 py-2 text-right font-semibold whitespace-nowrap text-slate-600">~90 min</td>
+        </tr>`;
+      }
+      if (type === 'pyq') {
+        const diffCls = c2 === 'Easy' ? 'bg-emerald-600' : (c2 === 'Moderate' ? 'bg-amber-500 text-slate-900' : 'bg-red-700');
+        return `<tr class="bg-rose-50/70 dark:bg-rose-900/20 ${rowOpacity}">
+          <td class="px-2 py-2 text-center">${chk}</td>
+          <td class="px-2 py-2 font-bold whitespace-nowrap text-rose-700">${dt} <span class="font-normal">${wd}</span></td>
+          <td class="px-2 py-2 font-extrabold whitespace-nowrap text-rose-700">Day ${day}</td>
+          <td colspan="4" class="px-2 py-2 ${strike}">
+            <span class="inline-block px-2 py-0.5 rounded bg-rose-600 text-white font-extrabold text-[10px] mr-1.5">${c1}</span>
+            <span class="inline-block px-2 py-0.5 rounded ${diffCls} text-white font-bold text-[10px]">${c2}</span>
+          </td>
+          <td class="px-2 py-2 text-right font-semibold whitespace-nowrap text-rose-700">~90 min</td>
+        </tr>`;
+      }
+      return `<tr class="hover:bg-slate-50/80 ${rowOpacity}">
+        <td class="px-2 py-2 text-center">${chk}</td>
+        <td class="px-2 py-2 font-bold whitespace-nowrap">${dt} <span class="text-slate-500 font-normal">${wd}</span></td>
+        <td class="px-2 py-2 font-extrabold whitespace-nowrap">Day ${day}</td>
+        <td class="px-2 py-2 font-semibold ${c1 ? 'bg-blue-50/50 text-blue-900' : 'text-slate-400 text-center'} ${strike}">${c1 || '—'}</td>
+        <td class="px-2 py-2 font-semibold ${c2 ? 'bg-rose-50/50 text-rose-900' : 'text-slate-400 text-center'} ${strike}">${c2 || '—'}</td>
+        <td class="px-2 py-2 font-semibold ${c3 ? 'bg-emerald-50/50 text-emerald-900' : 'text-slate-400 text-center'} ${strike}">${c3 || '—'}</td>
+        <td class="px-2 py-2 font-semibold ${c4 ? 'bg-purple-50/50 text-purple-900' : 'text-slate-400 text-center'} ${strike}">${c4 || '—'}</td>
+        <td class="px-2 py-2 text-right font-semibold whitespace-nowrap text-slate-600">~90 min</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // Bind checkbox changes
+  document.addEventListener('change', function(e) {
+    if (e.target && e.target.classList && e.target.classList.contains('rp-plan-chk')) {
+      const day = e.target.getAttribute('data-plan-day');
+      const doneMap = loadDone();
+      if (e.target.checked) doneMap[day] = 1;
+      else delete doneMap[day];
+      saveDone(doneMap);
+      renderPlan();
+    }
+  });
+
+  // Bind filter tabs & open/close/reset
+  document.addEventListener('click', function(e) {
+    const tab = e.target && e.target.closest ? e.target.closest('.rp-plan-tab') : null;
+    if (tab) {
+      curFilter = tab.getAttribute('data-plan-filter') || 'all';
+      document.querySelectorAll('.rp-plan-tab').forEach(b => {
+        b.className = 'rp-plan-tab px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer shrink-0';
+      });
+      tab.className = 'rp-plan-tab px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white cursor-pointer shrink-0';
+      renderPlan();
+      return;
+    }
+    if (e.target && e.target.closest && e.target.closest('#openDailyRoutineBtn')) {
+      setTimeout(() => {
+        const card = document.getElementById('homeDailyRoutineCard');
+        if (card && !card.classList.contains('hidden')) renderPlan();
+        updateSummary(loadDone());
+      }, 20);
+      return;
+    }
+    if (e.target && e.target.closest && e.target.closest('#closeDailyRoutineBtn')) {
+      const card = document.getElementById('homeDailyRoutineCard');
+      if (card) card.classList.add('hidden');
+      return;
+    }
+    if (e.target && e.target.closest && e.target.closest('#rpPlanResetBtn')) {
+      if (confirm('क्या आप 70-Day Study Plan की प्रोग्रेस रीसेट करना चाहते हैं?')) {
+        saveDone({});
+        renderPlan();
+      }
+    }
+  });
+
+  // Override old auto-tick safely so existing calls never overwrite KPI subtitle
+  window.rpAutoTickDailyRoutine = function() {};
+  window.rpRenderGroupD70DayPlan = renderPlan;
+
+  // Initial render (after DOM ready & slight delay so old routine script doesn't overwrite KPI)
+  function initPlan() {
+    updateSummary(loadDone());
+    renderPlan();
+    setTimeout(() => updateSummary(loadDone()), 400);
+    setTimeout(() => updateSummary(loadDone()), 1200);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPlan);
+  else initPlan();
 })();
 </script>
 </body></html>
