@@ -19614,7 +19614,16 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
               if (Array.isArray(arr)) allTests.push(...arr);
             });
             if (allTests.length > 0 && window.__rpApplyExternalTestsJson) {
-              await window.__rpApplyExternalTestsJson({ TESTS_DATA: allTests, backup: backupData || {} }, true);
+              // Strip private per-user progress/profile keys from public data/backup.json
+              const _sanitizedBackup = (backupData && typeof backupData === 'object') ? Object.assign({}, backupData) : {};
+              const _privateKeys = ['rrb-prep-v2', 'rrb_sci_mock_20_35_v1', 'rrb_ntpc_2026_prog_v1', 'rp_google_login_users_v1', 'railpath_pdf_admin_pin_v1', 'rp_google_login_count_v1', 'rp_google_total_login_count_v1', 'rp_my_feedback_ids_v1', 'rp_custom_mix_history_v1'];
+              if (_sanitizedBackup.localStorage && typeof _sanitizedBackup.localStorage === 'object') {
+                const _cleanLs = Object.assign({}, _sanitizedBackup.localStorage);
+                _privateKeys.forEach(k => { delete _cleanLs[k]; });
+                _sanitizedBackup.localStorage = _cleanLs;
+              }
+              _privateKeys.forEach(k => { delete _sanitizedBackup[k]; });
+              await window.__rpApplyExternalTestsJson({ TESTS_DATA: allTests, backup: _sanitizedBackup }, true);
               return;
             }
           }
