@@ -19629,7 +19629,11 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
             ]);
             const allTests = [];
             catArrays.forEach(arr => {
-              if (Array.isArray(arr)) allTests.push(...arr);
+              if (Array.isArray(arr)) {
+                allTests.push(...arr);
+              } else if (arr && Array.isArray(arr.TESTS_DATA)) {
+                allTests.push(...arr.TESTS_DATA);
+              }
             });
             if (allTests.length > 0 && window.__rpApplyExternalTestsJson) {
               // Strip private per-user progress/profile keys from public data/backup.json
