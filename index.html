@@ -613,12 +613,19 @@
       background: transparent !important;
       background-color: transparent !important;
       border-color: currentColor !important;
-      width: 100% !important;
-      max-width: 760px !important;
-      max-height: 620px !important;
+      width: calc(var(--q-font-size, 18px) * 20) !important;
+      max-width: 100% !important;
+      max-height: calc(var(--q-font-size, 18px) * 18) !important;
       height: auto !important;
       display: block !important;
-      margin: 12px auto !important;
+      margin: 10px auto !important;
+    }
+    @media (min-width: 768px) {
+      :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg {
+        width: calc(var(--q-font-size, 18px) * 18.5) !important;
+        max-width: min(100%, calc(var(--q-font-size, 18px) * 20)) !important;
+        max-height: min(calc(var(--q-font-size, 18px) * 15), 52vh) !important;
+      }
     }
     :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(text, tspan) {
       fill: currentColor !important;
