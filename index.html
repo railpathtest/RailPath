@@ -604,6 +604,45 @@
       border: none !important;
       border-radius: 0 !important;
     }
+    /* All modes (Light, Dark, Sepia): SVG neutral text/lines/shapes match active text color (currentColor) & fills stay transparent */
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg text {
+      fill: currentColor !important;
+    }
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [stroke="#0f172a"],
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [stroke="#1e293b"],
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [stroke="#334155"],
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [stroke="#475569"],
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [stroke="#64748b"],
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [stroke="#000"],
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [stroke="#000000"],
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [stroke="black"] {
+      stroke: currentColor !important;
+    }
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(circle, rect, polygon, ellipse, path)[fill="#0f172a"],
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(circle, rect, polygon, ellipse, path)[fill="#1e293b"],
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(circle, rect, polygon, ellipse, path)[fill="#334155"],
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(circle, rect, polygon, ellipse, path)[fill="#475569"],
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(circle, rect, polygon, ellipse, path)[fill="#64748b"],
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(circle, rect, polygon, ellipse, path)[fill="#000"],
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(circle, rect, polygon, ellipse, path)[fill="#000000"],
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(circle, rect, polygon, ellipse, path)[fill="black"] {
+      fill: currentColor !important;
+    }
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [fill="#fff"],
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [fill="#ffffff"],
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [fill="white"],
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [fill="#f8fafc"],
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [fill="#f1f5f9"],
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [fill="#eff6ff"],
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [fill="#dbeafe"],
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [fill="#fef3c7"],
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [fill="#fce7f3"],
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [fill="#dcfce7"],
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [fill="#f0fdf4"],
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [fill="#fef2f2"],
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg [fill="#e2e8f0"] {
+      fill: transparent !important;
+    }
     body.dark-mode .sol-html table, body.dark-mode #practiceSolBox table, body.dark-mode #solText table, body.dark-mode #reviewList table,
     body.sepia-mode .sol-html table, body.sepia-mode #practiceSolBox table, body.sepia-mode #solText table, body.sepia-mode #reviewList table {
       background: transparent !important;
@@ -19621,10 +19660,11 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           const ver = encodeURIComponent((manifest && manifest.version) || '2026-12-17');
           const cats = Array.isArray(manifest && manifest.categories) ? manifest.categories : [];
           if (cats.length > 0) {
-            const [backupData, ...catArrays] = await Promise.all([
+            const [backupData, updatesData, ...catArrays] = await Promise.all([
               manifest.backupFile
                 ? fetch('./data/' + manifest.backupFile + '?v=' + ver).then(r => r.ok ? r.json() : null).catch(() => null)
                 : Promise.resolve(null),
+              fetch('./data/updates.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
               ...cats.map(c => fetch('./data/' + c.file + '?v=' + ver, { cache: 'no-store' }).then(r => r.ok ? r.json() : []).catch(() => []))
             ]);
             const allTests = [];
@@ -19635,6 +19675,20 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
                 allTests.push(...arr.TESTS_DATA);
               }
             });
+            // Auto-merge single or multiple new/updated tests for ALL exam categories from data/updates.json
+            if (updatesData) {
+              const _updList = Array.isArray(updatesData)
+                ? updatesData
+                : (Array.isArray(updatesData.TESTS_DATA)
+                    ? updatesData.TESTS_DATA
+                    : (updatesData.id && Array.isArray(updatesData.questions) ? [updatesData] : []));
+              _updList.forEach(ut => {
+                if (!ut || !ut.id) return;
+                const _ei = allTests.findIndex(x => x && x.id === ut.id);
+                if (_ei !== -1) allTests[_ei] = ut;
+                else allTests.push(ut);
+              });
+            }
             if (allTests.length > 0 && window.__rpApplyExternalTestsJson) {
               // Strip private per-user progress/profile keys from public data/backup.json
               const _sanitizedBackup = (backupData && typeof backupData === 'object') ? Object.assign({}, backupData) : {};
