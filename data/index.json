@@ -1,7 +1,7 @@
 {
-  "version": "2026-12-22",
-  "totalTests": 193,
-  "totalQuestions": 10254,
+  "version": "2026-12-25",
+  "totalTests": 205,
+  "totalQuestions": 11456,
   "backupFile": "backup.json",
   "categories": [
     {
@@ -1605,10 +1605,12 @@
     {
       "category": "ntpc",
       "file": "ntpc.json",
-      "testCount": 23,
-      "questionCount": 2300,
-      "sizeBytes": 4790230,
+      "testCount": 35,
+      "questionCount": 3502,
+      "sizeBytes": 6611268,
       "subjects": [
+        "Full test",
+        "Mixed (Full Test)",
         "NTPC CBT I"
       ],
       "tests": [
@@ -1619,7 +1621,7 @@
           "subjectHi": "NTPC CBT I",
           "titleHi": "16/03/2026 — Set 2",
           "titleEn": "16/03/2026 — Set 2",
-          "timeSec": 7200,
+          "timeSec": 5400,
           "category": "ntpc",
           "questionCount": 100,
           "negMode": "default"
@@ -1631,7 +1633,7 @@
           "subjectHi": "NTPC CBT I",
           "titleHi": "16/03/2026 — Set 3",
           "titleEn": "16/03/2026 — Set 3",
-          "timeSec": 7200,
+          "timeSec": 5400,
           "category": "ntpc",
           "questionCount": 100,
           "negMode": "default"
@@ -1643,7 +1645,7 @@
           "subjectHi": "NTPC CBT I",
           "titleHi": "17/03/2026 — Set 1",
           "titleEn": "17/03/2026 — Set 1",
-          "timeSec": 7200,
+          "timeSec": 5400,
           "category": "ntpc",
           "questionCount": 100,
           "negMode": "default"
@@ -1655,7 +1657,7 @@
           "subjectHi": "NTPC CBT I",
           "titleHi": "17/03/2026 — Set 2",
           "titleEn": "17/03/2026 — Set 2",
-          "timeSec": 7200,
+          "timeSec": 5400,
           "category": "ntpc",
           "questionCount": 100,
           "negMode": "default"
@@ -1667,7 +1669,7 @@
           "subjectHi": "NTPC CBT I",
           "titleHi": "17/03/2026 — Set 3",
           "titleEn": "17/03/2026 — Set 3",
-          "timeSec": 7200,
+          "timeSec": 5400,
           "category": "ntpc",
           "questionCount": 100,
           "negMode": "default"
@@ -1679,7 +1681,7 @@
           "subjectHi": "NTPC CBT I",
           "titleHi": "18/03/2026 — Set 1",
           "titleEn": "18/03/2026 — Set 1",
-          "timeSec": 7200,
+          "timeSec": 5400,
           "category": "ntpc",
           "questionCount": 100,
           "negMode": "default"
@@ -1691,7 +1693,7 @@
           "subjectHi": "NTPC CBT I",
           "titleHi": "18/03/2026 — Set 2",
           "titleEn": "18/03/2026 — Set 2",
-          "timeSec": 7200,
+          "timeSec": 5400,
           "category": "ntpc",
           "questionCount": 100,
           "negMode": "default"
@@ -1703,7 +1705,7 @@
           "subjectHi": "NTPC CBT I",
           "titleHi": "18/03/2026 — Set 3",
           "titleEn": "18/03/2026 — Set 3",
-          "timeSec": 7200,
+          "timeSec": 5400,
           "category": "ntpc",
           "questionCount": 100,
           "negMode": "default"
@@ -1715,7 +1717,7 @@
           "subjectHi": "NTPC CBT I",
           "titleHi": "19/03/2026 — Set 1",
           "titleEn": "19/03/2026 — Set 1",
-          "timeSec": 7200,
+          "timeSec": 5400,
           "category": "ntpc",
           "questionCount": 100,
           "negMode": "default"
@@ -1727,7 +1729,7 @@
           "subjectHi": "NTPC CBT I",
           "titleHi": "19/03/2026 — Set 2",
           "titleEn": "19/03/2026 — Set 2",
-          "timeSec": 7200,
+          "timeSec": 5400,
           "category": "ntpc",
           "questionCount": 100,
           "negMode": "default"
@@ -1739,7 +1741,7 @@
           "subjectHi": "NTPC CBT I",
           "titleHi": "19/03/2026 — Set 3",
           "titleEn": "19/03/2026 — Set 3",
-          "timeSec": 7200,
+          "timeSec": 5400,
           "category": "ntpc",
           "questionCount": 100,
           "negMode": "default"
@@ -1751,7 +1753,7 @@
           "subjectHi": "NTPC CBT I",
           "titleHi": "22/03/2026 — Set 1",
           "titleEn": "22/03/2026 — Set 1",
-          "timeSec": 7200,
+          "timeSec": 5400,
           "category": "ntpc",
           "questionCount": 100,
           "negMode": "default"
@@ -1763,7 +1765,7 @@
           "subjectHi": "NTPC CBT I",
           "titleHi": "22/03/2026 — Set 2",
           "titleEn": "22/03/2026 — Set 2",
-          "timeSec": 7200,
+          "timeSec": 5400,
           "category": "ntpc",
           "questionCount": 100,
           "negMode": "default"
@@ -1775,7 +1777,7 @@
           "subjectHi": "NTPC CBT I",
           "titleHi": "22/03/2026 — Set 3",
           "titleEn": "22/03/2026 — Set 3",
-          "timeSec": 7200,
+          "timeSec": 5400,
           "category": "ntpc",
           "questionCount": 100,
           "negMode": "default"
@@ -1787,7 +1789,7 @@
           "subjectHi": "NTPC CBT I",
           "titleHi": "24/03/2026 — Set 1",
           "titleEn": "24/03/2026 — Set 1",
-          "timeSec": 7200,
+          "timeSec": 5400,
           "category": "ntpc",
           "questionCount": 100,
           "negMode": "default"
@@ -1799,7 +1801,7 @@
           "subjectHi": "NTPC CBT I",
           "titleHi": "24/03/2026 — Set 2",
           "titleEn": "24/03/2026 — Set 2",
-          "timeSec": 7200,
+          "timeSec": 5400,
           "category": "ntpc",
           "questionCount": 100,
           "negMode": "default"
@@ -1811,7 +1813,7 @@
           "subjectHi": "NTPC CBT I",
           "titleHi": "24/03/2026 — Set 3",
           "titleEn": "24/03/2026 — Set 3",
-          "timeSec": 7200,
+          "timeSec": 5400,
           "category": "ntpc",
           "questionCount": 100,
           "negMode": "default"
@@ -1823,7 +1825,7 @@
           "subjectHi": "NTPC CBT I",
           "titleHi": "25/03/2026 — Set 1",
           "titleEn": "25/03/2026 — Set 1",
-          "timeSec": 7200,
+          "timeSec": 5400,
           "category": "ntpc",
           "questionCount": 100,
           "negMode": "default"
@@ -1835,7 +1837,7 @@
           "subjectHi": "NTPC CBT I",
           "titleHi": "25/03/2026 — Set 2",
           "titleEn": "25/03/2026 — Set 2",
-          "timeSec": 7200,
+          "timeSec": 5400,
           "category": "ntpc",
           "questionCount": 100,
           "negMode": "default"
@@ -1847,7 +1849,7 @@
           "subjectHi": "NTPC CBT I",
           "titleHi": "25/03/2026 — Set 3",
           "titleEn": "25/03/2026 — Set 3",
-          "timeSec": 7200,
+          "timeSec": 5400,
           "category": "ntpc",
           "questionCount": 100,
           "negMode": "default"
@@ -1859,7 +1861,7 @@
           "subjectHi": "NTPC CBT I",
           "titleHi": "27/03/2026 — Set 1",
           "titleEn": "27/03/2026 — Set 1",
-          "timeSec": 7200,
+          "timeSec": 5400,
           "category": "ntpc",
           "questionCount": 100,
           "negMode": "default"
@@ -1871,7 +1873,7 @@
           "subjectHi": "NTPC CBT I",
           "titleHi": "27/03/2026 — Set 2",
           "titleEn": "27/03/2026 — Set 2",
-          "timeSec": 7200,
+          "timeSec": 5400,
           "category": "ntpc",
           "questionCount": 100,
           "negMode": "default"
@@ -1883,9 +1885,153 @@
           "subjectHi": "NTPC CBT I",
           "titleHi": "27/03/2026 — Set 3",
           "titleEn": "27/03/2026 — Set 3",
-          "timeSec": 7200,
+          "timeSec": 5400,
           "category": "ntpc",
           "questionCount": 100,
+          "negMode": "default"
+        },
+        {
+          "id": "custom-1797849856022-0",
+          "num": "1",
+          "subject": "Full test",
+          "subjectHi": "Full test",
+          "titleHi": "Test 4",
+          "titleEn": "Test 4",
+          "timeSec": 5400,
+          "category": "ntpc",
+          "questionCount": 100,
+          "negMode": "default"
+        },
+        {
+          "id": "custom-1797849856022-1",
+          "num": "2",
+          "subject": "Full test",
+          "subjectHi": "Full test",
+          "titleHi": "Test 5",
+          "titleEn": "Test 5",
+          "timeSec": 5400,
+          "category": "ntpc",
+          "questionCount": 100,
+          "negMode": "default"
+        },
+        {
+          "id": "custom-1797849856022-2",
+          "num": "3",
+          "subject": "Full test",
+          "subjectHi": "Full test",
+          "titleHi": "Test 6",
+          "titleEn": "Test 6",
+          "timeSec": 5400,
+          "category": "ntpc",
+          "questionCount": 100,
+          "negMode": "default"
+        },
+        {
+          "id": "custom-1797936451866-0",
+          "num": "1",
+          "subject": "Full test",
+          "subjectHi": "Full test",
+          "titleHi": "NTPC CBT 1 — Set 14",
+          "titleEn": "NTPC CBT 1 — Set 14",
+          "timeSec": 5400,
+          "category": "ntpc",
+          "questionCount": 100,
+          "negMode": "default"
+        },
+        {
+          "id": "custom-1797936451866-1",
+          "num": "2",
+          "subject": "Full test",
+          "subjectHi": "Full test",
+          "titleHi": "NTPC CBT 1 — Set 15",
+          "titleEn": "NTPC CBT 1 — Set 15",
+          "timeSec": 5400,
+          "category": "ntpc",
+          "questionCount": 100,
+          "negMode": "default"
+        },
+        {
+          "id": "custom-1797936451866-2",
+          "num": "3",
+          "subject": "Full test",
+          "subjectHi": "Full test",
+          "titleHi": "NTPC CBT 1 — Set 16",
+          "titleEn": "NTPC CBT 1 — Set 16",
+          "timeSec": 5400,
+          "category": "ntpc",
+          "questionCount": 100,
+          "negMode": "default"
+        },
+        {
+          "id": "custom-1797936451866-4",
+          "num": "5",
+          "subject": "Full test",
+          "subjectHi": "Full test",
+          "titleHi": "NTPC CBT 1 — Set 18",
+          "titleEn": "NTPC CBT 1 — Set 18",
+          "timeSec": 5400,
+          "category": "ntpc",
+          "questionCount": 100,
+          "negMode": "default"
+        },
+        {
+          "id": "custom-1797936451866-5",
+          "num": "6",
+          "subject": "Full test",
+          "subjectHi": "Full test",
+          "titleHi": "NTPC CBT 1 — Set 20",
+          "titleEn": "NTPC CBT 1 — Set 20",
+          "timeSec": 5400,
+          "category": "ntpc",
+          "questionCount": 100,
+          "negMode": "default"
+        },
+        {
+          "id": "custom-1797936451866-3",
+          "num": "4",
+          "subject": "Full test",
+          "subjectHi": "Full test",
+          "titleHi": "NTPC CBT 1 — Set 17",
+          "titleEn": "NTPC CBT 1 — Set 17",
+          "timeSec": 5400,
+          "category": "ntpc",
+          "questionCount": 100,
+          "negMode": "default"
+        },
+        {
+          "id": "custom-1798078612753-0",
+          "num": "New",
+          "subject": "Mixed (Full Test)",
+          "subjectHi": "Mixed (Full Test)",
+          "titleHi": "RRB NTPC Graduate CBT 1 — 23 दिसंबर 2026 (Shift 1 • मेमोरी आधारित)",
+          "titleEn": "RRB NTPC Graduate CBT 1 — 23 Dec 2026 (Shift 1 • Memory Based)",
+          "timeSec": 5400,
+          "category": "ntpc",
+          "questionCount": 99,
+          "negMode": "default"
+        },
+        {
+          "id": "custom-1798081599493-0",
+          "num": "New",
+          "subject": "Mixed (Full Test)",
+          "subjectHi": "Mixed (Full Test)",
+          "titleHi": "RRB NTPC Graduate CBT 1 — 23 दिसंबर 2026 (Shift 2 • मेमोरी आधारित)",
+          "titleEn": "RRB NTPC Graduate CBT 1 — 23 Dec 2026 (Shift 2 • Memory Based)",
+          "timeSec": 5400,
+          "category": "ntpc",
+          "questionCount": 100,
+          "negMode": "default"
+        },
+        {
+          "id": "custom-1798097301641-0",
+          "num": "New",
+          "subject": "Mixed (Full Test)",
+          "subjectHi": "Mixed (Full Test)",
+          "titleHi": "RRB NTPC Graduate CBT 1 — 23 दिसंबर 2026 (Shift 3 • मेमोरी आधारित)",
+          "titleEn": "RRB NTPC Graduate CBT 1 — 23 Dec 2026 (Shift 3 • Memory Based)",
+          "timeSec": 5400,
+          "category": "ntpc",
+          "questionCount": 103,
           "negMode": "default"
         }
       ]
