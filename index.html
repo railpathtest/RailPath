@@ -20920,9 +20920,125 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     var params = new URLSearchParams(window.location.search);
     var sharedId = params.get('test');
     if (sharedId) {
+      var escId = (window.CSS && CSS.escape) ? CSS.escape(sharedId) : sharedId.replace(/["\\]/g, '\\$&');
+
+      function findCardBtn() {
+        return document.querySelector('[data-start-id="' + escId + '"]') ||
+               document.querySelector('[data-ntpc-start="' + escId + '"]') ||
+               document.querySelector('[data-practice-id="' + escId + '"]') ||
+               document.querySelector('[data-ntpc-prac="' + escId + '"]');
+      }
+
+      function highlightCard(btn) {
+        var anc = btn.parentElement;
+        while (anc && anc !== document.body) {
+          if (anc.tagName === 'DETAILS' && !anc.open) anc.open = true;
+          if (anc.classList && anc.classList.contains('hidden')) anc.classList.remove('hidden');
+          anc = anc.parentElement;
+        }
+        var card = btn.closest('.rounded-2xl') || (btn.parentElement && btn.parentElement.parentElement) || btn;
+        setTimeout(function() {
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          var prevOutline = card.style.outline;
+          var prevOffset = card.style.outlineOffset;
+          var prevShadow = card.style.boxShadow;
+          var prevTrans = card.style.transition;
+          var prevBg = card.style.backgroundColor;
+          card.style.transition = 'box-shadow 0.3s ease, outline 0.3s ease, background-color 0.3s ease';
+          card.style.outline = '3px solid #0284c7';
+          card.style.outlineOffset = '3px';
+          card.style.boxShadow = '0 0 0 7px rgba(2,132,199,0.28)';
+          card.style.backgroundColor = 'rgba(2,132,199,0.10)';
+          setTimeout(function() {
+            card.style.outline = prevOutline;
+            card.style.outlineOffset = prevOffset;
+            card.style.boxShadow = prevShadow;
+            card.style.transition = prevTrans;
+            card.style.backgroundColor = prevBg;
+          }, 6000);
+        }, 400);
+      }
+
+      function locateInMultiMode(found) {
+        var btn = findCardBtn();
+        if (btn) return btn;
+        var cont = document.getElementById('ntpcContainer');
+        if (!cont || typeof window.renderNtpcSection !== 'function') return null;
+
+        window._catUiStates = window._catUiStates || {};
+        var catKey = found.category || 'ntpc';
+        window._catUiStates[catKey] = window._catUiStates[catKey] || {
+          mode: 'cat_default', subj: 'Maths', mathSub: 'arithmetic', scienceSub: 'physics', gkSub: 'history', showCompleted: true
+        };
+        var ui = window._catUiStates[catKey];
+        ui.showCompleted = true;
+
+        // 1. Switch mode & subject to match found test
+        if (found._isDynamicMini) {
+          ui.mode = 'mini';
+          if (found.subject) ui.subj = found.subject;
+        } else if (found.subject && ['NTPC CBT I', 'Mixed'].indexOf(found.subject) !== -1) {
+          ui.mode = 'full';
+        } else if (found.subject) {
+          ui.mode = found.subject;
+        }
+        window.renderNtpcSection();
+        btn = findCardBtn();
+        if (btn) return btn;
+
+        // 2. If still not visible, probe subject tabs & sub-category tabs inside #ntpcContainer
+        var subjBtns = Array.prototype.slice.call(cont.querySelectorAll('[data-ntpc-subj]'));
+        var subAttrOrder = ['data-ntpc-mathsub', 'data-ntpc-sciencesub', 'data-ntpc-gksub'];
+
+        function probeSubTabs() {
+          for (var a = 0; a < subAttrOrder.length; a++) {
+            var attr = subAttrOrder[a];
+            var subBtns = Array.prototype.slice.call(cont.querySelectorAll('[' + attr + ']'));
+            for (var s = 0; s < subBtns.length; s++) {
+              var val = subBtns[s].getAttribute(attr);
+              if (!val) continue;
+              if (attr === 'data-ntpc-mathsub') ui.mathSub = val;
+              if (attr === 'data-ntpc-sciencesub') ui.scienceSub = val;
+              if (attr === 'data-ntpc-gksub') ui.gkSub = val;
+              window.renderNtpcSection();
+              var b = findCardBtn();
+              if (b) return b;
+            }
+          }
+          return null;
+        }
+
+        btn = probeSubTabs();
+        if (btn) return btn;
+
+        for (var i = 0; i < subjBtns.length; i++) {
+          var sv = subjBtns[i].getAttribute('data-ntpc-subj');
+          if (!sv) continue;
+          ui.mode = 'mini';
+          ui.subj = sv;
+          window.renderNtpcSection();
+          btn = findCardBtn() || probeSubTabs();
+          if (btn) return btn;
+        }
+
+        // 3. Last try: full mode & cat_default
+        var modes = ['full', 'cat_default'];
+        for (var m = 0; m < modes.length; m++) {
+          ui.mode = modes[m];
+          window.renderNtpcSection();
+          btn = findCardBtn();
+          if (btn) return btn;
+        }
+        return null;
+      }
+
       var tries = 0;
       var timer = setInterval(function() {
         tries++;
+        if (typeof window.rpEnsureDynamicMiniTests === 'function' &&
+            /^(dyn-mini-|tg3-mini-|all-mini-)/.test(sharedId)) {
+          try { window.rpEnsureDynamicMiniTests(); } catch (e) {}
+        }
         var list = (typeof window.rpGetAllTests === 'function') ? window.rpGetAllTests() : [];
         var found = list.find(function(x) { return x && String(x.id) === sharedId; });
         if (found) {
@@ -20933,48 +21049,17 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           if (found.category && typeof window.rpShowTestsSection === 'function') {
             window.rpShowTestsSection(found.category);
           }
-          // Wait briefly for category cards to render, then scroll & highlight that exact test card
           var findTries = 0;
           var findTimer = setInterval(function() {
             findTries++;
-            var escId = (window.CSS && CSS.escape) ? CSS.escape(sharedId) : sharedId.replace(/["\\]/g, '\\$&');
-            var btn = document.querySelector('[data-start-id="' + escId + '"]') ||
-                      document.querySelector('[data-practice-id="' + escId + '"]');
+            var btn = findCardBtn() || locateInMultiMode(found);
             if (btn) {
               clearInterval(findTimer);
-              // Expand any collapsed <details> or .hidden folder wrappers containing this card
-              var anc = btn.parentElement;
-              while (anc && anc !== document.body) {
-                if (anc.tagName === 'DETAILS' && !anc.open) anc.open = true;
-                if (anc.classList && anc.classList.contains('hidden')) anc.classList.remove('hidden');
-                anc = anc.parentElement;
-              }
-              var card = btn.closest('.rounded-2xl') || (btn.parentElement && btn.parentElement.parentElement) || btn;
-              // Delay slightly so showTestsSection's scrollTo(0) never cancels our scrollIntoView
-              setTimeout(function() {
-                card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                var prevOutline = card.style.outline;
-                var prevOffset = card.style.outlineOffset;
-                var prevShadow = card.style.boxShadow;
-                var prevTrans = card.style.transition;
-                var prevBg = card.style.backgroundColor;
-                card.style.transition = 'box-shadow 0.3s ease, outline 0.3s ease, background-color 0.3s ease';
-                card.style.outline = '3px solid #0284c7';
-                card.style.outlineOffset = '3px';
-                card.style.boxShadow = '0 0 0 7px rgba(2,132,199,0.28)';
-                card.style.backgroundColor = 'rgba(2,132,199,0.10)';
-                setTimeout(function() {
-                  card.style.outline = prevOutline;
-                  card.style.outlineOffset = prevOffset;
-                  card.style.boxShadow = prevShadow;
-                  card.style.transition = prevTrans;
-                  card.style.backgroundColor = prevBg;
-                }, 6000);
-              }, 400);
-            } else if (findTries >= 24) {
+              highlightCard(btn);
+            } else if (findTries >= 20) {
               clearInterval(findTimer);
             }
-          }, 200);
+          }, 220);
         } else if (tries >= 48) {
           clearInterval(timer);
         }
