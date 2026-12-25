@@ -2385,8 +2385,21 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 
       if (payload.backup) {
         const b = payload.backup;
+        const _rpPrivateBlockedKeys = new Set([
+          'rrb-prep-v2',
+          'rrb_sci_mock_20_35_v1',
+          'rrb_ntpc_2026_prog_v1',
+          'rp_google_login_users_v1',
+          'railpath_pdf_admin_pin_v1',
+          'rp_google_login_count_v1',
+          'rp_google_total_login_count_v1',
+          'rp_my_feedback_ids_v1',
+          'rp_custom_mix_history_v1',
+          'rp_daily_routine_v1'
+        ]);
         if (b.localStorage) {
           Object.keys(b.localStorage).forEach(k => {
+            if (_rpPrivateBlockedKeys.has(k)) return;
             if (b.localStorage[k] === null || b.localStorage[k] === undefined) return;
             if (k === 'rp_custom_tests_v1') {
               try {
@@ -2462,7 +2475,12 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
           });
         }
         if (typeof restoreBackupPayload === 'function') {
-          await restoreBackupPayload(b, true);
+          const _bSafe = Object.assign({}, b);
+          if (_bSafe.localStorage && typeof _bSafe.localStorage === 'object') {
+            _bSafe.localStorage = Object.assign({}, _bSafe.localStorage);
+            _rpPrivateBlockedKeys.forEach(k => { delete _bSafe.localStorage[k]; });
+          }
+          await restoreBackupPayload(_bSafe, true);
         }
       }
 
@@ -11632,7 +11650,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       // Register Service Worker on https:// or localhost for full offline refresh support
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
         window.addEventListener('load', () => {
-          const RP_BUILD_VER = '2026-12-25-v16';
+          const RP_BUILD_VER = '2026-12-25-v17';
           try {
             if (localStorage.getItem('rp_sw_build_ver') !== RP_BUILD_VER && 'caches' in window) {
               caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))).catch(() => {});
