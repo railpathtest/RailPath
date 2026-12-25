@@ -2120,6 +2120,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 <button class="px-2 py-1 rounded-md hover:bg-white text-slate-700 text-[11px] font-bold cursor-pointer" id="resFontIncBtn" title="फ़ॉन्ट बड़ा करें" type="button">A+</button>
 </div>
 <button class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-bold cursor-pointer whitespace-nowrap shrink-0" id="shareResultCardBtn" type="button">🖼️ स्कोरकार्ड</button>
+<button class="px-2.5 py-1.5 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-700 text-[11px] sm:text-xs font-bold cursor-pointer whitespace-nowrap shrink-0" id="shareTestLinkBtn" title="इस टेस्ट का डायरेक्ट लिंक शेयर करें" type="button">🔗 शेयर</button>
 <button class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] sm:text-xs font-bold cursor-pointer whitespace-nowrap shrink-0" id="retryTestBtn" type="button">↻ पुनः प्रयास</button>
 </div>
 </div>
@@ -4257,6 +4258,8 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     }
 
     window.rpStartTest = startTest;
+    window.rpGetActiveTest = () => state.activeTest || null;
+    window.rpGetAllTests = () => (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) ? TESTS_DATA : [];
     window.rpViewSavedResult = viewSavedResult;
     window.rpHasSavedResult = function(id) {
       try {
@@ -20804,6 +20807,134 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPlan);
   else initPlan();
+})();
+</script>
+
+<script id="rpShareDeepLinkScript">
+(function() {
+  function showShareToast(msg) {
+    var el = document.getElementById('rpShareToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'rpShareToast';
+      el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10001;padding:9px 16px;border-radius:10px;background:#0f172a;color:#f8fafc;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,0.3);opacity:0;pointer-events:none;transition:opacity 0.2s ease;';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.opacity = '1';
+    clearTimeout(el._t);
+    el._t = setTimeout(function() { el.style.opacity = '0'; }, 2400);
+  }
+
+  function copyFallback(text, msg) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showShareToast(msg || 'कॉपी हो गया! कहीं भी पेस्ट करें।');
+    } catch (e) {
+      showShareToast('लिंक कॉपी नहीं हो सका।');
+    }
+  }
+
+  function doShare(withScore) {
+    var t = (typeof window.rpGetActiveTest === 'function') ? window.rpGetActiveTest() : null;
+    var testId = t && t.id ? String(t.id) : '';
+    var titleEl = document.getElementById('resTitle');
+    var scoreEl = document.getElementById('resScore');
+    var accEl = document.getElementById('resAccuracy');
+    var title = (titleEl && titleEl.textContent.trim()) || (t && (t.titleHi || t.titleEn)) || 'RailPath Test';
+    var score = (scoreEl && scoreEl.textContent.trim()) || '0';
+    var acc = (accEl && accEl.textContent.trim()) || '0%';
+
+    var baseUrl = (window.location.protocol === 'http:' || window.location.protocol === 'https:')
+      ? (window.location.origin + window.location.pathname)
+      : 'https://railpathtest.github.io/RailPath/';
+    var shareUrl = testId ? (baseUrl + '?test=' + encodeURIComponent(testId)) : baseUrl;
+    var shareText = withScore
+      ? '🏆 मैंने RailPath पर "' + title + '" टेस्ट में ' + score + ' अंक (सटीकता: ' + acc + ') पाए!\nआप भी यही टेस्ट देकर अपना स्कोर देखें:\n' + shareUrl
+      : '📘 RailPath पर "' + title + '" टेस्ट दें:\n' + shareUrl;
+    var doneMsg = withScore ? 'स्कोर और टेस्ट लिंक कॉपी हो गया!' : 'टेस्ट लिंक कॉपी हो गया!';
+
+    if (navigator.share) {
+      navigator.share({ title: title + ' — RailPath', text: shareText, url: shareUrl }).catch(function() {});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(shareText).then(function() {
+        showShareToast(doneMsg);
+      }).catch(function() { copyFallback(shareText, doneMsg); });
+    } else {
+      copyFallback(shareText, doneMsg);
+    }
+  }
+
+  function openShareChoiceModal() {
+    var old = document.getElementById('rpShareChoiceModal');
+    if (old) old.remove();
+    var overlay = document.createElement('div');
+    overlay.id = 'rpShareChoiceModal';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;padding:16px;';
+    overlay.innerHTML =
+      '<div style="width:100%;max-width:340px;border-radius:16px;padding:18px;border:1px solid rgba(148,163,184,0.35);background:var(--card-bg, #1e293b);color:inherit;box-shadow:0 16px 40px rgba(0,0,0,0.35);">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">' +
+          '<b style="font-size:15px;">🔗 टेस्ट शेयर करें</b>' +
+          '<button type="button" id="rpShareModalClose" style="border:none;background:transparent;color:inherit;font-size:18px;cursor:pointer;padding:2px 6px;">✕</button>' +
+        '</div>' +
+        '<label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:14px;cursor:pointer;">' +
+          '<input type="checkbox" id="rpIncludeScoreChk" style="width:16px;height:16px;cursor:pointer;" />' +
+          '<span>मेरा स्कोर और सटीकता संदेश में शामिल करें</span>' +
+        '</label>' +
+        '<div style="display:flex;gap:8px;">' +
+          '<button type="button" id="rpShareCancelBtn" style="flex:1;padding:9px;border-radius:10px;border:1px solid rgba(148,163,184,0.4);background:transparent;color:inherit;font-weight:600;font-size:13px;cursor:pointer;">रद्द करें</button>' +
+          '<button type="button" id="rpShareConfirmBtn" style="flex:1.4;padding:9px;border-radius:10px;border:none;background:#0284c7;color:#fff;font-weight:700;font-size:13px;cursor:pointer;">🔗 शेयर / कॉपी करें</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(overlay);
+    function close() { overlay.remove(); }
+    overlay.addEventListener('click', function(e) { if (e.target === overlay) close(); });
+    document.getElementById('rpShareModalClose').onclick = close;
+    document.getElementById('rpShareCancelBtn').onclick = close;
+    document.getElementById('rpShareConfirmBtn').onclick = function() {
+      var inc = document.getElementById('rpIncludeScoreChk').checked;
+      close();
+      doShare(inc);
+    };
+  }
+
+  document.addEventListener('click', function(ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('#shareTestLinkBtn') : null;
+    if (!btn) return;
+    ev.preventDefault();
+    openShareChoiceModal();
+  });
+
+  // Auto-open shared test when ?test=<id> is present in URL
+  try {
+    var params = new URLSearchParams(window.location.search);
+    var sharedId = params.get('test');
+    var isPractice = params.get('mode') === 'practice';
+    if (sharedId) {
+      var tries = 0;
+      var timer = setInterval(function() {
+        tries++;
+        var list = (typeof window.rpGetAllTests === 'function') ? window.rpGetAllTests() : [];
+        var found = list.find(function(x) { return x && String(x.id) === sharedId; });
+        if (found && typeof window.rpStartTest === 'function') {
+          clearInterval(timer);
+          try {
+            window.history.replaceState({}, document.title, window.location.pathname);
+          } catch (e) {}
+          window.rpStartTest(found, isPractice);
+        } else if (tries >= 48) {
+          clearInterval(timer);
+        }
+      }, 250);
+    }
+  } catch (e) {}
 })();
 </script>
 </body></html>
