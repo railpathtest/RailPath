@@ -20441,14 +20441,16 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       if (exact) {
         if (viewResultOnly && typeof window.rpViewSavedResult === 'function') {
           document.getElementById('rpGroupDPlanView')?.classList.add('hidden');
-          window.rpViewSavedResult(exact);
+          window.__rpReturnToPlan = true;
+      window.rpViewSavedResult(exact);
           return;
         }
         if (typeof window.rpStartTest === 'function') {
           const doneMap = loadDone(); doneMap[task.id] = 1; saveDone(doneMap);
           renderPlan();
           document.getElementById('rpGroupDPlanView')?.classList.add('hidden');
-          window.rpStartTest(exact, Boolean(isPractice), true);
+          window.__rpReturnToPlan = true;
+      window.rpStartTest(exact, Boolean(isPractice), true);
           return;
         }
       }
@@ -20466,6 +20468,10 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     allTests.forEach(t => {
       if (!t || !Array.isArray(t.questions)) return;
       const cat = String(t.category || '');
+      const isGroupD = (cat === 'cat_group_d_pyq');
+      // PYT -> ONLY Group D PYQ | CT -> ONLY other exams (exclude Group D PYQ) | REV -> all exams
+      if (task.mode === 'pyt' && !isGroupD) return;
+      if (task.mode === 'ct' && isGroupD) return;
       const tMeta = `${t.subject || ''} ${t.subjectHi || ''} ${t.titleHi || ''} ${t.titleEn || ''} ${cat}`.toLowerCase();
       t.questions.forEach(q => {
         if (!q || !q.q || !Array.isArray(q.o) || q.o.length < 2) return;
@@ -20511,6 +20517,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 
     if (viewResultOnly && typeof window.rpViewSavedResult === 'function') {
       document.getElementById('rpGroupDPlanView')?.classList.add('hidden');
+      window.__rpReturnToPlan = true;
       window.rpViewSavedResult(tempTest);
       return;
     }
@@ -20522,6 +20529,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 
     if (typeof window.rpStartTest === 'function') {
       document.getElementById('rpGroupDPlanView')?.classList.add('hidden');
+      window.__rpReturnToPlan = true;
       window.rpStartTest(tempTest, Boolean(isPractice), true);
     }
   }
@@ -20703,6 +20711,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       return;
     }
     if (e.target && e.target.closest && e.target.closest('#closeRpPlanPageBtn')) {
+      window.__rpReturnToPlan = false;
       const hv = document.getElementById('homeView');
       const pv = document.getElementById('rpGroupDPlanView');
       if (pv) pv.classList.add('hidden');
@@ -20756,6 +20765,33 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     } catch (e) {}
     return updated;
   };
+
+
+  // Step-by-step Back navigation: Test / Result -> Study Plan -> Home
+  document.addEventListener('click', function(e) {
+    if (!window.__rpReturnToPlan) return;
+    const hit = e.target && e.target.closest ? e.target.closest('#backHomeBtn, #backPauseBtn') : null;
+    if (!hit) return;
+    const tv = document.getElementById('testView');
+    const rv = document.getElementById('resultView');
+    const rev = document.getElementById('reviewView');
+    const inSubView = (tv && !tv.classList.contains('hidden')) || (rv && !rv.classList.contains('hidden')) || (rev && !rev.classList.contains('hidden'));
+    if (!inSubView) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    window.__rpReturnToPlan = false;
+    try { if (typeof state !== 'undefined' && state.timerId) { clearInterval(state.timerId); state.timerId = null; } } catch (_) {}
+    if (tv) tv.classList.add('hidden');
+    if (rv) rv.classList.add('hidden');
+    if (rev) rev.classList.add('hidden');
+    document.getElementById('homeView')?.classList.add('hidden');
+    const pv = document.getElementById('rpGroupDPlanView');
+    if (pv) {
+      pv.classList.remove('hidden');
+      renderPlan();
+      window.scrollTo(0, 0);
+    }
+  }, true);
 
   window.rpAutoTickDailyRoutine = function() {};
   window.rpRenderGroupD70DayPlan = renderPlan;
