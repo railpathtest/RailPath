@@ -20942,22 +20942,35 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
                       document.querySelector('[data-practice-id="' + escId + '"]');
             if (btn) {
               clearInterval(findTimer);
-              var card = btn.closest('.rounded-2xl, .rounded-xl, .border') || btn;
-              card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              var prevOutline = card.style.outline;
-              var prevOffset = card.style.outlineOffset;
-              var prevShadow = card.style.boxShadow;
-              var prevTrans = card.style.transition;
-              card.style.transition = 'box-shadow 0.3s ease, outline 0.3s ease';
-              card.style.outline = '3px solid #0284c7';
-              card.style.outlineOffset = '2px';
-              card.style.boxShadow = '0 0 0 6px rgba(2,132,199,0.22)';
+              // Expand any collapsed <details> or .hidden folder wrappers containing this card
+              var anc = btn.parentElement;
+              while (anc && anc !== document.body) {
+                if (anc.tagName === 'DETAILS' && !anc.open) anc.open = true;
+                if (anc.classList && anc.classList.contains('hidden')) anc.classList.remove('hidden');
+                anc = anc.parentElement;
+              }
+              var card = btn.closest('.rounded-2xl') || (btn.parentElement && btn.parentElement.parentElement) || btn;
+              // Delay slightly so showTestsSection's scrollTo(0) never cancels our scrollIntoView
               setTimeout(function() {
-                card.style.outline = prevOutline;
-                card.style.outlineOffset = prevOffset;
-                card.style.boxShadow = prevShadow;
-                card.style.transition = prevTrans;
-              }, 4500);
+                card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                var prevOutline = card.style.outline;
+                var prevOffset = card.style.outlineOffset;
+                var prevShadow = card.style.boxShadow;
+                var prevTrans = card.style.transition;
+                var prevBg = card.style.backgroundColor;
+                card.style.transition = 'box-shadow 0.3s ease, outline 0.3s ease, background-color 0.3s ease';
+                card.style.outline = '3px solid #0284c7';
+                card.style.outlineOffset = '3px';
+                card.style.boxShadow = '0 0 0 7px rgba(2,132,199,0.28)';
+                card.style.backgroundColor = 'rgba(2,132,199,0.10)';
+                setTimeout(function() {
+                  card.style.outline = prevOutline;
+                  card.style.outlineOffset = prevOffset;
+                  card.style.boxShadow = prevShadow;
+                  card.style.transition = prevTrans;
+                  card.style.backgroundColor = prevBg;
+                }, 6000);
+              }, 400);
             } else if (findTries >= 24) {
               clearInterval(findTimer);
             }
