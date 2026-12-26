@@ -551,7 +551,7 @@
   </script>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+Devanagari:wght@400;500;600;700&amp;display=swap" media="print" onload="this.media='all'"/><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+Devanagari:wght@400;500;600;700&amp;display=swap"/></noscript>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+Devanagari:wght@400;500;600;700&amp;display=swap" media="print" onload="this.media='all'"/><noscript></noscript>
 <style>
     body {
       font-family: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
@@ -20084,6 +20084,7 @@ window.__rpScrollResultTop = function () {
   } catch (e) {}
   if (location.protocol === 'http:' || location.protocol === 'https:') {
     (async () => {
+      if (navigator.onLine === false) return;
       try {
         const idxRes = await fetch('./data/index.json?t=' + Date.now(), { cache: 'no-store' });
         if (idxRes.ok) {
