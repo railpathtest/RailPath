@@ -18015,7 +18015,7 @@ window.__rpScrollResultTop = function () {
         const breakRule = mode === 'solved' ? 'auto' : 'avoid';
 
         const htmlDoc = `<!DOCTYPE html><html lang="hi"><head><meta charset="UTF-8"><title>${escHtml(docTitle)} — Printable Paper</title><style>
-          @page { size: A4; margin: 10mm 10mm 10mm 10mm; }
+          @page { size: A4; margin: 10mm 10mm 5mm 10mm; }
           * { box-sizing: border-box; }
           body { font-family: "Noto Sans Devanagari", system-ui, -apple-system, sans-serif; color: #0f172a; margin: 0; padding: 6px; font-size: ${bodyFont}; line-height: 1.28; }
           .paper-head { border-bottom: 1.5px solid #1e293b; padding-bottom: 3px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; }
@@ -18030,7 +18030,7 @@ window.__rpScrollResultTop = function () {
           .q-txt p, .opt p { display: inline; margin: 0 !important; padding: 0 !important; }
           .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 6px; padding-left: 6px; break-inside: avoid; }
           .opt { font-size: ${bodyFont}; line-height: 1.24; color: #0f172a; }
-          .ans-hi { font-weight: 700; }
+          .ans-hi { font-weight: 400 !important; background: transparent !important; color: inherit !important; }
           .sol { margin-top: 2px; padding: 2.5px 5px; background: #f8fafc; border-left: 2px solid #4f46e5; font-size: ${solFont}; line-height: 1.25; }
           .sol p, .sol div { margin: 1px 0 !important; padding: 0 !important; background: transparent !important; border: 0 !important; font-size: ${solFont} !important; }
           .sol ul { margin: 1px 0 !important; padding-left: 12px !important; }
@@ -18049,13 +18049,13 @@ window.__rpScrollResultTop = function () {
           .rp-print-shell > tbody > tr > td,
           .rp-print-shell > tfoot > tr > td { border: 0 !important; padding: 0 !important; background: transparent !important; vertical-align: top; }
           .rp-print-shell > tfoot { display: table-footer-group; }
-          .rp-print-shell > tfoot > tr > td { padding-top: 3mm !important; }
+          .rp-print-shell > tfoot > tr > td { padding-top: 2mm !important; vertical-align: bottom !important; }
           .rp-pdf-footer {
             display: flex !important;
             align-items: center;
             justify-content: space-between;
             border-top: 0.8px solid #94a3b8;
-            padding: 2.5mm 0 1mm;
+            padding: 1.5mm 0 0mm;
             font-size: 8.5pt;
             color: #1e293b;
             background: #ffffff;
