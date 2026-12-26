@@ -1452,6 +1452,13 @@ window.__rpScrollResultTop = function () {
 </div>
 <div class="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Learn &amp; Test</div>
 <nav class="space-y-1">
+<div class="space-y-1" id="rpSidebarAllTestsWrap">
+<button class="sidebar-link w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 font-bold text-sm cursor-pointer transition" id="rpSidebarAllTestsBtn" type="button">
+<span class="flex items-center gap-2.5 min-w-0"><span class="shrink-0">📚</span><span class="truncate">All Test</span></span>
+<span class="text-xs font-bold text-slate-500 transition-transform duration-200 inline-block" id="rpSidebarAllTestsArrow">▸</span>
+</button>
+<div class="hidden space-y-1 pl-2.5 ml-3 border-l-2 border-indigo-200" id="rpSidebarAllTestsList"></div>
+</div>
 <button class="sidebar-link w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 font-medium text-sm cursor-pointer transition" data-sidebar-cat="sm" type="button">
 <span class="flex items-center gap-2.5 min-w-0"><span class="shrink-0">🧪</span><span class="truncate">Science Magnet Test</span></span>
 <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 shrink-0">111</span>
@@ -1468,6 +1475,10 @@ window.__rpScrollResultTop = function () {
 <button class="sidebar-link w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 font-medium text-sm cursor-pointer transition" id="sidebarPdfBtn" type="button">
 <span class="flex items-center gap-2.5"><span>📄</span><span>PDF Library</span></span>
 <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-500 text-white">PDF</span>
+</button>
+<button class="sidebar-link w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 font-medium text-sm cursor-pointer transition" id="rpSidebarPrintBtn" type="button">
+<span class="flex items-center gap-2.5"><span>🖨️</span><span>A4 Print / PDF</span></span>
+<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-600 text-white">PDF</span>
 </button>
 <button class="sidebar-link w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 font-medium text-sm cursor-pointer transition" id="sidebarAdminBtn" type="button">
 <span class="flex items-center gap-2.5"><span>🛡️</span><span>Admin Panel</span><span class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500 text-white" id="sidebarAdminReportBadge" title="लंबित प्रश्न रिपोर्ट">0</span></span>
@@ -18043,7 +18054,7 @@ window.__rpScrollResultTop = function () {
         </body></html>`;
 
         return {
-          html: htmlDoc,
+          htmlDoc: htmlDoc,
           fileName: (isMulti ? `railpath_${selectedTests.length}_tests_paper` : String(selectedTests[0].id || 'railpath_paper')).replace(/[^a-zA-Z0-9_-]+/g, '_') + '.html'
         };
       }
@@ -18052,16 +18063,40 @@ window.__rpScrollResultTop = function () {
         const res = buildPrintablePaperHtml();
         const stEl = document.getElementById('admPrintStatus');
         if (!res) { if (stEl) stEl.textContent = 'कृपया पहले कोई टेस्ट चुनें।'; return; }
+        const printViaIframe = () => {
+          try {
+            let fr = document.getElementById('rpHiddenPrintFrame');
+            if (fr) fr.remove();
+            fr = document.createElement('iframe');
+            fr.id = 'rpHiddenPrintFrame';
+            fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;pointer-events:none;';
+            document.body.appendChild(fr);
+            const fdoc = fr.contentWindow.document;
+            fdoc.open();
+            fdoc.write(res.htmlDoc);
+            fdoc.close();
+            setTimeout(() => {
+              try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) {}
+            }, 400);
+            if (stEl) stEl.textContent = '✅ प्रिंट / Save as PDF डायलॉग खुल रहा है!';
+          } catch (err) {
+            if (stEl) stEl.textContent = '⚠️ प्रिंट विंडो नहीं खुली — कृपया "प्रिंटेबल HTML डाउनलोड करें" बटन दबाएँ।';
+          }
+        };
         const win = window.open('', '_blank');
         if (!win) {
-          if (stEl) stEl.textContent = '⚠️ पॉपअप ब्लॉक है — कृपया दाईं ओर वाले "प्रिंटेबल HTML डाउनलोड करें" बटन का उपयोग करें।';
+          printViaIframe();
           return;
         }
-        win.document.open();
-        win.document.write(res.htmlDoc);
-        win.document.close();
-        setTimeout(() => { try { win.focus(); win.print(); } catch (e) {} }, 350);
-        if (stEl) stEl.textContent = '✅ प्रिंट प्रीव्यू खुल गया है!';
+        try {
+          win.document.open();
+          win.document.write(res.htmlDoc);
+          win.document.close();
+          setTimeout(() => { try { win.focus(); win.print(); } catch (e) { printViaIframe(); } }, 400);
+          if (stEl) stEl.textContent = '✅ प्रिंट प्रीव्यू खुल गया है!';
+        } catch (err) {
+          printViaIframe();
+        }
       });
 
       document.getElementById('admPrintDownloadBtn')?.addEventListener('click', () => {
@@ -21754,6 +21789,140 @@ window.__rpScrollResultTop = function () {
         bindOnce();
         window.__rpRenderMini20qCatPicker();
       }, 60);
+    }
+  });
+})();
+</script>
+
+<div class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4" id="rpPublicPrintModal">
+  <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-xl border border-slate-200 overflow-hidden">
+    <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+      <div class="font-bold text-slate-900 text-sm sm:text-base">🖨️ A4 Print / PDF Generator</div>
+      <button type="button" id="rpPublicPrintCloseBtn" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center cursor-pointer">✕</button>
+    </div>
+    <div id="rpPublicPrintHost" class="p-4 overflow-y-auto flex-1"></div>
+  </div>
+</div>
+<script id="rpSidebarAllTestsAndPrintScript">
+(function () {
+  var printOrigParent = null;
+  var printOrigNext = null;
+  var printWasHidden = true;
+
+  function esc(s) {
+    return String(s || '').replace(/[&<>"]/g, function (m) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m];
+    });
+  }
+
+  function closeMobileSidebar() {
+    var sb = document.getElementById('appSidebar');
+    var bd = document.getElementById('sidebarBackdrop');
+    if (sb && window.innerWidth < 1024) {
+      sb.classList.add('-translate-x-full');
+      if (bd) bd.classList.add('hidden');
+    }
+  }
+
+  function populateAllTestsList() {
+    var listEl = document.getElementById('rpSidebarAllTestsList');
+    if (!listEl) return;
+    var cats = [];
+    try {
+      if (typeof window.rpGetAllCategoriesOrdered === 'function') {
+        cats = window.rpGetAllCategoriesOrdered() || [];
+      }
+    } catch (_) {}
+    if (!cats.length) {
+      listEl.innerHTML = '<div class="px-2 py-1 text-xs text-slate-500">कोई कैटेगरी उपलब्ध नहीं</div>';
+      return;
+    }
+    listEl.innerHTML = cats.map(function (c) {
+      var cid = String(c.id || '');
+      var count = 0;
+      try {
+        if (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) {
+          count = TESTS_DATA.filter(function (t) { return t && !t._isDynamicMini && t.category === cid; }).length;
+        }
+      } catch (_) {}
+      return '<button type="button" data-rp-allcat-go="' + esc(cid) + '" class="sidebar-link w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-slate-700 hover:bg-slate-100 text-xs sm:text-sm font-medium cursor-pointer transition">'
+        + '<span class="flex items-center gap-2 min-w-0"><span class="shrink-0">' + esc(c.icon || '📁') + '</span><span class="truncate">' + esc(c.name || c.title || cid) + '</span></span>'
+        + (count > 0 ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 shrink-0">' + count + '</span>' : '')
+        + '</button>';
+    }).join('');
+    listEl.querySelectorAll('[data-rp-allcat-go]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var cid = btn.getAttribute('data-rp-allcat-go');
+        closeMobileSidebar();
+        if (typeof window.rpShowTestsSection === 'function') {
+          window.rpShowTestsSection(cid);
+        } else if (typeof state !== 'undefined') {
+          state.categoryFilter = cid;
+          if (typeof window.renderHome === 'function') window.renderHome();
+        }
+      });
+    });
+  }
+
+  function openPublicPrintModal() {
+    var modal = document.getElementById('rpPublicPrintModal');
+    var host = document.getElementById('rpPublicPrintHost');
+    var tab = document.getElementById('adminTabPrint');
+    if (!modal || !host || !tab) return;
+    if (!printOrigParent) {
+      printOrigParent = tab.parentElement;
+      printOrigNext = tab.nextSibling;
+    }
+    printWasHidden = tab.classList.contains('hidden');
+    tab.classList.remove('hidden');
+    host.appendChild(tab);
+    modal.classList.remove('hidden');
+    closeMobileSidebar();
+    // Refresh categories, sub-columns & tests live
+    var catSel = document.getElementById('admPrintCatFilter');
+    if (catSel) catSel.dispatchEvent(new Event('change'));
+  }
+
+  function closePublicPrintModal() {
+    var modal = document.getElementById('rpPublicPrintModal');
+    var tab = document.getElementById('adminTabPrint');
+    if (modal) modal.classList.add('hidden');
+    if (tab && printOrigParent) {
+      if (printWasHidden) tab.classList.add('hidden');
+      if (printOrigNext && printOrigNext.parentElement === printOrigParent) {
+        printOrigParent.insertBefore(tab, printOrigNext);
+      } else {
+        printOrigParent.appendChild(tab);
+      }
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var allBtn = document.getElementById('rpSidebarAllTestsBtn');
+    var listEl = document.getElementById('rpSidebarAllTestsList');
+    var arrow = document.getElementById('rpSidebarAllTestsArrow');
+    if (allBtn && listEl) {
+      allBtn.addEventListener('click', function () {
+        var opening = listEl.classList.contains('hidden');
+        if (opening) {
+          populateAllTestsList();
+          listEl.classList.remove('hidden');
+          if (arrow) arrow.textContent = '▾';
+        } else {
+          listEl.classList.add('hidden');
+          if (arrow) arrow.textContent = '▸';
+        }
+      });
+    }
+    var printBtn = document.getElementById('rpSidebarPrintBtn');
+    if (printBtn) printBtn.addEventListener('click', openPublicPrintModal);
+    var closeBtn = document.getElementById('rpPublicPrintCloseBtn');
+    if (closeBtn) closeBtn.addEventListener('click', closePublicPrintModal);
+    var modal = document.getElementById('rpPublicPrintModal');
+    if (modal) {
+      modal.addEventListener('click', function (ev) {
+        if (ev.target === modal) closePublicPrintModal();
+      });
     }
   });
 })();
