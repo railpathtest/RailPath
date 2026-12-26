@@ -2067,8 +2067,8 @@ window.__rpScrollResultTop = function () {
 </div>
 </div>
 <!-- Admin Edit Reported Question Modal -->
-<div class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" id="admEditQuestionModal">
-<div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-xl border border-slate-200 overflow-hidden">
+<div class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-1 sm:p-3" id="admEditQuestionModal">
+<div class="bg-white rounded-2xl max-w-5xl w-full h-[96vh] max-h-[96vh] flex flex-col shadow-xl border border-slate-200 overflow-hidden">
 <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
 <div>
 <h3 class="text-base sm:text-lg font-bold text-slate-900">✏️ रिपोर्ट किए गए प्रश्न को संपादित करें</h3>
@@ -2084,7 +2084,7 @@ window.__rpScrollResultTop = function () {
 </div>
 <div>
 <label class="block font-bold text-slate-700 mb-1">प्रश्न (Question)</label>
-<textarea class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900" id="admEditQText" rows="3"></textarea>
+<textarea class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-sm sm:text-base leading-relaxed min-h-[120px] resize-y" id="admEditQText" rows="6"></textarea>
 </div>
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
 <div>
@@ -2115,7 +2115,7 @@ window.__rpScrollResultTop = function () {
 </div>
 <div>
 <label class="block font-bold text-slate-700 mb-1">व्याख्या (Solution / Important Points)</label>
-<textarea class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900" id="admEditSol" rows="4"></textarea>
+<textarea class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-xs sm:text-sm leading-relaxed font-mono min-h-[260px] resize-y" id="admEditSol" rows="12"></textarea>
 </div>
 <p class="hidden text-xs font-semibold text-emerald-700" id="admEditQStatus"></p>
 </div>
@@ -10535,8 +10535,9 @@ window.__rpScrollResultTop = function () {
 <h3 class="font-bold text-slate-900 text-sm">🖨️ प्रिंटेबल टेस्ट पेपर एक्सपोर्ट (A4 Print / PDF Generator)</h3>
 <p class="text-xs text-slate-500 mt-0.5">किसी भी टेस्ट को साफ़ A4 प्रश्न-पत्र के रूप में प्रिंट करें, PDF में सेव करें या प्रिंटेबल HTML फ़ाइल डाउनलोड करें।</p>
 </div>
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-<select class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admPrintCatFilter"><option value="all">सभी श्रेणियाँ</option><option value="sm">🧪 Science Magnet Test</option><option value="pyq">📚 PYQ</option><option value="notes">📖 Class Notes Test</option><option value="ntpc">🚆 NTPC PYQ</option><option value="RRB ALP 2026 CBT-1">📁 ALP PYQ</option></select>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+<select class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admPrintCatFilter"><option value="all">सभी श्रेणियाँ</option></select>
+<select class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admPrintSubjFilter"><option value="all">सभी सब-कॉलम</option></select>
 <input class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admPrintTestSearch" placeholder="टेस्ट खोजें..." type="text"/>
 </div>
 <select class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admPrintTestSelect"></select>
@@ -10957,7 +10958,7 @@ window.__rpScrollResultTop = function () {
 </div>
 <div class="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 space-y-2" id="admMini20qCatsCard">
   <div class="flex flex-wrap items-center justify-between gap-2">
-    <div class="text-xs font-bold text-indigo-800">🧩 विषयवार मिनी टेस्ट (20Q) — Exam Category चुनें</div>
+    <div class="text-xs font-bold text-indigo-800">🧩 विषयवार मिनी टेस्ट (20Q) — कैटेगरी / फ़ोल्डर / टेस्ट चुनें</div>
     <div class="flex items-center gap-1.5">
       <button type="button" id="admMiniCatsAllBtn" class="px-2 py-0.5 rounded-lg bg-white border border-indigo-200 text-indigo-700 text-[11px] font-bold cursor-pointer hover:bg-indigo-100">सभी चुनें</button>
       <button type="button" id="admMiniCatsNoneBtn" class="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-slate-600 text-[11px] font-bold cursor-pointer hover:bg-slate-100">सभी हटाएँ</button>
@@ -17865,131 +17866,186 @@ window.__rpScrollResultTop = function () {
         window.rpRenderLoginUsersList(cachedUsers);
       } catch (e) {}
 
-      function initPrintTab() {
-        populateTestSelect(
-          document.getElementById('admPrintTestSelect'),
-          document.getElementById('admPrintCatFilter')?.value || 'all',
-          document.getElementById('admPrintTestSearch')?.value || ''
-        );
+      function getAllPrintablePool() {
+        const list = [];
+        const seen = new Set();
+        if (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) {
+          TESTS_DATA.forEach(t => { if (t && t.id && !seen.has(t.id)) { seen.add(t.id); list.push(t); } });
+        }
+        if (typeof getNtpcPrintableTests === 'function') {
+          (getNtpcPrintableTests() || []).forEach(t => { if (t && t.id && !seen.has(t.id)) { seen.add(t.id); list.push(t); } });
+        }
+        return list;
       }
-      document.getElementById('admPrintCatFilter')?.addEventListener('change', initPrintTab);
-      document.getElementById('admPrintTestSearch')?.addEventListener('input', initPrintTab);
+
+      function getFilteredPrintTests() {
+        const catVal = document.getElementById('admPrintCatFilter')?.value || 'all';
+        const subjVal = document.getElementById('admPrintSubjFilter')?.value || 'all';
+        const q = (document.getElementById('admPrintTestSearch')?.value || '').trim().toLowerCase();
+        return getAllPrintablePool().filter(t => {
+          if (catVal !== 'all' && String(t.category || '') !== catVal) return false;
+          const sub = String(t.subject || 'Other').trim() || 'Other';
+          if (subjVal !== 'all' && sub !== subjVal) return false;
+          if (q) {
+            const hay = (String(t.titleHi || '') + ' ' + String(t.titleEn || '') + ' ' + sub + ' ' + String(t.id || '')).toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      function initPrintTab(keepCatSubj) {
+        const catSel = document.getElementById('admPrintCatFilter');
+        const subjSel = document.getElementById('admPrintSubjFilter');
+        const testSel = document.getElementById('admPrintTestSelect');
+        if (!catSel || !subjSel || !testSel) return;
+
+        const pool = getAllPrintablePool();
+        const prevCat = keepCatSubj ? (catSel.value || 'all') : (catSel.value || 'all');
+        const catCounts = new Map();
+        const catNames = new Map();
+        if (typeof window.rpGetAllCategoriesOrdered === 'function') {
+          window.rpGetAllCategoriesOrdered().forEach(c => {
+            if (c && c.id) catNames.set(String(c.id), (c.icon ? c.icon + ' ' : '') + String(c.name || c.title || c.id));
+          });
+        }
+        pool.forEach(t => {
+          const cid = String(t.category || 'other');
+          catCounts.set(cid, (catCounts.get(cid) || 0) + 1);
+        });
+        catSel.innerHTML = `<option value="all">सभी श्रेणियाँ (${pool.length})</option>` +
+          Array.from(catCounts.entries()).map(([cid, cnt]) =>
+            `<option value="${escHtml(cid)}">${escHtml(catNames.get(cid) || cid)} (${cnt})</option>`
+          ).join('');
+        catSel.value = Array.from(catSel.options).some(o => o.value === prevCat) ? prevCat : 'all';
+
+        const activeCat = catSel.value || 'all';
+        const prevSubj = keepCatSubj ? (subjSel.value || 'all') : 'all';
+        const subjCounts = new Map();
+        pool.forEach(t => {
+          if (activeCat !== 'all' && String(t.category || '') !== activeCat) return;
+          const sub = String(t.subject || 'Other').trim() || 'Other';
+          subjCounts.set(sub, (subjCounts.get(sub) || 0) + 1);
+        });
+        subjSel.innerHTML = `<option value="all">सभी सब-कॉलम (${Array.from(subjCounts.values()).reduce((a,b)=>a+b,0)})</option>` +
+          Array.from(subjCounts.entries()).map(([sn, cnt]) =>
+            `<option value="${escHtml(sn)}">${escHtml(sn)} (${cnt})</option>`
+          ).join('');
+        subjSel.value = Array.from(subjSel.options).some(o => o.value === prevSubj) ? prevSubj : 'all';
+
+        const filtered = getFilteredPrintTests();
+        const prevTid = testSel.value;
+        const allOpt = filtered.length > 0
+          ? `<option value="__ALL__">📚 सभी टेस्ट (${filtered.length} टेस्ट एक साथ)</option>`
+          : '';
+        testSel.innerHTML = allOpt + filtered.map(t =>
+          `<option value="${escHtml(t.id)}">${escHtml(t.titleHi || t.titleEn || t.id)} (${(t.questions || []).length}Q)</option>`
+        ).join('');
+        if (filtered.length === 0) {
+          testSel.innerHTML = '<option value="">कोई टेस्ट नहीं मिला</option>';
+        } else if (prevTid && Array.from(testSel.options).some(o => o.value === prevTid)) {
+          testSel.value = prevTid;
+        }
+      }
+      document.getElementById('admPrintCatFilter')?.addEventListener('change', () => initPrintTab(false));
+      document.getElementById('admPrintSubjFilter')?.addEventListener('change', () => initPrintTab(true));
+      document.getElementById('admPrintTestSearch')?.addEventListener('input', () => initPrintTab(true));
 
       function buildPrintablePaperHtml() {
         const tid = document.getElementById('admPrintTestSelect')?.value;
         if (!tid || typeof TESTS_DATA === 'undefined') return null;
-        const test = TESTS_DATA.find(x => x.id === tid) || getNtpcPrintableTests().find(x => x.id === tid);
-        if (!test) return null;
+        const selectedTests = (tid === '__ALL__')
+          ? getFilteredPrintTests()
+          : [getAllPrintablePool().find(x => x.id === tid)].filter(Boolean);
+        if (!selectedTests.length) return null;
+
         const mode = document.getElementById('admPrintModeSelect')?.value || 'practice';
-        const cols = document.getElementById('admPrintLayoutSelect')?.value || '1';
+        const cols = document.getElementById('admPrintLayoutSelect')?.value || '2';
         const limitVal = parseInt(document.getElementById('admPrintLimitInput')?.value || '0', 10);
         const headerTitle = (document.getElementById('admPrintHeaderInput')?.value || 'RailPath — Railway Exam Practice Paper').trim();
-        const qs = (limitVal > 0 && limitVal < test.questions.length) ? test.questions.slice(0, limitVal) : test.questions;
         const letters = ['A', 'B', 'C', 'D', 'E'];
+        const isMulti = selectedTests.length > 1;
+        const totalAllQs = selectedTests.reduce((sum, t) => {
+          const rawLen = (t.questions || []).length;
+          return sum + ((limitVal > 0 && limitVal < rawLen) ? limitVal : rawLen);
+        }, 0);
+        const docTitle = isMulti
+          ? `${headerTitle} (${selectedTests.length} टेस्ट • ${totalAllQs} प्रश्न)`
+          : `${selectedTests[0].titleHi || selectedTests[0].titleEn}`;
 
-        const qBlocks = qs.map((q, idx) => {
-          const qImgs = (q.qi && q.qi.length) ? `<div class="imgs">${q.qi.map(u => `<img src="${u}" alt="Q image" />`).join('')}</div>` : '';
-          const opts = (q.o || []).map((o, oi) => {
-            const isAns = (mode === 'solved' && oi === q.a);
-            return `<div class="opt ${isAns ? 'ans-hi' : ''}"><b>(${letters[oi] || oi + 1})</b> <span>${o}</span></div>`;
+        const renderTestBody = (test) => {
+          const rawQs = Array.isArray(test.questions) ? test.questions : [];
+          const qs = (limitVal > 0 && limitVal < rawQs.length) ? rawQs.slice(0, limitVal) : rawQs;
+          const items = qs.map((q, idx) => {
+            const qImgs = (q.qi && q.qi.length) ? `<div class="imgs">${q.qi.map(u => `<img src="${u}" alt="Q image" />`).join('')}</div>` : '';
+            const opts = (q.o || []).map((o, oi) => {
+              const isAns = (mode === 'solved' && oi === q.a);
+              return `<div class="opt ${isAns ? 'ans-hi' : ''}"><b>(${letters[oi] || oi + 1})</b> <span>${o}</span></div>`;
+            }).join('');
+            const solBlock = (mode === 'solved' && (q.s || (q.si && q.si.length)))
+              ? `<div class="sol"><b>उत्तर: (${letters[q.a] || ''})</b> ${q.s || ''}${(q.si && q.si.length) ? `<div class="imgs">${q.si.map(u => `<img src="${u}" alt="Sol image" />`).join('')}</div>` : ''}</div>`
+              : '';
+            return `<div class="q-item"><div class="q-txt"><b>Q${idx + 1}.</b> ${q.q}</div>${qImgs}<div class="opts">${opts}</div>${solBlock}</div>`;
           }).join('');
-          const solBlock = (mode === 'solved' && (q.s || (q.si && q.si.length)))
-            ? `<div class="sol"><b>उत्तर: (${letters[q.a] || ''})</b> ${q.s || ''}${(q.si && q.si.length) ? `<div class="imgs">${q.si.map(u => `<img src="${u}" alt="Sol image" />`).join('')}</div>` : ''}</div>`
+          const testDivHead = isMulti
+            ? `<div class="test-sec-head">${escHtml(test.titleHi || test.titleEn)} <span>(${qs.length} प्रश्न)</span></div>`
             : '';
-          return `<div class="q-item"><div class="q-txt"><b>Q${idx + 1}.</b> ${q.q}</div>${qImgs}<div class="opts">${opts}</div>${solBlock}</div>`;
-        }).join('');
+          const ansKeyBlock = (mode === 'answer_key')
+            ? `<div class="ans-key"><h3>उत्तर कुंजी${isMulti ? ' — ' + escHtml(test.titleHi || test.titleEn) : ' (Answer Key)'}</h3><div class="key-grid">${qs.map((q, idx) => `<span><b>${idx + 1}.</b> ${letters[q.a] || '-'}</span>`).join('')}</div></div>`
+            : '';
+          return `${testDivHead}<div class="questions">${items}</div>${ansKeyBlock}`;
+        };
 
-        const ansKeyBlock = (mode === 'answer_key')
-          ? `<div class="ans-key"><h3>उत्तर कुंजी (Answer Key)</h3><div class="key-grid">${qs.map((q, idx) => `<span><b>${idx + 1}.</b> ${letters[q.a] || '-'}</span>`).join('')}</div></div>`
-          : '';
+        const bodyBlocks = selectedTests.map(renderTestBody).join('');
+        const bodyFont = '12pt';
+        const solFont = '11pt';
+        const breakRule = mode === 'solved' ? 'auto' : 'avoid';
 
-        const htmlDoc = `<!DOCTYPE html><html lang="hi"><head><meta charset="UTF-8"><title>${escHtml(test.titleHi || test.titleEn)} — Printable Paper</title><style>
+        const htmlDoc = `<!DOCTYPE html><html lang="hi"><head><meta charset="UTF-8"><title>${escHtml(docTitle)} — Printable Paper</title><style>
           @page { size: A4; margin: 7mm 8mm; }
           * { box-sizing: border-box; }
-          body { font-family: "Noto Sans Devanagari", system-ui, -apple-system, sans-serif; color: #0f172a; margin: 0; padding: 10px; font-size: 12pt; line-height: 1.38; }
-          .paper-head { border-bottom: 1.5px solid #1e293b; padding-bottom: 5px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
-          .paper-head h1 { margin: 0; font-size: 14pt; line-height: 1.2; }
-          .paper-head p { margin: 2px 0 0; font-size: 10.5pt; color: #475569; }
-          .meta { text-align: right; font-size: 9.5pt; color: #334155; white-space: nowrap; }
-          .questions { column-count: ${cols === '2' ? '2' : '1'}; column-gap: 12px; column-rule: ${cols === '2' ? '1px solid #e2e8f0' : 'none'}; }
-          .q-item { break-inside: avoid; margin-bottom: 6px; padding-bottom: 5px; border-bottom: 1px dashed #cbd5e1; }
-          .q-txt { font-weight: 600; margin-bottom: 2px; font-size: 12pt; }
+          body { font-family: "Noto Sans Devanagari", system-ui, -apple-system, sans-serif; color: #0f172a; margin: 0; padding: 6px; font-size: ${bodyFont}; line-height: 1.28; }
+          .paper-head { border-bottom: 1.5px solid #1e293b; padding-bottom: 3px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; }
+          .paper-head h1 { margin: 0; font-size: 15pt; line-height: 1.2; }
+          .paper-head p { margin: 1px 0 0; font-size: 11pt; color: #475569; }
+          .meta { text-align: right; font-size: 10pt; color: #334155; white-space: nowrap; }
+          .test-sec-head { margin: 7px 0 4px; padding: 2.5px 6px; background: #e2e8f0; border-left: 3px solid #1e293b; font-size: 12pt; font-weight: 700; break-after: avoid; }
+          .test-sec-head span { font-weight: 600; color: #334155; }
+          .questions { column-count: ${cols === '2' ? '2' : '1'}; column-gap: 9px; column-rule: ${cols === '2' ? '0.6px solid #cbd5e1' : 'none'}; }
+          .q-item { break-inside: ${breakRule}; margin-bottom: 4px; padding-bottom: 3px; border-bottom: 0.6px dashed #cbd5e1; }
+          .q-txt { font-weight: 600; margin-bottom: 1.5px; font-size: ${bodyFont}; break-after: avoid; }
           .q-txt p, .opt p { display: inline; margin: 0 !important; padding: 0 !important; }
-          .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; padding-left: 8px; }
-          .opt { font-size: 12pt; line-height: 1.35; color: #0f172a; }
-          .ans-hi { color: inherit; }
-          .sol { margin-top: 3px; padding: 4px 7px; background: #f8fafc; border-left: 2.5px solid #4f46e5; font-size: 12pt; line-height: 1.35; }
-          .sol p, .sol div { margin: 1px 0 !important; padding: 0 !important; background: transparent !important; border: 0 !important; font-size: 12pt !important; }
-          .sol ul { margin: 1px 0 !important; padding-left: 14px !important; }
+          .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 6px; padding-left: 6px; break-inside: avoid; }
+          .opt { font-size: ${bodyFont}; line-height: 1.24; color: #0f172a; }
+          .ans-hi { font-weight: 700; }
+          .sol { margin-top: 2px; padding: 2.5px 5px; background: #f8fafc; border-left: 2px solid #4f46e5; font-size: ${solFont}; line-height: 1.25; }
+          .sol p, .sol div { margin: 1px 0 !important; padding: 0 !important; background: transparent !important; border: 0 !important; font-size: ${solFont} !important; }
+          .sol ul { margin: 1px 0 !important; padding-left: 12px !important; }
           .sol li { margin: 0 !important; padding: 0 !important; }
-          .imgs img { max-width: 180px; max-height: 100px; margin-top: 2px; border: 1px solid #cbd5e1; border-radius: 3px; }
-          .rp-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.05; margin: 0 2px; font-size: 0.85em; }
-          .rp-frac .rp-num, .rp-frac .n, .rp-frac > span:first-child { border-bottom: 1px solid currentColor; padding: 0 2px; }
+          .sol table { width: 100% !important; border-collapse: collapse !important; margin: 3px 0 !important; font-size: 9.5pt !important; line-height: 1.25 !important; }
+          .sol th, .sol td { padding: 1.5px 3.5px !important; border: 0.6px solid #64748b !important; text-align: left !important; vertical-align: top !important; }
+          .imgs img { max-width: 150px; max-height: 85px; margin-top: 2px; border: 0.6px solid #cbd5e1; border-radius: 2px; }
+          .rp-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.02; margin: 0 1px; font-size: 0.85em; }
+          .rp-frac .rp-num, .rp-frac .n, .rp-frac > span:first-child { border-bottom: 0.8px solid currentColor; padding: 0 2px; }
           .rp-frac .rp-den, .rp-frac .d, .rp-frac > span:last-child { padding: 0 2px; }
-          .ans-key { margin-top: 10px; padding-top: 6px; border-top: 1.5px solid #1e293b; break-inside: avoid; }
-          .ans-key h3 { margin: 0 0 5px; font-size: 12px; }
-          .key-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px 6px; font-size: 10px; }
-          .no-print { margin-bottom: 12px; padding: 8px 12px; background: #eef2ff; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
-          .no-print button { background: #4f46e5; color: #fff; border: 0; padding: 6px 14px; border-radius: 6px; font-weight: 700; cursor: pointer; }
-          @media print { .no-print { display: none; } body { padding: 0; } }
+          .ans-key { margin-top: 6px; padding-top: 4px; border-top: 1px solid #1e293b; break-inside: avoid; }
+          .ans-key h3 { margin: 0 0 4px; font-size: 12pt; }
+          .key-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px 5px; font-size: 10pt; }
+          .no-print { margin-bottom: 8px; padding: 6px 10px; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; }
+          @media print { .no-print { display: none !important; } body { padding: 0 !important; } }
         </style></head><body>
-          <div class="no-print"><span>प्रिंट करने या PDF में सेव करने के लिए बटन दबाएँ</span><button onclick="window.print()">🖨️ Print / Save PDF</button></div>
+          <div class="no-print"><span>प्रिंट करने के लिए दाईं ओर बटन दबाएँ →</span><button onclick="window.print()" style="padding:5px 12px;background:#4f46e5;color:#fff;border:0;border-radius:6px;font-weight:bold;cursor:pointer;">🖨️ Print / Save PDF</button></div>
           <div class="paper-head">
-            <div><h1>${escHtml(headerTitle)}</h1><p>${escHtml(test.titleHi || test.titleEn)} (${escHtml(test.subject || '')})</p><p style="font-size:9px;color:#4f46e5;margin-top:2px;">https://railpathtest.github.io/RailPath/</p></div>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <div class="meta">कुल प्रश्न: <b>${qs.length}</b><br/>दिनांक: ${new Date().toLocaleDateString('hi-IN')}</div>
-              <div style="text-align:center;border:1px solid #cbd5e1;border-radius:4px;padding:2px;background:#fff;"><svg xmlns="http://www.w3.org/2000/svg" width="52" height="52" viewBox="0 0 33 33" shape-rendering="crispEdges"><rect width="33" height="33" fill="#fff"/><g fill="#0f172a"><rect x="2" y="2" width="1" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="4" y="2" width="1" height="1"/><rect x="5" y="2" width="1" height="1"/><rect x="6" y="2" width="1" height="1"/><rect x="7" y="2" width="1" height="1"/><rect x="8" y="2" width="1" height="1"/><rect x="10" y="2" width="1" height="1"/><rect x="18" y="2" width="1" height="1"/><rect x="19" y="2" width="1" height="1"/><rect x="20" y="2" width="1" height="1"/><rect x="21" y="2" width="1" height="1"/><rect x="22" y="2" width="1" height="1"/><rect x="24" y="2" width="1" height="1"/><rect x="25" y="2" width="1" height="1"/><rect x="26" y="2" width="1" height="1"/><rect x="27" y="2" width="1" height="1"/><rect x="28" y="2" width="1" height="1"/><rect x="29" y="2" width="1" height="1"/><rect x="30" y="2" width="1" height="1"/><rect x="2" y="3" width="1" height="1"/><rect x="8" y="3" width="1" height="1"/><rect x="10" y="3" width="1" height="1"/><rect x="12" y="3" width="1" height="1"/><rect x="13" y="3" width="1" height="1"/><rect x="16" y="3" width="1" height="1"/><rect x="19" y="3" width="1" height="1"/><rect x="24" y="3" width="1" height="1"/><rect x="30" y="3" width="1" height="1"/><rect x="2" y="4" width="1" height="1"/><rect x="4" y="4" width="1" height="1"/><rect x="5" y="4" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="8" y="4" width="1" height="1"/><rect x="11" y="4" width="1" height="1"/><rect x="14" y="4" width="1" height="1"/><rect x="15" y="4" width="1" height="1"/><rect x="16" y="4" width="1" height="1"/><rect x="18" y="4" width="1" height="1"/><rect x="20" y="4" width="1" height="1"/><rect x="22" y="4" width="1" height="1"/><rect x="24" y="4" width="1" height="1"/><rect x="26" y="4" width="1" height="1"/><rect x="27" y="4" width="1" height="1"/><rect x="28" y="4" width="1" height="1"/><rect x="30" y="4" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/><rect x="4" y="5" width="1" height="1"/><rect x="5" y="5" width="1" height="1"/><rect x="6" y="5" width="1" height="1"/><rect x="8" y="5" width="1" height="1"/><rect x="10" y="5" width="1" height="1"/><rect x="11" y="5" width="1" height="1"/><rect x="12" y="5" width="1" height="1"/><rect x="13" y="5" width="1" height="1"/><rect x="14" y="5" width="1" height="1"/><rect x="15" y="5" width="1" height="1"/><rect x="16" y="5" width="1" height="1"/><rect x="17" y="5" width="1" height="1"/><rect x="18" y="5" width="1" height="1"/><rect x="19" y="5" width="1" height="1"/><rect x="24" y="5" width="1" height="1"/><rect x="26" y="5" width="1" height="1"/><rect x="27" y="5" width="1" height="1"/><rect x="28" y="5" width="1" height="1"/><rect x="30" y="5" width="1" height="1"/><rect x="2" y="6" width="1" height="1"/><rect x="4" y="6" width="1" height="1"/><rect x="5" y="6" width="1" height="1"/><rect x="6" y="6" width="1" height="1"/><rect x="8" y="6" width="1" height="1"/><rect x="11" y="6" width="1" height="1"/><rect x="12" y="6" width="1" height="1"/><rect x="13" y="6" width="1" height="1"/><rect x="18" y="6" width="1" height="1"/><rect x="19" y="6" width="1" height="1"/><rect x="20" y="6" width="1" height="1"/><rect x="21" y="6" width="1" height="1"/><rect x="24" y="6" width="1" height="1"/><rect x="26" y="6" width="1" height="1"/><rect x="27" y="6" width="1" height="1"/><rect x="28" y="6" width="1" height="1"/><rect x="30" y="6" width="1" height="1"/><rect x="2" y="7" width="1" height="1"/><rect x="8" y="7" width="1" height="1"/><rect x="11" y="7" width="1" height="1"/><rect x="12" y="7" width="1" height="1"/><rect x="13" y="7" width="1" height="1"/><rect x="14" y="7" width="1" height="1"/><rect x="15" y="7" width="1" height="1"/><rect x="16" y="7" width="1" height="1"/><rect x="18" y="7" width="1" height="1"/><rect x="20" y="7" width="1" height="1"/><rect x="21" y="7" width="1" height="1"/><rect x="24" y="7" width="1" height="1"/><rect x="30" y="7" width="1" height="1"/><rect x="2" y="8" width="1" height="1"/><rect x="3" y="8" width="1" height="1"/><rect x="4" y="8" width="1" height="1"/><rect x="5" y="8" width="1" height="1"/><rect x="6" y="8" width="1" height="1"/><rect x="7" y="8" width="1" height="1"/><rect x="8" y="8" width="1" height="1"/><rect x="10" y="8" width="1" height="1"/><rect x="12" y="8" width="1" height="1"/><rect x="14" y="8" width="1" height="1"/><rect x="16" y="8" width="1" height="1"/><rect x="18" y="8" width="1" height="1"/><rect x="20" y="8" width="1" height="1"/><rect x="22" y="8" width="1" height="1"/><rect x="24" y="8" width="1" height="1"/><rect x="25" y="8" width="1" height="1"/><rect x="26" y="8" width="1" height="1"/><rect x="27" y="8" width="1" height="1"/><rect x="28" y="8" width="1" height="1"/><rect x="29" y="8" width="1" height="1"/><rect x="30" y="8" width="1" height="1"/><rect x="10" y="9" width="1" height="1"/><rect x="13" y="9" width="1" height="1"/><rect x="16" y="9" width="1" height="1"/><rect x="18" y="9" width="1" height="1"/><rect x="19" y="9" width="1" height="1"/><rect x="21" y="9" width="1" height="1"/><rect x="2" y="10" width="1" height="1"/><rect x="4" y="10" width="1" height="1"/><rect x="5" y="10" width="1" height="1"/><rect x="7" y="10" width="1" height="1"/><rect x="8" y="10" width="1" height="1"/><rect x="9" y="10" width="1" height="1"/><rect x="11" y="10" width="1" height="1"/><rect x="12" y="10" width="1" height="1"/><rect x="13" y="10" width="1" height="1"/><rect x="14" y="10" width="1" height="1"/><rect x="16" y="10" width="1" height="1"/><rect x="17" y="10" width="1" height="1"/><rect x="18" y="10" width="1" height="1"/><rect x="19" y="10" width="1" height="1"/><rect x="20" y="10" width="1" height="1"/><rect x="24" y="10" width="1" height="1"/><rect x="27" y="10" width="1" height="1"/><rect x="29" y="10" width="1" height="1"/><rect x="30" y="10" width="1" height="1"/><rect x="3" y="11" width="1" height="1"/><rect x="5" y="11" width="1" height="1"/><rect x="7" y="11" width="1" height="1"/><rect x="9" y="11" width="1" height="1"/><rect x="11" y="11" width="1" height="1"/><rect x="12" y="11" width="1" height="1"/><rect x="15" y="11" width="1" height="1"/><rect x="18" y="11" width="1" height="1"/><rect x="19" y="11" width="1" height="1"/><rect x="20" y="11" width="1" height="1"/><rect x="21" y="11" width="1" height="1"/><rect x="24" y="11" width="1" height="1"/><rect x="25" y="11" width="1" height="1"/><rect x="26" y="11" width="1" height="1"/><rect x="30" y="11" width="1" height="1"/><rect x="4" y="12" width="1" height="1"/><rect x="5" y="12" width="1" height="1"/><rect x="7" y="12" width="1" height="1"/><rect x="8" y="12" width="1" height="1"/><rect x="10" y="12" width="1" height="1"/><rect x="13" y="12" width="1" height="1"/><rect x="14" y="12" width="1" height="1"/><rect x="16" y="12" width="1" height="1"/><rect x="18" y="12" width="1" height="1"/><rect x="19" y="12" width="1" height="1"/><rect x="22" y="12" width="1" height="1"/><rect x="25" y="12" width="1" height="1"/><rect x="28" y="12" width="1" height="1"/><rect x="29" y="12" width="1" height="1"/><rect x="3" y="13" width="1" height="1"/><rect x="5" y="13" width="1" height="1"/><rect x="6" y="13" width="1" height="1"/><rect x="7" y="13" width="1" height="1"/><rect x="11" y="13" width="1" height="1"/><rect x="12" y="13" width="1" height="1"/><rect x="13" y="13" width="1" height="1"/><rect x="15" y="13" width="1" height="1"/><rect x="18" y="13" width="1" height="1"/><rect x="21" y="13" width="1" height="1"/><rect x="22" y="13" width="1" height="1"/><rect x="24" y="13" width="1" height="1"/><rect x="25" y="13" width="1" height="1"/><rect x="26" y="13" width="1" height="1"/><rect x="30" y="13" width="1" height="1"/><rect x="2" y="14" width="1" height="1"/><rect x="3" y="14" width="1" height="1"/><rect x="4" y="14" width="1" height="1"/><rect x="5" y="14" width="1" height="1"/><rect x="6" y="14" width="1" height="1"/><rect x="8" y="14" width="1" height="1"/><rect x="9" y="14" width="1" height="1"/><rect x="11" y="14" width="1" height="1"/><rect x="14" y="14" width="1" height="1"/><rect x="15" y="14" width="1" height="1"/><rect x="19" y="14" width="1" height="1"/><rect x="22" y="14" width="1" height="1"/><rect x="27" y="14" width="1" height="1"/><rect x="28" y="14" width="1" height="1"/><rect x="4" y="15" width="1" height="1"/><rect x="6" y="15" width="1" height="1"/><rect x="9" y="15" width="1" height="1"/><rect x="11" y="15" width="1" height="1"/><rect x="15" y="15" width="1" height="1"/><rect x="16" y="15" width="1" height="1"/><rect x="17" y="15" width="1" height="1"/><rect x="18" y="15" width="1" height="1"/><rect x="19" y="15" width="1" height="1"/><rect x="20" y="15" width="1" height="1"/><rect x="21" y="15" width="1" height="1"/><rect x="24" y="15" width="1" height="1"/><rect x="28" y="15" width="1" height="1"/><rect x="29" y="15" width="1" height="1"/><rect x="30" y="15" width="1" height="1"/><rect x="2" y="16" width="1" height="1"/><rect x="6" y="16" width="1" height="1"/><rect x="8" y="16" width="1" height="1"/><rect x="11" y="16" width="1" height="1"/><rect x="12" y="16" width="1" height="1"/><rect x="16" y="16" width="1" height="1"/><rect x="20" y="16" width="1" height="1"/><rect x="21" y="16" width="1" height="1"/><rect x="22" y="16" width="1" height="1"/><rect x="24" y="16" width="1" height="1"/><rect x="25" y="16" width="1" height="1"/><rect x="28" y="16" width="1" height="1"/><rect x="29" y="16" width="1" height="1"/><rect x="30" y="16" width="1" height="1"/><rect x="2" y="17" width="1" height="1"/><rect x="3" y="17" width="1" height="1"/><rect x="4" y="17" width="1" height="1"/><rect x="5" y="17" width="1" height="1"/><rect x="6" y="17" width="1" height="1"/><rect x="7" y="17" width="1" height="1"/><rect x="10" y="17" width="1" height="1"/><rect x="11" y="17" width="1" height="1"/><rect x="13" y="17" width="1" height="1"/><rect x="16" y="17" width="1" height="1"/><rect x="17" y="17" width="1" height="1"/><rect x="21" y="17" width="1" height="1"/><rect x="29" y="17" width="1" height="1"/><rect x="2" y="18" width="1" height="1"/><rect x="5" y="18" width="1" height="1"/><rect x="7" y="18" width="1" height="1"/><rect x="8" y="18" width="1" height="1"/><rect x="10" y="18" width="1" height="1"/><rect x="13" y="18" width="1" height="1"/><rect x="14" y="18" width="1" height="1"/><rect x="16" y="18" width="1" height="1"/><rect x="20" y="18" width="1" height="1"/><rect x="23" y="18" width="1" height="1"/><rect x="25" y="18" width="1" height="1"/><rect x="26" y="18" width="1" height="1"/><rect x="27" y="18" width="1" height="1"/><rect x="29" y="18" width="1" height="1"/><rect x="3" y="19" width="1" height="1"/><rect x="7" y="19" width="1" height="1"/><rect x="9" y="19" width="1" height="1"/><rect x="10" y="19" width="1" height="1"/><rect x="11" y="19" width="1" height="1"/><rect x="17" y="19" width="1" height="1"/><rect x="22" y="19" width="1" height="1"/><rect x="23" y="19" width="1" height="1"/><rect x="25" y="19" width="1" height="1"/><rect x="27" y="19" width="1" height="1"/><rect x="28" y="19" width="1" height="1"/><rect x="29" y="19" width="1" height="1"/><rect x="2" y="20" width="1" height="1"/><rect x="5" y="20" width="1" height="1"/><rect x="6" y="20" width="1" height="1"/><rect x="8" y="20" width="1" height="1"/><rect x="9" y="20" width="1" height="1"/><rect x="15" y="20" width="1" height="1"/><rect x="16" y="20" width="1" height="1"/><rect x="17" y="20" width="1" height="1"/><rect x="19" y="20" width="1" height="1"/><rect x="20" y="20" width="1" height="1"/><rect x="22" y="20" width="1" height="1"/><rect x="25" y="20" width="1" height="1"/><rect x="26" y="20" width="1" height="1"/><rect x="28" y="20" width="1" height="1"/><rect x="5" y="21" width="1" height="1"/><rect x="7" y="21" width="1" height="1"/><rect x="11" y="21" width="1" height="1"/><rect x="14" y="21" width="1" height="1"/><rect x="15" y="21" width="1" height="1"/><rect x="16" y="21" width="1" height="1"/><rect x="17" y="21" width="1" height="1"/><rect x="19" y="21" width="1" height="1"/><rect x="25" y="21" width="1" height="1"/><rect x="28" y="21" width="1" height="1"/><rect x="3" y="22" width="1" height="1"/><rect x="5" y="22" width="1" height="1"/><rect x="6" y="22" width="1" height="1"/><rect x="8" y="22" width="1" height="1"/><rect x="9" y="22" width="1" height="1"/><rect x="12" y="22" width="1" height="1"/><rect x="15" y="22" width="1" height="1"/><rect x="16" y="22" width="1" height="1"/><rect x="19" y="22" width="1" height="1"/><rect x="21" y="22" width="1" height="1"/><rect x="22" y="22" width="1" height="1"/><rect x="23" y="22" width="1" height="1"/><rect x="24" y="22" width="1" height="1"/><rect x="25" y="22" width="1" height="1"/><rect x="26" y="22" width="1" height="1"/><rect x="27" y="22" width="1" height="1"/><rect x="28" y="22" width="1" height="1"/><rect x="10" y="23" width="1" height="1"/><rect x="12" y="23" width="1" height="1"/><rect x="14" y="23" width="1" height="1"/><rect x="17" y="23" width="1" height="1"/><rect x="18" y="23" width="1" height="1"/><rect x="19" y="23" width="1" height="1"/><rect x="20" y="23" width="1" height="1"/><rect x="22" y="23" width="1" height="1"/><rect x="26" y="23" width="1" height="1"/><rect x="27" y="23" width="1" height="1"/><rect x="28" y="23" width="1" height="1"/><rect x="29" y="23" width="1" height="1"/><rect x="30" y="23" width="1" height="1"/><rect x="2" y="24" width="1" height="1"/><rect x="3" y="24" width="1" height="1"/><rect x="4" y="24" width="1" height="1"/><rect x="5" y="24" width="1" height="1"/><rect x="6" y="24" width="1" height="1"/><rect x="7" y="24" width="1" height="1"/><rect x="8" y="24" width="1" height="1"/><rect x="10" y="24" width="1" height="1"/><rect x="11" y="24" width="1" height="1"/><rect x="13" y="24" width="1" height="1"/><rect x="16" y="24" width="1" height="1"/><rect x="18" y="24" width="1" height="1"/><rect x="20" y="24" width="1" height="1"/><rect x="21" y="24" width="1" height="1"/><rect x="22" y="24" width="1" height="1"/><rect x="24" y="24" width="1" height="1"/><rect x="26" y="24" width="1" height="1"/><rect x="27" y="24" width="1" height="1"/><rect x="29" y="24" width="1" height="1"/><rect x="2" y="25" width="1" height="1"/><rect x="8" y="25" width="1" height="1"/><rect x="10" y="25" width="1" height="1"/><rect x="12" y="25" width="1" height="1"/><rect x="14" y="25" width="1" height="1"/><rect x="15" y="25" width="1" height="1"/><rect x="16" y="25" width="1" height="1"/><rect x="17" y="25" width="1" height="1"/><rect x="22" y="25" width="1" height="1"/><rect x="26" y="25" width="1" height="1"/><rect x="27" y="25" width="1" height="1"/><rect x="30" y="25" width="1" height="1"/><rect x="2" y="26" width="1" height="1"/><rect x="4" y="26" width="1" height="1"/><rect x="5" y="26" width="1" height="1"/><rect x="6" y="26" width="1" height="1"/><rect x="8" y="26" width="1" height="1"/><rect x="11" y="26" width="1" height="1"/><rect x="13" y="26" width="1" height="1"/><rect x="19" y="26" width="1" height="1"/><rect x="22" y="26" width="1" height="1"/><rect x="23" y="26" width="1" height="1"/><rect x="24" y="26" width="1" height="1"/><rect x="25" y="26" width="1" height="1"/><rect x="26" y="26" width="1" height="1"/><rect x="28" y="26" width="1" height="1"/><rect x="29" y="26" width="1" height="1"/><rect x="30" y="26" width="1" height="1"/><rect x="2" y="27" width="1" height="1"/><rect x="4" y="27" width="1" height="1"/><rect x="5" y="27" width="1" height="1"/><rect x="6" y="27" width="1" height="1"/><rect x="8" y="27" width="1" height="1"/><rect x="10" y="27" width="1" height="1"/><rect x="11" y="27" width="1" height="1"/><rect x="17" y="27" width="1" height="1"/><rect x="22" y="27" width="1" height="1"/><rect x="23" y="27" width="1" height="1"/><rect x="25" y="27" width="1" height="1"/><rect x="26" y="27" width="1" height="1"/><rect x="27" y="27" width="1" height="1"/><rect x="30" y="27" width="1" height="1"/><rect x="2" y="28" width="1" height="1"/><rect x="4" y="28" width="1" height="1"/><rect x="5" y="28" width="1" height="1"/><rect x="6" y="28" width="1" height="1"/><rect x="8" y="28" width="1" height="1"/><rect x="10" y="28" width="1" height="1"/><rect x="13" y="28" width="1" height="1"/><rect x="16" y="28" width="1" height="1"/><rect x="25" y="28" width="1" height="1"/><rect x="28" y="28" width="1" height="1"/><rect x="30" y="28" width="1" height="1"/><rect x="2" y="29" width="1" height="1"/><rect x="8" y="29" width="1" height="1"/><rect x="11" y="29" width="1" height="1"/><rect x="12" y="29" width="1" height="1"/><rect x="15" y="29" width="1" height="1"/><rect x="18" y="29" width="1" height="1"/><rect x="21" y="29" width="1" height="1"/><rect x="22" y="29" width="1" height="1"/><rect x="23" y="29" width="1" height="1"/><rect x="24" y="29" width="1" height="1"/><rect x="27" y="29" width="1" height="1"/><rect x="29" y="29" width="1" height="1"/><rect x="2" y="30" width="1" height="1"/><rect x="3" y="30" width="1" height="1"/><rect x="4" y="30" width="1" height="1"/><rect x="5" y="30" width="1" height="1"/><rect x="6" y="30" width="1" height="1"/><rect x="7" y="30" width="1" height="1"/><rect x="8" y="30" width="1" height="1"/><rect x="10" y="30" width="1" height="1"/><rect x="12" y="30" width="1" height="1"/><rect x="17" y="30" width="1" height="1"/><rect x="20" y="30" width="1" height="1"/><rect x="21" y="30" width="1" height="1"/><rect x="22" y="30" width="1" height="1"/><rect x="25" y="30" width="1" height="1"/><rect x="27" y="30" width="1" height="1"/><rect x="29" y="30" width="1" height="1"/></g></svg><div style="font-size:7px;font-weight:700;color:#334155;line-height:1;">Scan App</div></div>
-            </div>
+            <div><h1>${escHtml(headerTitle)}</h1><p>${escHtml(docTitle)}</p></div>
+            <div class="meta">कुल प्रश्न: <b>${totalAllQs}</b><br/>टेस्ट: <b>${selectedTests.length}</b></div>
           </div>
-          <div class="questions">${qBlocks}</div>
-          ${ansKeyBlock}
-        
-<script>
-(function(){
-  const KEY = 'rp_app_branding_v1';
-  function loadBrand() {
-    try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; }
-  }
-  function applyBrand() {
-    const b = loadBrand();
-    if (b.appTitle) {
-      document.title = b.appTitle;
-      document.querySelectorAll('.sidebar-brand-title, #sidebarBrandTitle').forEach(el => { el.textContent = b.appTitle; });
-    }
-    if (b.homeTitle) {
-      const topTitle = document.getElementById('topbarPageTitle');
-      if (topTitle && (topTitle.textContent.trim() === 'Home' || topTitle.dataset.rpCustomHome)) {
-        topTitle.textContent = b.homeTitle;
-        topTitle.dataset.rpCustomHome = '1';
-      }
-    }
-    const ti = document.getElementById('admBrandTitleInput');
-    const hi = document.getElementById('admBrandHomeInput');
-    if (ti && !ti.value) ti.value = b.appTitle || document.title || 'RailPath';
-    if (hi && !hi.value) hi.value = b.homeTitle || 'Home';
-  }
-  document.addEventListener('DOMContentLoaded', function() {
-    applyBrand();
-    const btn = document.getElementById('admSaveBrandBtn');
-    if (btn) {
-      btn.addEventListener('click', function() {
-        const appTitle = (document.getElementById('admBrandTitleInput')?.value || '').trim();
-        const homeTitle = (document.getElementById('admBrandHomeInput')?.value || '').trim();
-        const next = { appTitle: appTitle || 'RailPath', homeTitle: homeTitle || 'Home' };
-        try { localStorage.setItem(KEY, JSON.stringify(next)); } catch (e) {}
-        applyBrand();
-        const msg = document.getElementById('admSaveBrandBtn') && document.getElementById('admBrandSavedMsg');
-        if (msg) { msg.classList.remove('hidden'); setTimeout(() => msg.classList.add('hidden'), 2500); }
-      });
-    }
-  });
-})();
-<\/script>
+          ${bodyBlocks}
+        </body></html>`;
 
-
-
-</body></html>`;
-        return { test, htmlDoc };
+        return {
+          html: htmlDoc,
+          fileName: (isMulti ? `railpath_${selectedTests.length}_tests_paper` : String(selectedTests[0].id || 'railpath_paper')).replace(/[^a-zA-Z0-9_-]+/g, '_') + '.html'
+        };
       }
 
       document.getElementById('admPrintOpenBtn')?.addEventListener('click', () => {
@@ -18768,28 +18824,57 @@ window.__rpScrollResultTop = function () {
   window.rpEnsureDynamicMiniTests = function() {
     if (typeof TESTS_DATA === 'undefined' || !Array.isArray(TESTS_DATA)) return;
     const isFullTestObj = (t) => t && !t._isDynamicMini && (t.subject === 'Mixed' || t.subject === 'NTPC CBT I' || (t.questions && t.questions.length >= 60));
+    let _miniAllowedTestIds = null;
+    let _miniAllowedSources = null;
     let _miniAllowedCats = null;
     try {
-      const _rawMc = localStorage.getItem('rp_mini_20q_cats_v1');
-      if (_rawMc) {
-        const _parsedMc = JSON.parse(_rawMc);
-        if (Array.isArray(_parsedMc) && _parsedMc.length > 0) _miniAllowedCats = new Set(_parsedMc.map(String));
+      const _rawMt = localStorage.getItem('rp_mini_20q_test_ids_v3');
+      if (_rawMt) {
+        const _parsedMt = JSON.parse(_rawMt);
+        if (Array.isArray(_parsedMt) && _parsedMt.length > 0) _miniAllowedTestIds = new Set(_parsedMt.map(String));
       }
-      if (!_miniAllowedCats && typeof loadAdminConfig === 'function') {
+      if (!_miniAllowedTestIds && typeof loadAdminConfig === 'function') {
         const _ac = loadAdminConfig();
-        if (_ac && Array.isArray(_ac.mini20qCats) && _ac.mini20qCats.length > 0) {
+        if (_ac && Array.isArray(_ac.mini20qTestIds) && _ac.mini20qTestIds.length > 0) {
+          _miniAllowedTestIds = new Set(_ac.mini20qTestIds.map(String));
+        } else if (_ac && Array.isArray(_ac.mini20qSources) && _ac.mini20qSources.length > 0) {
+          _miniAllowedSources = new Set(_ac.mini20qSources.map(String));
+        } else if (_ac && Array.isArray(_ac.mini20qCats) && _ac.mini20qCats.length > 0) {
           _miniAllowedCats = new Set(_ac.mini20qCats.map(String));
         }
       }
+      if (!_miniAllowedTestIds && !_miniAllowedSources && !_miniAllowedCats) {
+        const _rawMs = localStorage.getItem('rp_mini_20q_sources_v2');
+        if (_rawMs) {
+          const _parsedMs = JSON.parse(_rawMs);
+          if (Array.isArray(_parsedMs) && _parsedMs.length > 0) _miniAllowedSources = new Set(_parsedMs.map(String));
+        }
+      }
+      if (!_miniAllowedTestIds && !_miniAllowedSources && !_miniAllowedCats) {
+        const _rawMc = localStorage.getItem('rp_mini_20q_cats_v1');
+        if (_rawMc) {
+          const _parsedMc = JSON.parse(_rawMc);
+          if (Array.isArray(_parsedMc) && _parsedMc.length > 0) _miniAllowedCats = new Set(_parsedMc.map(String));
+        }
+      }
     } catch (_) {}
-    const _catAllowedForMini = (cid) => {
-      if (!cid || cid === 'all_mini_20q') return false;
-      if (_miniAllowedCats) return _miniAllowedCats.has(String(cid));
+    const _testAllowedForMini = (t) => {
+      if (!t || !t.category || t.category === 'all_mini_20q') return false;
+      const tid = String(t.id || '');
+      const cid = String(t.category);
+      const sub = String(t.subject || 'Other').trim() || 'Other';
+      if (_miniAllowedTestIds) return _miniAllowedTestIds.has(tid);
+      if (_miniAllowedSources) return _miniAllowedSources.has(cid + '::' + sub);
+      if (_miniAllowedCats) return _miniAllowedCats.has(cid);
       return cid !== 'sm' && cid !== 'pyq' && cid !== 'notes';
     };
-    const eligibleFull = TESTS_DATA.filter(t => isFullTestObj(t) && _catAllowedForMini(t.category));
-    const eligibleAllMixed = TESTS_DATA.filter(t => isFullTestObj(t) && _catAllowedForMini(t.category) && Array.isArray(t.questions) && t.questions.length > 0);
-    const _mcSig = _miniAllowedCats ? Array.from(_miniAllowedCats).sort().join(',') : '*default*';
+    const eligibleFull = TESTS_DATA.filter(t => isFullTestObj(t) && _testAllowedForMini(t));
+    const eligibleAllMixed = TESTS_DATA.filter(t => isFullTestObj(t) && _testAllowedForMini(t) && Array.isArray(t.questions) && t.questions.length > 0);
+    const _mcSig = _miniAllowedTestIds
+      ? ('TID:' + Array.from(_miniAllowedTestIds).sort().join(','))
+      : (_miniAllowedSources
+          ? ('SRC:' + Array.from(_miniAllowedSources).sort().join(','))
+          : (_miniAllowedCats ? ('CAT:' + Array.from(_miniAllowedCats).sort().join(',')) : '*default*'));
     const sig = _mcSig + '||' + eligibleAllMixed.map(t => `${t.category}:${t.id}:${(t.questions || []).length}`).join('|');
     const hasDynMini = TESTS_DATA.some(t => t && t._isDynamicMini && t.category === 'all_mini_20q');
     if (window._rpDynMiniSig === sig && (eligibleAllMixed.length === 0 || hasDynMini)) return;
@@ -21415,42 +21500,71 @@ window.__rpScrollResultTop = function () {
 
 <script id="rpMini20qCatPickerScript">
 (function () {
-  var KEY = 'rp_mini_20q_cats_v1';
-  function getSavedCats() {
+  var KEY_V3 = 'rp_mini_20q_test_ids_v3';
+  var KEY_V2 = 'rp_mini_20q_sources_v2';
+  var KEY_OLD = 'rp_mini_20q_cats_v1';
+
+  function esc(s) {
+    return String(s || '').replace(/[&<>"]/g, function (m) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m];
+    });
+  }
+
+  function readJsonArr(key) {
     try {
-      var raw = localStorage.getItem(KEY);
+      var raw = localStorage.getItem(key);
       if (raw) {
         var arr = JSON.parse(raw);
         if (Array.isArray(arr)) return arr.map(String);
       }
     } catch (_) {}
+    return [];
+  }
+
+  function getSavedState() {
+    var v3 = readJsonArr(KEY_V3);
+    if (v3.length > 0) return { mode: 'v3', set: new Set(v3) };
     try {
       if (typeof loadAdminConfig === 'function') {
         var cfg = loadAdminConfig();
-        if (cfg && Array.isArray(cfg.mini20qCats)) return cfg.mini20qCats.map(String);
+        if (cfg && Array.isArray(cfg.mini20qTestIds) && cfg.mini20qTestIds.length > 0) {
+          return { mode: 'v3', set: new Set(cfg.mini20qTestIds.map(String)) };
+        }
+        if (cfg && Array.isArray(cfg.mini20qSources) && cfg.mini20qSources.length > 0) {
+          return { mode: 'v2', set: new Set(cfg.mini20qSources.map(String)) };
+        }
+        if (cfg && Array.isArray(cfg.mini20qCats) && cfg.mini20qCats.length > 0) {
+          return { mode: 'v1', set: new Set(cfg.mini20qCats.map(String)) };
+        }
       }
     } catch (_) {}
-    return [];
+    var v2 = readJsonArr(KEY_V2);
+    if (v2.length > 0) return { mode: 'v2', set: new Set(v2) };
+    var v1 = readJsonArr(KEY_OLD);
+    if (v1.length > 0) return { mode: 'v1', set: new Set(v1) };
+    return { mode: 'default', set: new Set() };
   }
-  function saveCats(arr) {
-    try { localStorage.setItem(KEY, JSON.stringify(arr)); } catch (_) {}
+
+  function saveTestIds(arr) {
+    try { localStorage.setItem(KEY_V3, JSON.stringify(arr)); } catch (_) {}
     try {
       if (typeof loadAdminConfig === 'function' && typeof saveAdminConfig === 'function') {
         var cfg = loadAdminConfig() || {};
-        cfg.mini20qCats = arr.slice();
+        cfg.mini20qTestIds = arr.slice();
         saveAdminConfig(cfg);
       }
     } catch (_) {}
   }
-  function getAvailableCats() {
-    var list = [];
-    var seen = Object.create(null);
+
+  function getTree() {
+    var catMeta = Object.create(null);
+    var catOrder = [];
     try {
       if (typeof window.rpGetAllCategoriesOrdered === 'function') {
         window.rpGetAllCategoriesOrdered().forEach(function (c) {
-          if (c && c.id && c.id !== 'all_mini_20q' && !seen[c.id]) {
-            seen[c.id] = true;
-            list.push({ id: String(c.id), name: String(c.name || c.title || c.id), icon: String(c.icon || '📁') });
+          if (c && c.id && c.id !== 'all_mini_20q') {
+            catMeta[c.id] = { id: String(c.id), name: String(c.name || c.title || c.id), icon: String(c.icon || '📁'), folders: Object.create(null), folderOrder: [] };
+            catOrder.push(String(c.id));
           }
         });
       }
@@ -21458,36 +21572,125 @@ window.__rpScrollResultTop = function () {
     try {
       if (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) {
         TESTS_DATA.forEach(function (t) {
-          if (t && !t._isDynamicMini && t.category && t.category !== 'all_mini_20q' && !seen[t.category]) {
-            seen[t.category] = true;
-            list.push({ id: String(t.category), name: String(t.category), icon: '📁' });
+          if (!t || t._isDynamicMini || !t.category || t.category === 'all_mini_20q') return;
+          var cid = String(t.category);
+          if (!catMeta[cid]) {
+            catMeta[cid] = { id: cid, name: cid, icon: '📁', folders: Object.create(null), folderOrder: [] };
+            catOrder.push(cid);
           }
+          var folder = String(t.subject || 'Other').trim() || 'Other';
+          if (!catMeta[cid].folders[folder]) {
+            catMeta[cid].folders[folder] = { name: folder, tests: [] };
+            catMeta[cid].folderOrder.push(folder);
+          }
+          catMeta[cid].folders[folder].tests.push({
+            id: String(t.id),
+            title: String(t.titleHi || t.titleEn || t.id),
+            qLen: Array.isArray(t.questions) ? t.questions.length : 0
+          });
         });
       }
     } catch (_) {}
-    return list;
+    return catOrder.map(function (cid) { return catMeta[cid]; }).filter(function (g) { return g.folderOrder.length > 0; });
   }
+
+  function isTestDefaultChecked(st, cid, folder, tid) {
+    if (st.mode === 'v3') return st.set.has(tid);
+    if (st.mode === 'v2') return st.set.has(cid + '::' + folder);
+    if (st.mode === 'v1') return st.set.has(cid);
+    return cid !== 'sm' && cid !== 'pyq' && cid !== 'notes';
+  }
+
+  function syncCounts(grid) {
+    grid.querySelectorAll('[data-folder-box]').forEach(function (fBox) {
+      var kids = Array.from(fBox.querySelectorAll('.rp-mini-tid-chk'));
+      var sel = kids.filter(function (k) { return k.checked; }).length;
+      var badge = fBox.querySelector('.rp-mini-folder-cnt');
+      if (badge) badge.textContent = '(' + sel + '/' + kids.length + ')';
+      var fChk = fBox.querySelector('.rp-mini-folder-master');
+      if (fChk) fChk.checked = kids.length > 0 && sel === kids.length;
+    });
+    grid.querySelectorAll('[data-cat-box]').forEach(function (cBox) {
+      var kids = Array.from(cBox.querySelectorAll('.rp-mini-tid-chk'));
+      var sel = kids.filter(function (k) { return k.checked; }).length;
+      var badge = cBox.querySelector('.rp-mini-cat-cnt');
+      if (badge) badge.textContent = '(' + sel + '/' + kids.length + ')';
+      var cChk = cBox.querySelector('.rp-mini-cat-master');
+      if (cChk) cChk.checked = kids.length > 0 && sel === kids.length;
+    });
+  }
+
   window.__rpRenderMini20qCatPicker = function () {
     var grid = document.getElementById('admMini20qCatsGrid');
     if (!grid) return;
-    var cats = getAvailableCats();
-    var saved = getSavedCats();
-    var savedSet = new Set(saved);
-    var hasCustom = saved.length > 0;
-    grid.innerHTML = cats.map(function (c) {
-      var checked = hasCustom ? savedSet.has(c.id) : (c.id !== 'sm' && c.id !== 'pyq' && c.id !== 'notes');
-      var esc = function (s) { return String(s || '').replace(/[&<>"]/g, function (m) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]; }); };
-      return '<label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 cursor-pointer hover:border-indigo-400">'
-        + '<input type="checkbox" class="rp-mini-cat-chk w-3.5 h-3.5 accent-indigo-600" value="' + esc(c.id) + '"' + (checked ? ' checked' : '') + '/>'
-        + '<span>' + esc(c.icon) + ' ' + esc(c.name) + '</span>'
-        + '</label>';
+    var tree = getTree();
+    var st = getSavedState();
+
+    grid.className = 'space-y-2 w-full';
+    grid.innerHTML = tree.map(function (cat) {
+      var foldersHtml = cat.folderOrder.map(function (fName) {
+        var fObj = cat.folders[fName];
+        var fKey = cat.id + '::' + fName;
+        var testsHtml = fObj.tests.map(function (t) {
+          var checked = isTestDefaultChecked(st, cat.id, fName, t.id);
+          return '<label class="flex items-start gap-1.5 px-2 py-1 rounded-md border border-slate-200 bg-white text-[11px] text-slate-700 cursor-pointer hover:border-indigo-400">'
+            + '<input type="checkbox" class="rp-mini-tid-chk w-3.5 h-3.5 mt-0.5 shrink-0 accent-indigo-600" value="' + esc(t.id) + '"' + (checked ? ' checked' : '') + '/>'
+            + '<span class="leading-snug">' + esc(t.title) + ' <span class="opacity-70 font-semibold">(' + t.qLen + 'Q)</span></span>'
+            + '</label>';
+        }).join('');
+        return '<details data-folder-box="' + esc(fKey) + '" class="rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5">'
+          + '<summary class="flex items-center justify-between gap-2 cursor-pointer list-none">'
+          + '<label class="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-slate-800 cursor-pointer" onclick="event.stopPropagation();">'
+          + '<input type="checkbox" class="rp-mini-folder-master w-3.5 h-3.5 accent-indigo-600"/>'
+          + '<span>📂 ' + esc(fName) + ' <span class="rp-mini-folder-cnt opacity-75 font-semibold"></span></span>'
+          + '</label>'
+          + '<span class="text-[10px] font-bold text-indigo-600 shrink-0">टेस्ट खोलें ▾</span>'
+          + '</summary>'
+          + '<div class="mt-1.5 space-y-1 pl-3 max-h-56 overflow-y-auto">' + testsHtml + '</div>'
+          + '</details>';
+      }).join('');
+
+      return '<details data-cat-box="' + esc(cat.id) + '" class="rounded-lg border border-indigo-200/80 bg-white/70 p-2">'
+        + '<summary class="flex items-center justify-between gap-2 cursor-pointer list-none">'
+        + '<label class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-800 cursor-pointer" onclick="event.stopPropagation();">'
+        + '<input type="checkbox" class="rp-mini-cat-master w-3.5 h-3.5 accent-indigo-600"/>'
+        + '<span>' + esc(cat.icon) + ' ' + esc(cat.name) + ' <span class="rp-mini-cat-cnt opacity-80 font-semibold"></span></span>'
+        + '</label>'
+        + '<span class="text-[10px] font-bold text-indigo-600 shrink-0">फ़ोल्डर ▾</span>'
+        + '</summary>'
+        + '<div class="mt-2 space-y-1.5 pl-2">' + foldersHtml + '</div>'
+        + '</details>';
     }).join('');
+
+    syncCounts(grid);
+
+    grid.querySelectorAll('.rp-mini-cat-master').forEach(function (cChk) {
+      cChk.addEventListener('change', function () {
+        var box = cChk.closest('[data-cat-box]');
+        if (!box) return;
+        box.querySelectorAll('.rp-mini-tid-chk').forEach(function (tChk) { tChk.checked = cChk.checked; });
+        syncCounts(grid);
+      });
+    });
+    grid.querySelectorAll('.rp-mini-folder-master').forEach(function (fChk) {
+      fChk.addEventListener('change', function () {
+        var box = fChk.closest('[data-folder-box]');
+        if (!box) return;
+        box.querySelectorAll('.rp-mini-tid-chk').forEach(function (tChk) { tChk.checked = fChk.checked; });
+        syncCounts(grid);
+      });
+    });
+    grid.querySelectorAll('.rp-mini-tid-chk').forEach(function (tChk) {
+      tChk.addEventListener('change', function () { syncCounts(grid); });
+    });
   };
+
   function applySelection(showMsg) {
-    var checks = document.querySelectorAll('.rp-mini-cat-chk');
+    var checks = document.querySelectorAll('.rp-mini-tid-chk');
+    if (checks.length === 0) return;
     var selected = [];
     checks.forEach(function (chk) { if (chk.checked) selected.push(chk.value); });
-    saveCats(selected);
+    saveTestIds(selected);
     window._rpDynMiniSig = null;
     if (typeof window.rpEnsureDynamicMiniTests === 'function') {
       try { window.rpEnsureDynamicMiniTests(); } catch (_) {}
@@ -21499,13 +21702,14 @@ window.__rpScrollResultTop = function () {
       var hint = document.getElementById('admMini20qCatsHint');
       if (hint) {
         hint.innerHTML = selected.length > 0
-          ? '✅ लागू हुआ: अब केवल <b>' + selected.length + ' चुनी हुई कैटेगरी</b> से विषयवार मिनी टेस्ट (20Q) बनेंगे।'
+          ? '✅ लागू हुआ: अब केवल चुने गए <b>' + selected.length + ' टेस्ट</b> से विषयवार मिनी टेस्ट (20Q) बनेंगे।'
           : '✅ लागू हुआ: कोई टिक नहीं था, इसलिए सभी <b>डिफ़ॉल्ट कैटेगरी</b> शामिल की गई हैं।';
       }
       var st = document.getElementById('admSettingsStatus');
-      if (st) st.textContent = '✅ विषयवार मिनी टेस्ट (20Q) कैटेगरी अपडेट हो गईं!';
+      if (st) st.textContent = '✅ विषयवार मिनी टेस्ट (20Q) टेस्ट चयन अपडेट हो गया!';
     }
   }
+
   function bindOnce() {
     var allBtn = document.getElementById('admMiniCatsAllBtn');
     var noneBtn = document.getElementById('admMiniCatsNoneBtn');
@@ -21514,13 +21718,19 @@ window.__rpScrollResultTop = function () {
     if (allBtn && !allBtn.dataset.rpBound) {
       allBtn.dataset.rpBound = '1';
       allBtn.addEventListener('click', function () {
-        document.querySelectorAll('.rp-mini-cat-chk').forEach(function (c) { c.checked = true; });
+        var grid = document.getElementById('admMini20qCatsGrid');
+        if (!grid) return;
+        grid.querySelectorAll('.rp-mini-tid-chk').forEach(function (c) { c.checked = true; });
+        syncCounts(grid);
       });
     }
     if (noneBtn && !noneBtn.dataset.rpBound) {
       noneBtn.dataset.rpBound = '1';
       noneBtn.addEventListener('click', function () {
-        document.querySelectorAll('.rp-mini-cat-chk').forEach(function (c) { c.checked = false; });
+        var grid = document.getElementById('admMini20qCatsGrid');
+        if (!grid) return;
+        grid.querySelectorAll('.rp-mini-tid-chk').forEach(function (c) { c.checked = false; });
+        syncCounts(grid);
       });
     }
     if (applyBtn && !applyBtn.dataset.rpBound) {
@@ -21532,6 +21742,7 @@ window.__rpScrollResultTop = function () {
       saveAllBtn.addEventListener('click', function () { applySelection(false); });
     }
   }
+
   document.addEventListener('DOMContentLoaded', function () {
     bindOnce();
     window.__rpRenderMini20qCatPicker();
