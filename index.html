@@ -1219,6 +1219,19 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
   }
 }
 </style>
+<script>
+window.__rpScrollResultTop = function () {
+  var doScroll = function () {
+    try { window.scrollTo({ top: 0, left: 0, behavior: 'auto' }); } catch (_) { window.scrollTo(0, 0); }
+    try { document.documentElement.scrollTop = 0; } catch (_) {}
+    try { document.body.scrollTop = 0; } catch (_) {}
+    try { var rv = document.getElementById('resultView'); if (rv) rv.scrollTop = 0; } catch (_) {}
+  };
+  doScroll();
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(doScroll);
+  setTimeout(doScroll, 60);
+};
+</script>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen overflow-x-hidden"><script>window.rpInflateB64 = function(b64) {
   const bin = atob(b64), src = new Uint8Array(bin.length);
@@ -2125,39 +2138,48 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 </div>
 </div>
 <div class="hidden mt-3 pt-2.5 border-t border-slate-100" id="resAttemptHistoryBar"></div>
-<div class="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-3 mt-3">
-<div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3.5 text-center">
+<div class="grid grid-cols-6 gap-2 sm:gap-3 mt-3">
+<button type="button" data-rp-rev-filter="all" class="col-span-3 bg-indigo-50 border border-indigo-100 rounded-xl p-2.5 sm:p-3.5 text-center cursor-pointer hover:brightness-105 active:scale-[0.98] transition">
 <div class="text-xs text-indigo-600 font-medium">कुल स्कोर</div>
-<div class="text-2xl font-bold text-indigo-800 mt-1" id="resScore">0</div>
+<div class="text-xl sm:text-2xl font-bold text-indigo-800 mt-0.5 sm:mt-1" id="resScore">0</div>
+</button>
+<button type="button" data-rp-rev-filter="correct" class="col-span-3 bg-emerald-50 border border-emerald-100 rounded-xl p-2.5 sm:p-3.5 text-center cursor-pointer hover:brightness-105 active:scale-[0.98] transition">
+<div class="flex items-center justify-center gap-1 text-xs text-emerald-600 font-medium"><span>सही उत्तर</span><span class="text-[10px] opacity-85" aria-hidden="true">↗</span></div>
+<div class="text-xl sm:text-2xl font-bold text-emerald-700 mt-0.5 sm:mt-1" id="resCorrect">0</div>
+<div class="text-[10px] text-emerald-600/80 font-medium mt-0.5 leading-none">देखें</div>
+</button>
+<button type="button" data-rp-rev-filter="wrong" class="col-span-2 bg-rose-50 border border-rose-100 rounded-xl p-2 sm:p-3 text-center cursor-pointer hover:brightness-105 active:scale-[0.98] transition">
+<div class="flex items-center justify-center gap-0.5 text-[11px] sm:text-xs text-rose-600 font-medium whitespace-nowrap"><span>गलत उत्तर</span><span class="text-[10px] opacity-85" aria-hidden="true">↗</span></div>
+<div class="text-xl sm:text-2xl font-bold text-rose-700 mt-0.5 sm:mt-1" id="resWrong">0</div>
+<div class="text-[10px] text-rose-600/80 font-medium mt-0.5 leading-none">देखें</div>
+</button>
+<button type="button" data-rp-rev-filter="skipped" class="col-span-2 bg-slate-50 border border-slate-200 rounded-xl p-2 sm:p-3 text-center cursor-pointer hover:brightness-105 active:scale-[0.98] transition">
+<div class="flex items-center justify-center gap-0.5 text-[11px] sm:text-xs text-slate-500 font-medium whitespace-nowrap"><span>छोड़े गए</span><span class="text-[10px] opacity-85" aria-hidden="true">↗</span></div>
+<div class="text-xl sm:text-2xl font-bold text-slate-700 mt-0.5 sm:mt-1" id="resSkipped">0</div>
+<div class="text-[10px] text-slate-500/80 font-medium mt-0.5 leading-none">देखें</div>
+</button>
+<button type="button" data-rp-rev-filter="marked" class="col-span-2 bg-purple-50 border border-purple-200 rounded-xl p-2 sm:p-3 text-center cursor-pointer hover:brightness-105 active:scale-[0.98] transition">
+<div class="flex items-center justify-center gap-0.5 text-[11px] sm:text-xs text-purple-700 font-medium whitespace-nowrap"><span>🔖 रिव्यू</span><span class="text-[10px] opacity-85" aria-hidden="true">↗</span></div>
+<div class="text-xl sm:text-2xl font-bold text-purple-700 mt-0.5 sm:mt-1" id="resMarkedCount">0</div>
+<div class="text-[10px] text-purple-700/80 font-medium mt-0.5 leading-none">देखें</div>
+</button>
+<div class="col-span-3 bg-amber-50 border border-amber-100 rounded-xl p-2.5 sm:p-3.5 text-center flex flex-col justify-center">
+<div class="text-[11px] sm:text-xs text-amber-700 font-medium">सटीकता (Accuracy)</div>
+<div class="text-xl sm:text-2xl font-bold text-amber-800 mt-0.5 sm:mt-1" id="resAccuracy">0%</div>
 </div>
-<div class="bg-emerald-50 border border-emerald-100 rounded-xl p-3.5 text-center">
-<div class="text-xs text-emerald-600 font-medium">सही उत्तर</div>
-<div class="text-2xl font-bold text-emerald-700 mt-1" id="resCorrect">0</div>
-</div>
-<div class="bg-rose-50 border border-rose-100 rounded-xl p-3.5 text-center">
-<div class="text-xs text-rose-600 font-medium">गलत उत्तर</div>
-<div class="text-2xl font-bold text-rose-700 mt-1" id="resWrong">0</div>
-</div>
-<div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-center">
-<div class="text-xs text-slate-500 font-medium">छोड़े गए</div>
-<div class="text-2xl font-bold text-slate-700 mt-1" id="resSkipped">0</div>
-</div>
-<div class="bg-amber-50 border border-amber-100 rounded-xl p-3.5 text-center col-span-2 sm:col-span-1">
-<div class="text-xs text-amber-700 font-medium">सटीकता (Accuracy)</div>
-<div class="text-2xl font-bold text-amber-800 mt-1" id="resAccuracy">0%</div>
-</div>
+<button class="col-span-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs cursor-pointer flex items-center justify-center px-2.5 py-2.5 sm:py-3 leading-snug text-center active:scale-[0.98] transition" id="openReviewPageBtn" type="button">📖 समीक्षा पेज खोलें →</button>
 </div>
 <div class="mt-5 hidden" id="resSectionAnalysis"></div>
 <div class="mt-5 hidden space-y-4" id="resSpeedTimeInsights"></div>
 </div>
-<!-- Open Separate Review Page Card -->
-<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+<!-- Open Separate Review Page Card (Merged into top score cards) -->
+<div class="hidden" aria-hidden="true">
 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
 <div>
 <h3 class="text-base sm:text-lg font-bold text-slate-900">📖 प्रश्नों की समीक्षा (अभ्यास मोड़)</h3>
 <p class="text-xs sm:text-sm text-slate-500 mt-0.5">किसी भी श्रेणी पर क्लिक करके अलग समीक्षा पेज खोलें</p>
 </div>
-<button class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-xs cursor-pointer shrink-0" id="openReviewPageBtn" type="button">📖 समीक्षा पेज खोलें →</button>
+<button class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-xs cursor-pointer shrink-0" id="openReviewPageBtnLegacy" type="button">📖 समीक्षा पेज खोलें →</button>
 </div>
 <div class="flex flex-wrap items-center gap-2" id="reviewEntryFilters">
 <button class="rev-entry-filter px-3.5 py-1.5 rounded-xl text-sm font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer" data-filter="all" type="button">सभी</button>
@@ -5070,6 +5092,9 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       document.body.classList.remove('overflow-hidden');
       document.getElementById('resultView').classList.remove('hidden');
 
+
+      window.__rpScrollResultTop();
+
       const badgeText = testObj.isRandom ? 'Mix' : (testObj.category === 'pyq' ? `PYQ-${testObj.num}` : (testObj.category === 'notes' ? `Notes-${testObj.num}` : `Test-${testObj.num}`));
       document.getElementById('resBadge').textContent = badgeText;
       const attNumLabel = attempts.length > 1 ? ` (प्रयास #${attempts.length - aIdx})` : '';
@@ -5099,6 +5124,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       document.getElementById('resWrong').textContent = finVsrW;
       document.getElementById('resSkipped').textContent = finVsrS;
       document.getElementById('resAccuracy').textContent = `${finVsrAcc}%`;
+      { const _mc = document.getElementById('resMarkedCount'); if (_mc) _mc.textContent = Array.isArray(state.marked) ? state.marked.filter(Boolean).length : 0; }
       if (typeof window.renderAttemptHistoryBar === 'function') {
         if (typeof window.rpRenderUnifiedAttemptBar === 'function') {
           window.rpRenderUnifiedAttemptBar(testObj, usePractice ? 'practice' : 'test', aIdx);
@@ -5233,6 +5259,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       document.getElementById('testView').classList.add('hidden');
       document.body.classList.remove('overflow-hidden');
       document.getElementById('resultView').classList.remove('hidden');
+      if (typeof window.__rpScrollResultTop === 'function') window.__rpScrollResultTop();
 
       document.getElementById('resBadge').textContent = t.ntpcBadge ? t.ntpcBadge : (t.isRandom ? 'Random 20Q' : `Test-${t.num}`);
       document.getElementById('resTitle').textContent = state.practiceMode ? `${t.titleHi} — अभ्यास परिणाम` : `${t.titleHi} — परिणाम`;
@@ -5244,6 +5271,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       document.getElementById('resWrong').textContent = wrong;
       document.getElementById('resSkipped').textContent = skipped;
       document.getElementById('resAccuracy').textContent = `${accuracy}%`;
+      { const _mc = document.getElementById('resMarkedCount'); if (_mc) _mc.textContent = Array.isArray(state.marked) ? state.marked.filter(Boolean).length : 0; }
       if (typeof window.rpRenderUnifiedAttemptBar === 'function' && !t.isRandom) {
         window.rpRenderUnifiedAttemptBar(t, state.practiceMode ? 'practice' : 'test', 0);
       } else if (typeof window.renderAttemptHistoryBar === 'function') {
@@ -5279,7 +5307,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
     function closeReviewPage() {
       document.getElementById('reviewPageView')?.classList.add('hidden');
       document.getElementById('resultView')?.classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'auto' });
+      if (typeof window.__rpScrollResultTop === 'function') { window.__rpScrollResultTop(); } else { window.scrollTo({ top: 0, behavior: 'auto' }); }
     }
 
     function renderReviewList() {
@@ -5354,6 +5382,7 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
         const fk = btn.dataset.filter;
         if (entryLabels[fk]) btn.textContent = entryLabels[fk];
       });
+      { const _mc = document.getElementById('resMarkedCount'); if (_mc) _mc.textContent = allCounts.marked; }
 
       const palLabels = {
         all: `सभी (${subCounts.all})`,
@@ -5863,6 +5892,12 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
       document.getElementById('revLangBtn')?.addEventListener('click', window.toggleTestLanguage);
       document.getElementById('revBackToSummaryBtn')?.addEventListener('click', closeReviewPage);
       document.getElementById('openReviewPageBtn')?.addEventListener('click', () => openReviewPage('all'));
+      document.querySelectorAll('[data-rp-rev-filter]').forEach(el => {
+        el.addEventListener('click', () => {
+          const fk = el.getAttribute('data-rp-rev-filter') || 'all';
+          openReviewPage(fk);
+        });
+      });
       document.querySelectorAll('.rev-entry-filter').forEach(btn => {
         btn.addEventListener('click', () => openReviewPage(btn.dataset.filter));
       });
