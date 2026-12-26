@@ -1220,6 +1220,54 @@ body.dark-mode .sol-html .bg-indigo-100 { background-color: #312e81 !important; 
 }
 </style>
 <script>
+window.__rpQKey = function (q) {
+  var raw = (q && typeof q === 'object') ? (q.q || q.question || '') : String(q || '');
+  return String(raw).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 96);
+};
+window.__rpAlignAttemptToTest = function (testObj, att) {
+  var qs = (testObj && Array.isArray(testObj.questions)) ? testObj.questions : [];
+  var n = qs.length;
+  var ansArr = (att && Array.isArray(att.answers)) ? att.answers : [];
+  var qtArr = (att && Array.isArray(att.qTimes)) ? att.qTimes : [];
+  var mkArr = (att && Array.isArray(att.marked)) ? att.marked : [];
+  var qKeys = (att && Array.isArray(att.qKeys) && att.qKeys.length === ansArr.length) ? att.qKeys : null;
+  if (qKeys && qKeys.length > 0 && n > 0) {
+    var byKey = Object.create(null);
+    for (var i = 0; i < qKeys.length; i++) {
+      var k = String(qKeys[i] || '');
+      if (k && !(k in byKey)) {
+        byKey[k] = {
+          ans: (ansArr[i] !== undefined ? ansArr[i] : null),
+          qt: (qtArr[i] !== undefined ? Number(qtArr[i] || 0) : 0),
+          mk: Boolean(mkArr[i])
+        };
+      }
+    }
+    var matched = 0;
+    var outAns = new Array(n).fill(null);
+    var outQt = new Array(n).fill(0);
+    var outMk = new Array(n).fill(false);
+    for (var j = 0; j < n; j++) {
+      var tk = window.__rpQKey(qs[j]);
+      if (tk && (tk in byKey)) {
+        outAns[j] = byKey[tk].ans;
+        outQt[j] = byKey[tk].qt;
+        outMk[j] = byKey[tk].mk;
+        matched++;
+      }
+    }
+    if (matched > 0) {
+      return { answers: outAns, qTimes: outQt, marked: outMk, alignedByKey: true, matched: matched };
+    }
+  }
+  return {
+    answers: qs.map(function (_, i) { return (i < ansArr.length && ansArr[i] !== undefined) ? ansArr[i] : null; }),
+    qTimes: qs.map(function (_, i) { return (i < qtArr.length && qtArr[i] !== undefined) ? Number(qtArr[i] || 0) : 0; }),
+    marked: qs.map(function (_, i) { return (i < mkArr.length) ? Boolean(mkArr[i]) : false; }),
+    alignedByKey: false,
+    matched: Math.min(n, ansArr.length)
+  };
+};
 window.__rpScrollResultTop = function () {
   var doScroll = function () {
     try { window.scrollTo({ top: 0, left: 0, behavior: 'auto' }); } catch (_) { window.scrollTo(0, 0); }
@@ -2622,6 +2670,7 @@ window.__rpScrollResultTop = function () {
           timeTaken: entry.timeTaken || 0,
           answers: entry.answers.map(x => (x === undefined ? null : x)),
           qTimes: Array.isArray(entry.qTimes) ? entry.qTimes.map(x => Number(x || 0)) : [],
+          qKeys: Array.isArray(entry.qKeys) ? entry.qKeys.slice() : [],
           completedAt: entry.completedAt || 0
         };
         if (entry.best != null) obj.best = entry.best;
@@ -2731,7 +2780,7 @@ window.__rpScrollResultTop = function () {
         return `
           <div class="inline-flex items-stretch rounded-xl border overflow-hidden shrink-0 ${isAct ? actCls : idleCls}">
             <button type="button" data-u-mode="${mode}" data-u-idx="${idx}" class="res-u-pill px-2.5 py-1.5 text-left text-xs transition cursor-pointer">
-              <div class="font-bold">${label}${idx === 0 ? ' (नवीनतम)' : ''} • ${sc}/${totalQs} (${att.accuracy ?? 0}%)</div>
+              <div class="font-bold">${label}${idx === 0 ? ' (नवीनतम)' : ''} • ${sc}/${(Array.isArray(att.answers) && att.answers.length > 0) ? att.answers.length : totalQs} (${att.accuracy ?? 0}%)</div>
               ${dt ? `<div class="text-[10px] ${subCls}">🕒 ${dt}</div>` : ''}
             </button>
             <button type="button" data-del-mode="${mode}" data-del-idx="${idx}" title="यह ${isPrac ? 'अभ्यास' : 'प्रयास'} हटाएँ" class="res-u-del px-2 flex items-center justify-center text-[11px] font-bold transition cursor-pointer ${delCls}">✕</button>
@@ -4850,7 +4899,7 @@ window.__rpScrollResultTop = function () {
         Biology: '🧬 जीव विज्ञान'
       };
       const secMap = new Map();
-      const hasQTimes = Array.isArray(qTimes) && qTimes.length === testObj.questions.length && qTimes.some(x => Number(x) > 0);
+      const hasQTimes = Array.isArray(qTimes) && qTimes.some(x => Number(x) > 0);
       testObj.questions.forEach((q, i) => {
         const rawSec = window.rpGetQuestionSection(q, testObj);
         if (!secMap.has(rawSec)) {
@@ -4865,13 +4914,32 @@ window.__rpScrollResultTop = function () {
         if (hasQTimes) s.timeSec += Number(qTimes[i] || 0);
       });
       const secs = Array.from(secMap.values());
-      if (!hasQTimes && secs.length === 1 && typeof fallbackTotalSec === 'number' && fallbackTotalSec > 0) {
-        secs[0].timeSec = fallbackTotalSec;
+      let isEstimatedTime = false;
+      if (!hasQTimes && typeof fallbackTotalSec === 'number' && fallbackTotalSec > 0) {
+        if (secs.length === 1) {
+          secs[0].timeSec = fallbackTotalSec;
+        } else {
+          const totalAttWeight = secs.reduce((sum, s) => sum + (s.correct + s.wrong), 0);
+          const totalQWeight = secs.reduce((sum, s) => sum + s.total, 0);
+          const useAtt = totalAttWeight > 0;
+          const denom = useAtt ? totalAttWeight : Math.max(1, totalQWeight);
+          let assigned = 0;
+          secs.forEach((s, si) => {
+            if (si === secs.length - 1) {
+              s.timeSec = Math.max(0, Math.round(fallbackTotalSec - assigned));
+            } else {
+              const w = useAtt ? (s.correct + s.wrong) : s.total;
+              s.timeSec = Math.round((fallbackTotalSec * w) / denom);
+              assigned += s.timeSec;
+            }
+          });
+          isEstimatedTime = true;
+        }
       }
       const rowsHtml = secs.map(s => {
         const att = s.correct + s.wrong;
         const acc = att > 0 ? Math.round((s.correct / att) * 100) : 0;
-        const tStr = s.timeSec > 0 ? formatTime(s.timeSec) : '—';
+        const tStr = s.timeSec > 0 ? ((isEstimatedTime ? '≈' : '') + formatTime(s.timeSec)) : '—';
         const avgStr = (s.timeSec > 0 && att > 0) ? `${Math.round(s.timeSec / att)}s/Q` : '';
         const barCls = acc >= 75 ? 'bg-emerald-500' : (acc >= 50 ? 'bg-amber-500' : 'bg-rose-500');
         return `
@@ -4895,16 +4963,20 @@ window.__rpScrollResultTop = function () {
       secs.forEach(s => { totC += s.correct; totW += s.wrong; totS += s.skipped; });
       const effNeg = (typeof window.rpGetTestNegMode === 'function') ? window.rpGetTestNegMode(testObj) : 'default';
       const penFactor = effNeg === 'off' ? 0 : (effNeg === '1/4' ? 0.25 : (effNeg === '1/3' ? (1 / 3) : (state.negativeMarking ? (1 / 3) : 0)));
-      const negLost = totW * penFactor;
-      const netSc = totC - negLost;
-      const fmtNum = n => Number.isInteger(n) ? String(n) : n.toFixed(2);
+      const _isLegacyMismatch = (typeof state !== 'undefined' && !state._activeAttemptAlignedByKey && typeof state._activeAttemptOrigLen === 'number' && state._activeAttemptOrigLen !== testObj.questions.length && state._activeAttemptSavedStats);
+      const _swC = _isLegacyMismatch ? Number(state._activeAttemptSavedStats.correct || 0) : totC;
+      const _swW = _isLegacyMismatch ? Number(state._activeAttemptSavedStats.wrong || 0) : totW;
+      const _swS = _isLegacyMismatch ? Number(state._activeAttemptSavedStats.skipped || 0) : totS;
+      const negLost = _isLegacyMismatch ? Math.max(0, _swC - Number(state._activeAttemptSavedStats.score || 0)) : (_swW * penFactor);
+      const netSc = _isLegacyMismatch ? Number(state._activeAttemptSavedStats.score || 0) : (_swC - negLost);
+      const fmtNum = n => Number.isInteger(n) ? String(n) : Number(n).toFixed(2);
       const skipWrongHtml = `
         <div class="mb-3 rounded-xl border border-slate-200 bg-slate-50/80 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span class="font-bold text-slate-800">⚖️ अंक विश्लेषण (Skip vs Wrong):</span>
           <div class="flex flex-wrap items-center gap-2 font-bold">
-            <span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800">सही से +${totC}</span>
+            <span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800">सही से +${_swC}</span>
             <span class="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-800">गलत निगेटिव से -${fmtNum(negLost)}</span>
-            <span class="px-2 py-0.5 rounded-lg bg-slate-200 text-slate-700">छोड़े गए (${totS}) = 0</span>
+            <span class="px-2 py-0.5 rounded-lg bg-slate-200 text-slate-700">छोड़े गए (${_swS}) = 0</span>
             <span class="px-2 py-0.5 rounded-lg bg-indigo-100 text-indigo-800">शुद्ध स्कोर: ${fmtNum(netSc)}</span>
           </div>
         </div>`;
@@ -4959,6 +5031,8 @@ window.__rpScrollResultTop = function () {
             <h3 class="font-bold text-slate-800 text-sm">📊 सेक्शन-वार समय एवं सटीकता विश्लेषण</h3>
             ${attemptLabel ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">${escHtml(attemptLabel)}</span>` : ''}
           </div>
+          ${(typeof state !== 'undefined' && !state._activeAttemptAlignedByKey && typeof state._activeAttemptOrigLen === 'number' && state._activeAttemptOrigLen !== testObj.questions.length) ? `<p class="text-[11px] sm:text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 mb-2">⚠️ इस पुराने प्रयास में प्रश्न-मैपिंग सेव नहीं थी और टेस्ट के प्रश्न बाद में अपडेट हुए हैं (आपका प्रयास ${state._activeAttemptOrigLen} प्रश्नों का है, अभी ${testObj.questions.length} प्रश्न हैं)। नए प्रयासों में प्रश्न डिलीट होने पर भी उत्तर नहीं खिसकेंगे।</p>` : ''}
+          ${isEstimatedTime ? `<p class="text-[11px] text-slate-500 mb-2">ℹ️ इस प्रयास में प्रति-प्रश्न समय उपलब्ध नहीं था, इसलिए सेक्शन-वार समय हल किए गए प्रश्नों के अनुपात में अनुमानित (≈) है।</p>` : ''}
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${rowsHtml}</div>
           ${weakChHtml}
           ${slowChHtml}
@@ -4969,12 +5043,21 @@ window.__rpScrollResultTop = function () {
       // Speed vs Accuracy Meter & Question-wise Time Analysis
       const insBox = document.getElementById('resSpeedTimeInsights');
       if (insBox) {
-        const totalQ = testObj.questions.length;
+        const totalQ = (_isLegacyMismatch && typeof state._activeAttemptOrigLen === 'number' && state._activeAttemptOrigLen > 0)
+          ? state._activeAttemptOrigLen
+          : testObj.questions.length;
         let totCorr = 0, totWrong = 0, totSkip = 0, totSec = 0;
         secs.forEach(s => { totCorr += s.correct; totWrong += s.wrong; totSkip += s.skipped; totSec += s.timeSec; });
+        if (_isLegacyMismatch) {
+          totCorr = _swC;
+          totWrong = _swW;
+          totSkip = _swS;
+        }
         if (totSec <= 0 && typeof fallbackTotalSec === 'number' && fallbackTotalSec > 0) totSec = fallbackTotalSec;
         const totAtt = totCorr + totWrong;
-        const accPct = totAtt > 0 ? Math.round((totCorr / totAtt) * 100) : 0;
+        const accPct = (_isLegacyMismatch && typeof state._activeAttemptSavedStats.accuracy === 'number')
+          ? state._activeAttemptSavedStats.accuracy
+          : (totAtt > 0 ? Math.round((totCorr / totAtt) * 100) : 0);
         const minsUsed = totSec > 0 ? (totSec / 60) : 0;
         const qPerMin = minsUsed > 0 ? (totAtt / minsUsed) : 0;
         const stdTotalMin = Math.max(1, (testObj.timeSec || totalQ * 54) / 60);
@@ -5090,9 +5173,19 @@ window.__rpScrollResultTop = function () {
       const activeAtt = attempts[aIdx] || prog;
       state.activeTest = testObj;
       state.practiceMode = usePractice;
-      state.answers = Array.isArray(activeAtt.answers)
-        ? testObj.questions.map((_, i) => (i < activeAtt.answers.length && activeAtt.answers[i] !== undefined) ? activeAtt.answers[i] : null)
-        : new Array(testObj.questions.length).fill(null);
+      const _alignedAtt = (typeof window.__rpAlignAttemptToTest === 'function')
+        ? window.__rpAlignAttemptToTest(testObj, activeAtt)
+        : {
+            answers: Array.isArray(activeAtt.answers) ? testObj.questions.map((_, i) => (i < activeAtt.answers.length && activeAtt.answers[i] !== undefined) ? activeAtt.answers[i] : null) : new Array(testObj.questions.length).fill(null),
+            qTimes: Array.isArray(activeAtt.qTimes) ? activeAtt.qTimes : new Array(testObj.questions.length).fill(0),
+            marked: Array.isArray(activeAtt.marked) ? activeAtt.marked : new Array(testObj.questions.length).fill(false),
+            alignedByKey: false
+          };
+      state.answers = _alignedAtt.answers;
+      state.marked = _alignedAtt.marked;
+      state._activeAttemptAlignedByKey = Boolean(_alignedAtt.alignedByKey);
+      state._activeAttemptOrigLen = Array.isArray(activeAtt.answers) ? activeAtt.answers.length : state.answers.length;
+      const _vsrAlignedQTimes = _alignedAtt.qTimes;
 
       document.getElementById('homeView').classList.add('hidden');
       document.getElementById('testView').classList.add('hidden');
@@ -5126,7 +5219,10 @@ window.__rpScrollResultTop = function () {
       const finVsrW = hasSavedVsr ? activeAtt.wrong : vsrW;
       const finVsrS = (hasSavedVsr && typeof activeAtt.skipped === 'number') ? activeAtt.skipped : vsrS;
       const finVsrAcc = (hasSavedVsr && typeof activeAtt.accuracy === 'number') ? activeAtt.accuracy : vsrAcc;
-      document.getElementById('resScore').textContent = `${finVsrScore} / ${testObj.questions.length}`;
+      const _vsrTotalDenom = (hasSavedVsr && typeof state._activeAttemptOrigLen === 'number' && state._activeAttemptOrigLen > 0)
+        ? state._activeAttemptOrigLen
+        : testObj.questions.length;
+      document.getElementById('resScore').textContent = `${finVsrScore} / ${_vsrTotalDenom}`;
       document.getElementById('resCorrect').textContent = finVsrC;
       document.getElementById('resWrong').textContent = finVsrW;
       document.getElementById('resSkipped').textContent = finVsrS;
@@ -5140,12 +5236,12 @@ window.__rpScrollResultTop = function () {
         }
       }
       if (typeof window.renderSectionAnalysis === 'function') {
-        window.renderSectionAnalysis(testObj, state.answers, activeAtt.qTimes || null, activeAtt.timeTaken, attempts.length > 0 ? `प्रयास #${attempts.length - aIdx}` : '');
+        state._activeAttemptSavedStats = hasSavedVsr ? { correct: finVsrC, wrong: finVsrW, skipped: finVsrS, score: finVsrScore, accuracy: finVsrAcc } : null;
+        window.renderSectionAnalysis(testObj, state.answers, _vsrAlignedQTimes || null, activeAtt.timeTaken, attempts.length > 0 ? `प्रयास #${attempts.length - aIdx}` : '');
       }
 
-      state.marked = Array.isArray(activeAtt.marked) ? [...activeAtt.marked] : new Array(testObj.questions.length).fill(false);
       state.activeAttemptLabel = attempts.length > 0 ? `प्रयास #${attempts.length - aIdx}` : '';
-      state.activeAttemptQTimes = Array.isArray(activeAtt.qTimes) ? activeAtt.qTimes : [];
+      state.activeAttemptQTimes = Array.isArray(_vsrAlignedQTimes) ? _vsrAlignedQTimes : [];
       state.reviewFilter = 'all';
       state.reviewIdx = 0;
       state.revTempAnswers = {};
@@ -5241,6 +5337,7 @@ window.__rpScrollResultTop = function () {
           answers: [...state.answers],
           marked: Array.isArray(state.marked) ? [...state.marked] : [],
           qTimes: [...(state.qTimes || [])],
+          qKeys: (t.questions || []).map(q => (typeof window.__rpQKey === 'function' ? window.__rpQKey(q) : '')),
           completedAt: Date.now()
         };
         if (state.practiceMode) {
@@ -5284,6 +5381,9 @@ window.__rpScrollResultTop = function () {
       } else if (typeof window.renderAttemptHistoryBar === 'function') {
         window.renderAttemptHistoryBar([], 0, t.questions.length);
       }
+      state._activeAttemptAlignedByKey = true;
+      state._activeAttemptOrigLen = (t.questions || []).length;
+      state._activeAttemptSavedStats = null;
       if (typeof window.renderSectionAnalysis === 'function') {
         window.renderSectionAnalysis(t, state.answers, state.qTimes, timeTaken, 'नवीनतम प्रयास');
       }
