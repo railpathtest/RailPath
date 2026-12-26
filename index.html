@@ -1232,6 +1232,13 @@ window.__rpScrollResultTop = function () {
   setTimeout(doScroll, 60);
 };
 </script>
+<style>
+  html.dark-mode .rp-dekhe-emerald, body.dark-mode .rp-dekhe-emerald { color: #a7f3d0 !important; opacity: 0.95 !important; }
+  html.dark-mode .rp-dekhe-rose, body.dark-mode .rp-dekhe-rose { color: #fecdd3 !important; opacity: 0.95 !important; }
+  html.dark-mode .rp-dekhe-slate, body.dark-mode .rp-dekhe-slate { color: #e2e8f0 !important; opacity: 0.9 !important; }
+  html.dark-mode .rp-dekhe-purple, body.dark-mode .rp-dekhe-purple { color: #f3e8ff !important; opacity: 0.95 !important; }
+  html.sepia-mode .rp-dekhe-hint, body.sepia-mode .rp-dekhe-hint { opacity: 0.9 !important; }
+</style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen overflow-x-hidden"><script>window.rpInflateB64 = function(b64) {
   const bin = atob(b64), src = new Uint8Array(bin.length);
@@ -2143,25 +2150,25 @@ window.__rpScrollResultTop = function () {
 <div class="text-xs text-indigo-600 font-medium">कुल स्कोर</div>
 <div class="text-xl sm:text-2xl font-bold text-indigo-800 mt-0.5 sm:mt-1" id="resScore">0</div>
 </button>
-<button type="button" data-rp-rev-filter="correct" class="col-span-3 bg-emerald-50 border border-emerald-100 rounded-xl p-2.5 sm:p-3.5 text-center cursor-pointer hover:brightness-105 active:scale-[0.98] transition">
+<button type="button" data-rp-rev-filter="correct" class="relative col-span-3 bg-emerald-50 border border-emerald-100 rounded-xl p-2.5 sm:p-3.5 text-center cursor-pointer hover:brightness-105 active:scale-[0.98] transition">
 <div class="flex items-center justify-center gap-1 text-xs text-emerald-600 font-medium"><span>सही उत्तर</span><span class="text-[10px] opacity-85" aria-hidden="true">↗</span></div>
 <div class="text-xl sm:text-2xl font-bold text-emerald-700 mt-0.5 sm:mt-1" id="resCorrect">0</div>
-<div class="text-[10px] text-emerald-600/80 font-medium mt-0.5 leading-none">देखें</div>
+<span class="absolute bottom-1 right-1.5 text-[9px] sm:text-[10px] rp-dekhe-hint rp-dekhe-emerald text-emerald-700 font-semibold leading-none pointer-events-none">देखें</span>
 </button>
-<button type="button" data-rp-rev-filter="wrong" class="col-span-2 bg-rose-50 border border-rose-100 rounded-xl p-2 sm:p-3 text-center cursor-pointer hover:brightness-105 active:scale-[0.98] transition">
+<button type="button" data-rp-rev-filter="wrong" class="relative col-span-2 bg-rose-50 border border-rose-100 rounded-xl p-2 sm:p-3 text-center cursor-pointer hover:brightness-105 active:scale-[0.98] transition">
 <div class="flex items-center justify-center gap-0.5 text-[11px] sm:text-xs text-rose-600 font-medium whitespace-nowrap"><span>गलत उत्तर</span><span class="text-[10px] opacity-85" aria-hidden="true">↗</span></div>
 <div class="text-xl sm:text-2xl font-bold text-rose-700 mt-0.5 sm:mt-1" id="resWrong">0</div>
-<div class="text-[10px] text-rose-600/80 font-medium mt-0.5 leading-none">देखें</div>
+<span class="absolute bottom-1 right-1.5 text-[9px] sm:text-[10px] rp-dekhe-hint rp-dekhe-rose text-rose-700 font-semibold leading-none pointer-events-none">देखें</span>
 </button>
-<button type="button" data-rp-rev-filter="skipped" class="col-span-2 bg-slate-50 border border-slate-200 rounded-xl p-2 sm:p-3 text-center cursor-pointer hover:brightness-105 active:scale-[0.98] transition">
+<button type="button" data-rp-rev-filter="skipped" class="relative col-span-2 bg-slate-50 border border-slate-200 rounded-xl p-2 sm:p-3 text-center cursor-pointer hover:brightness-105 active:scale-[0.98] transition">
 <div class="flex items-center justify-center gap-0.5 text-[11px] sm:text-xs text-slate-500 font-medium whitespace-nowrap"><span>छोड़े गए</span><span class="text-[10px] opacity-85" aria-hidden="true">↗</span></div>
 <div class="text-xl sm:text-2xl font-bold text-slate-700 mt-0.5 sm:mt-1" id="resSkipped">0</div>
-<div class="text-[10px] text-slate-500/80 font-medium mt-0.5 leading-none">देखें</div>
+<span class="absolute bottom-1 right-1.5 text-[9px] sm:text-[10px] rp-dekhe-hint rp-dekhe-slate text-slate-600 font-semibold leading-none pointer-events-none">देखें</span>
 </button>
-<button type="button" data-rp-rev-filter="marked" class="col-span-2 bg-purple-50 border border-purple-200 rounded-xl p-2 sm:p-3 text-center cursor-pointer hover:brightness-105 active:scale-[0.98] transition">
+<button type="button" data-rp-rev-filter="marked" class="relative col-span-2 bg-purple-50 border border-purple-200 rounded-xl p-2 sm:p-3 text-center cursor-pointer hover:brightness-105 active:scale-[0.98] transition">
 <div class="flex items-center justify-center gap-0.5 text-[11px] sm:text-xs text-purple-700 font-medium whitespace-nowrap"><span>🔖 रिव्यू</span><span class="text-[10px] opacity-85" aria-hidden="true">↗</span></div>
 <div class="text-xl sm:text-2xl font-bold text-purple-700 mt-0.5 sm:mt-1" id="resMarkedCount">0</div>
-<div class="text-[10px] text-purple-700/80 font-medium mt-0.5 leading-none">देखें</div>
+<span class="absolute bottom-1 right-1.5 text-[9px] sm:text-[10px] rp-dekhe-hint rp-dekhe-purple text-purple-700 font-semibold leading-none pointer-events-none">देखें</span>
 </button>
 <div class="col-span-3 bg-amber-50 border border-amber-100 rounded-xl p-2.5 sm:p-3.5 text-center flex flex-col justify-center">
 <div class="text-[11px] sm:text-xs text-amber-700 font-medium">सटीकता (Accuracy)</div>
