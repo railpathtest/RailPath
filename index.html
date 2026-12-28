@@ -1641,6 +1641,318 @@ window.__rpScrollResultTop = function () {
   html.dark-mode .rp-skip-btn, body.dark-mode .rp-skip-btn {
     color: #94a3b8;
   }
+
+  /* Mera Khata-style Profile Bottom Sheet */
+  #rpProfileSheet {
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    background: rgba(15, 23, 42, 0.52);
+    backdrop-filter: blur(2px);
+    padding: 0;
+  }
+  #rpProfileSheet.rp-hidden {
+    display: none !important;
+  }
+  @media (min-width: 640px) {
+    #rpProfileSheet {
+      align-items: center;
+      padding: 16px;
+    }
+  }
+  .rp-sheet-card {
+    width: 100%;
+    max-width: 440px;
+    background: #ffffff;
+    color: #0f172a;
+    border-radius: 26px 26px 0 0;
+    padding: 20px 20px calc(22px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -10px 40px rgba(15, 23, 42, 0.22);
+    animation: rpSheetSlideUp 0.22s ease-out;
+  }
+  @media (min-width: 640px) {
+    .rp-sheet-card {
+      border-radius: 26px;
+      padding: 22px 22px 22px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28);
+    }
+  }
+  @keyframes rpSheetSlideUp {
+    from { transform: translateY(36px); opacity: 0.7; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  html.sepia-mode .rp-sheet-card, body.sepia-mode .rp-sheet-card {
+    background: #fbf6eb;
+    color: #3b2f1e;
+  }
+  html.dark-mode .rp-sheet-card, body.dark-mode .rp-sheet-card {
+    background: #1e293b;
+    color: #f1f5f9;
+  }
+  .rp-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .rp-sheet-title {
+    font-size: 18px;
+    font-weight: 800;
+    margin: 0;
+  }
+  .rp-sheet-close {
+    width: 34px;
+    height: 34px;
+    border-radius: 9999px;
+    border: none;
+    background: #f1f5f9;
+    color: #334155;
+    font-size: 20px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  html.sepia-mode .rp-sheet-close, body.sepia-mode .rp-sheet-close {
+    background: #ece0c6;
+    color: #3b2f1e;
+  }
+  html.dark-mode .rp-sheet-close, body.dark-mode .rp-sheet-close {
+    background: #334155;
+    color: #e2e8f0;
+  }
+  .rp-sheet-avatar-wrap {
+    display: flex;
+    justify-content: center;
+    margin: 6px 0 12px;
+  }
+  .rp-sheet-avatar {
+    width: 88px;
+    height: 88px;
+    border-radius: 9999px;
+    border: 3px solid #4f46e5;
+    overflow: hidden;
+    background: #4f46e5;
+    color: #ffffff;
+    font-size: 32px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 18px rgba(79, 70, 229, 0.22);
+  }
+  .rp-sheet-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .rp-sheet-name {
+    text-align: center;
+    font-size: 20px;
+    font-weight: 800;
+    margin: 0;
+  }
+  .rp-sheet-phone {
+    text-align: center;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #64748b;
+    margin-top: 3px;
+  }
+  html.dark-mode .rp-sheet-phone, body.dark-mode .rp-sheet-phone {
+    color: #94a3b8;
+  }
+  .rp-sheet-email {
+    text-align: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #2563eb;
+    margin-top: 2px;
+    word-break: break-all;
+  }
+  html.dark-mode .rp-sheet-email, body.dark-mode .rp-sheet-email {
+    color: #60a5fa;
+  }
+  .rp-sheet-badge-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin: 10px 0 16px;
+  }
+  .rp-sheet-badge {
+    display: inline-block;
+    padding: 4px 14px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: #eef2ff;
+    color: #4338ca;
+  }
+  html.dark-mode .rp-sheet-badge, body.dark-mode .rp-sheet-badge {
+    background: rgba(99, 102, 241, 0.22);
+    color: #a5b4fc;
+  }
+  .rp-sheet-sync-status {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #64748b;
+  }
+  html.dark-mode .rp-sheet-sync-status, body.dark-mode .rp-sheet-sync-status {
+    color: #94a3b8;
+  }
+  .rp-sheet-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .rp-sheet-stat {
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    border-radius: 14px;
+    padding: 12px 10px;
+    text-align: center;
+  }
+  html.sepia-mode .rp-sheet-stat, body.sepia-mode .rp-sheet-stat {
+    background: #f4ebd9;
+    border-color: #dfd0b0;
+  }
+  html.dark-mode .rp-sheet-stat, body.dark-mode .rp-sheet-stat {
+    background: #0f172a;
+    border-color: #334155;
+  }
+  .rp-sheet-stat-lbl {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #64748b;
+    margin-bottom: 4px;
+  }
+  html.dark-mode .rp-sheet-stat-lbl, body.dark-mode .rp-sheet-stat-lbl {
+    color: #94a3b8;
+  }
+  .rp-sheet-stat-val {
+    font-size: 21px;
+    font-weight: 800;
+    color: #059669;
+  }
+  .rp-sheet-stat-val.blue {
+    color: #2563eb;
+  }
+  html.dark-mode .rp-sheet-stat-val, body.dark-mode .rp-sheet-stat-val {
+    color: #34d399;
+  }
+  html.dark-mode .rp-sheet-stat-val.blue, body.dark-mode .rp-sheet-stat-val.blue {
+    color: #60a5fa;
+  }
+  .rp-sheet-btn-outline {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: 1.5px solid #e2e8f0;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    margin-bottom: 10px;
+  }
+  html.sepia-mode .rp-sheet-btn-outline, body.sepia-mode .rp-sheet-btn-outline {
+    background: #fdf9f1;
+    border-color: #d6c39c;
+    color: #3b2f1e;
+  }
+  html.dark-mode .rp-sheet-btn-outline, body.dark-mode .rp-sheet-btn-outline {
+    background: #0f172a;
+    border-color: #334155;
+    color: #f1f5f9;
+  }
+  .rp-sheet-bottom-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .rp-sheet-bottom-row .rp-sheet-btn-outline {
+    margin-bottom: 0;
+  }
+  .rp-sheet-btn-logout {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: none;
+    background: #dc2626;
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .rp-sheet-btn-logout:hover {
+    background: #b91c1c;
+  }
+
+
+  .rp-eye-btn {
+    border: none;
+    background: transparent;
+    padding: 8px 12px;
+    font-size: 16px;
+    cursor: pointer;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+  }
+  .rp-eye-btn:hover { color: #4f46e5; }
+  html.dark-mode .rp-eye-btn, body.dark-mode .rp-eye-btn { color: #94a3b8; }
+  .rp-forgot-pin {
+    display: block;
+    text-align: right;
+    margin: -4px 2px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #4f46e5;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    width: 100%;
+    padding: 2px 0;
+  }
+  .rp-forgot-pin:hover { text-decoration: underline; }
+  html.dark-mode .rp-forgot-pin, body.dark-mode .rp-forgot-pin { color: #818cf8; }
+  .rp-sheet-name-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .rp-edit-name-btn {
+    border: none;
+    background: #eef2ff;
+    color: #4338ca;
+    width: 26px;
+    height: 26px;
+    border-radius: 9999px;
+    font-size: 12px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  html.dark-mode .rp-edit-name-btn, body.dark-mode .rp-edit-name-btn {
+    background: rgba(99, 102, 241, 0.22);
+    color: #a5b4fc;
+  }
+
   .rp-login-note {
     margin-top: 8px;
     font-size: 10.5px;
@@ -6815,6 +7127,7 @@ window.__rpScrollResultTop = function () {
           app = appMod.initializeApp(firebaseConfig);
           auth = authMod.getAuth(app);
           provider = new authMod.GoogleAuthProvider();
+          provider.setCustomParameters({ prompt: "select_account" });
           signInWithPopup = authMod.signInWithPopup;
           signInWithRedirect = authMod.signInWithRedirect;
           signOut = authMod.signOut;
@@ -6850,9 +7163,15 @@ window.__rpScrollResultTop = function () {
     if (userAvatarBtn && userProfileMenu) {
       userAvatarBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        const isHidden = userProfileMenu.classList.contains("hidden");
-        userProfileMenu.classList.toggle("hidden", !isHidden);
-        userAvatarBtn.setAttribute("aria-expanded", String(isHidden));
+        if (typeof window.rpOpenProfileSheet === 'function') {
+          userProfileMenu.classList.add("hidden");
+          userAvatarBtn.setAttribute("aria-expanded", "true");
+          window.rpOpenProfileSheet();
+        } else {
+          const isHidden = userProfileMenu.classList.contains("hidden");
+          userProfileMenu.classList.toggle("hidden", !isHidden);
+          userAvatarBtn.setAttribute("aria-expanded", String(isHidden));
+        }
       });
       document.addEventListener("click", (e) => {
         if (!profileBox.contains(e.target)) {
@@ -22447,6 +22766,64 @@ window.__rpScrollResultTop = function () {
 })();
 </script>
 
+
+<!-- Mera Khata-style Profile Bottom Sheet -->
+<div aria-label="मेरी प्रोफ़ाइल" aria-modal="true" class="rp-hidden" id="rpProfileSheet" role="dialog">
+  <div class="rp-sheet-card" id="rpProfileSheetCard">
+    <div class="rp-sheet-head">
+      <h3 class="rp-sheet-title">मेरी प्रोफ़ाइल</h3>
+      <button aria-label="बंद करें" class="rp-sheet-close" id="rpSheetCloseBtn" type="button">×</button>
+    </div>
+
+    <div class="rp-sheet-avatar-wrap">
+      <div class="rp-sheet-avatar" id="rpSheetAvatar">
+        <img alt="Profile" id="rpSheetAvatarImg" src="" style="display:none;"/>
+        <span id="rpSheetAvatarFallback">U</span>
+      </div>
+    </div>
+
+    <div class="rp-sheet-name-row">
+      <div class="rp-sheet-name" id="rpSheetName">User</div>
+      <button aria-label="नाम बदलें" class="rp-edit-name-btn" id="rpSheetEditNameBtn" style="display:none;" title="नाम बदलें" type="button">✏️</button>
+    </div>
+    <div class="rp-sheet-phone" id="rpSheetPhone" style="display:none;"></div>
+    <div class="rp-sheet-email" id="rpSheetEmail" style="display:none;"></div>
+
+    <div class="rp-sheet-badge-wrap">
+      <span class="rp-sheet-badge" id="rpSheetBadge">लॉग-इन सक्रिय</span>
+      <span class="rp-sheet-sync-status" id="rpSheetSyncStatus"></span>
+    </div>
+
+    <div class="rp-sheet-stats">
+      <div class="rp-sheet-stat">
+        <div class="rp-sheet-stat-lbl">दिए गए टेस्ट</div>
+        <div class="rp-sheet-stat-val" id="rpSheetTestCount">0</div>
+      </div>
+      <div class="rp-sheet-stat">
+        <div class="rp-sheet-stat-lbl">लॉग-इन बार</div>
+        <div class="rp-sheet-stat-val blue" id="rpSheetLoginCount">0</div>
+      </div>
+    </div>
+
+    <button class="rp-sheet-btn-outline" id="rpSheetSyncBtn" type="button">
+      <span>🔄</span><span>अभी सिंक करें</span>
+    </button>
+
+    <button class="rp-sheet-btn-outline" id="rpSheetShareBtn" type="button">
+      <span>📤</span><span>ऐप शेयर करें</span>
+    </button>
+
+    <button class="rp-sheet-btn-outline" id="rpSheetLinkBtn" style="display:none;" type="button">
+      <span id="rpSheetLinkIcon">🔗</span><span id="rpSheetLinkText">लिंक करें</span>
+    </button>
+
+    <div class="rp-sheet-bottom-row">
+      <button class="rp-sheet-btn-outline" id="rpSheetSwitchBtn" type="button">खाता बदलें</button>
+      <button class="rp-sheet-btn-logout" id="rpSheetLogoutBtn" type="button">लॉग आउट</button>
+    </div>
+  </div>
+</div>
+
 <!-- RailPath Branded Login Page Overlay (Google + Mobile Number & PIN) -->
 <div aria-label="RailPath लॉग-इन" aria-modal="true" class="rp-hidden" id="rpLoginOverlay" role="dialog">
   <div class="rp-login-card">
@@ -22494,8 +22871,10 @@ window.__rpScrollResultTop = function () {
         <label for="rpMobilePin">4 अंकों का गुप्त PIN</label>
         <div class="rp-input-wrap">
           <input autocomplete="current-password" class="rp-input" id="rpMobilePin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="••••" type="password"/>
+          <button aria-label="PIN दिखाएं या छिपाएं" class="rp-eye-btn" id="rpMobilePinEye" title="PIN दिखाएं/छिपाएं" type="button">👁️</button>
         </div>
       </div>
+      <button class="rp-forgot-pin" id="rpForgotPinBtn" type="button">PIN भूल गए? Gmail से लॉग-इन करके बदलें →</button>
 
       <button class="rp-submit-btn" id="rpMobileSubmitBtn" type="submit">मोबाइल से लॉग-इन करें</button>
     </form>
@@ -22513,8 +22892,8 @@ window.__rpScrollResultTop = function () {
   <div class="rp-login-card" style="max-width:380px;">
     <button aria-label="बंद करें" class="rp-login-close" id="rpLinkCloseBtn" type="button">×</button>
     <div style="text-align:center;margin-bottom:14px;">
-      <div style="font-size:28px;line-height:1;">🔗</div>
-      <h3 style="font-size:18px;font-weight:800;margin:6px 0 2px;">मोबाइल नंबर लिंक करें</h3>
+      <div id="rpLinkModalIcon" style="font-size:28px;line-height:1;">🔗</div>
+      <h3 id="rpLinkModalTitle" style="font-size:18px;font-weight:800;margin:6px 0 2px;">मोबाइल नंबर लिंक करें</h3>
       <div class="rp-login-sub" id="rpLinkSubText">इस Gmail खाते से मोबाइल नंबर + PIN जोड़ें ताकि दोनों में एक ही डेटा मिले</div>
     </div>
     <form id="rpLinkMobileForm" novalidate="">
@@ -22526,9 +22905,10 @@ window.__rpScrollResultTop = function () {
         </div>
       </div>
       <div class="rp-field">
-        <label for="rpLinkPin">4 अंकों का गुप्त PIN सेट करें</label>
+        <label for="rpLinkPin" id="rpLinkPinLabel">4 अंकों का गुप्त PIN सेट करें</label>
         <div class="rp-input-wrap">
           <input autocomplete="new-password" class="rp-input" id="rpLinkPin" inputmode="numeric" maxlength="4" placeholder="••••" type="password"/>
+          <button aria-label="PIN दिखाएं या छिपाएं" class="rp-eye-btn" id="rpLinkPinEye" title="PIN दिखाएं/छिपाएं" type="button">👁️</button>
         </div>
       </div>
       <button class="rp-submit-btn" id="rpLinkSubmitBtn" type="submit">लिंक करें और डेटा जोड़ें</button>
@@ -22591,6 +22971,8 @@ window.__rpScrollResultTop = function () {
     if (tabSignup) tabSignup.classList.toggle('active', mode === 'signup');
     if (nameWrap) nameWrap.style.display = mode === 'signup' ? 'block' : 'none';
     if (submitBtn) submitBtn.textContent = mode === 'signup' ? 'नया खाता बनाएं और लॉग-इन करें' : 'मोबाइल से लॉग-इन करें';
+    const fpBtn = document.getElementById('rpForgotPinBtn');
+    if (fpBtn) fpBtn.style.display = mode === 'login' ? 'block' : 'none';
     showMsg('', '');
   }
 
@@ -23010,7 +23392,7 @@ window.__rpScrollResultTop = function () {
     const u = users[sess.phone];
     if (txt) {
       if (u && u.linkedEmail) {
-        txt.textContent = 'लिंक्ड: ' + u.linkedEmail;
+        txt.textContent = 'Gmail बदलें';
       } else {
         txt.textContent = 'Gmail जोड़ें / लिंक करें';
       }
@@ -23152,7 +23534,7 @@ window.__rpScrollResultTop = function () {
     btn.classList.add('flex');
     if (txt) {
       if (linkedPhone) {
-        txt.textContent = 'लिंक्ड: +91 ' + linkedPhone.slice(0, 5) + ' ' + linkedPhone.slice(5);
+        txt.textContent = 'नंबर / PIN बदलें';
       } else {
         txt.textContent = 'मोबाइल नंबर लिंक करें';
       }
@@ -23172,8 +23554,9 @@ window.__rpScrollResultTop = function () {
         const users = await syncUsersFromCloud();
         const existing = users[pendingPhone];
         if (existing) {
-          if (existing.linkedUid && existing.linkedUid !== user.uid) {
-            alert('यह मोबाइल नंबर पहले से किसी दूसरे Gmail खाते से जुड़ा है।');
+          const isChangingGmail = Boolean(existing.linkedUid && existing.linkedUid !== user.uid);
+          if (isChangingGmail && !confirm('इस मोबाइल नंबर से जुड़ा पुराना Gmail (' + (existing.linkedEmail || '') + ') हटाकर नया Gmail (' + (user.email || '') + ') जोड़ें?')) {
+            // cancelled by user
           } else {
             existing.linkedUid = user.uid;
             existing.linkedEmail = user.email || '';
@@ -23249,7 +23632,27 @@ window.__rpScrollResultTop = function () {
   if (linkBtn) linkBtn.addEventListener('click', () => {
     const pm = document.getElementById('user-profile-menu');
     if (pm) pm.classList.add('hidden');
-    if (linkPhoneInput && window.__rpLinkedMobilePhone) linkPhoneInput.value = window.__rpLinkedMobilePhone;
+    const curPhone = window.__rpLinkedMobilePhone || '';
+    const iconEl = document.getElementById('rpLinkModalIcon');
+    const titleEl = document.getElementById('rpLinkModalTitle');
+    const subEl = document.getElementById('rpLinkSubText');
+    const pinLbl = document.getElementById('rpLinkPinLabel');
+    if (curPhone) {
+      if (iconEl) iconEl.textContent = '🔑';
+      if (titleEl) titleEl.textContent = 'मोबाइल नंबर / PIN बदलें';
+      if (subEl) subEl.textContent = 'बिना पुराना PIN डाले सीधे नया 4-अंकों का PIN या नया मोबाइल नंबर सेट करें।';
+      if (pinLbl) pinLbl.textContent = 'नया 4-अंकों का PIN (बिना पुराने PIN के)';
+      if (linkSubmitBtn) linkSubmitBtn.textContent = 'नया नंबर / PIN सेव करें';
+      if (linkPhoneInput) linkPhoneInput.value = curPhone;
+    } else {
+      if (iconEl) iconEl.textContent = '🔗';
+      if (titleEl) titleEl.textContent = 'मोबाइल नंबर लिंक करें';
+      if (subEl) subEl.textContent = 'इस Gmail खाते से मोबाइल नंबर + PIN जोड़ें ताकि दोनों में एक ही डेटा मिले';
+      if (pinLbl) pinLbl.textContent = '4 अंकों का गुप्त PIN सेट करें';
+      if (linkSubmitBtn) linkSubmitBtn.textContent = 'लिंक करें और डेटा जोड़ें';
+      if (linkPhoneInput) linkPhoneInput.value = '';
+    }
+    if (linkPinInput) linkPinInput.value = '';
     showLinkMsg('', '');
     if (linkModal) linkModal.classList.remove('rp-hidden');
   });
@@ -23279,11 +23682,19 @@ window.__rpScrollResultTop = function () {
       const pinHash = await hashPin(pin);
       const users = await syncUsersFromCloud();
       const existing = users[phone];
+      const prevPhone = window.__rpLinkedMobilePhone || '';
+      const isChange = Boolean(prevPhone);
       if (existing && existing.linkedUid && existing.linkedUid !== gUser.uid) {
         showLinkMsg('यह मोबाइल नंबर पहले से किसी दूसरे Gmail खाते से जुड़ा है।', 'error');
         return;
       }
       const now = Date.now();
+      // If user changed their linked phone number, unlink the previous number from this Gmail
+      if (prevPhone && prevPhone !== phone && users[prevPhone] && users[prevPhone].linkedUid === gUser.uid) {
+        delete users[prevPhone].linkedUid;
+        delete users[prevPhone].linkedEmail;
+        users[prevPhone].updatedAt = now;
+      }
       users[phone] = {
         name: gUser.displayName || (existing && existing.name) || gUser.email || 'User',
         phone: phone,
@@ -23298,10 +23709,11 @@ window.__rpScrollResultTop = function () {
       await pushUsersToCloud(users);
       window.__rpLinkedMobilePhone = phone;
       try { localStorage.setItem(LINKED_PHONE_KEY + '_' + gUser.uid, phone); } catch (e) {}
-      // Push current Google progress to linked mobile doc so both have the same data immediately
       await saveMobileProgress(true, phone);
       updateLinkMobileButton(phone);
-      showLinkMsg('सफलतापूर्वक लिंक हो गया! अब Google या मोबाइल दोनों से एक ही डेटा खुलेगा।', 'ok');
+      showLinkMsg(isChange
+        ? '✅ मोबाइल नंबर / नया PIN सफलतापूर्वक अपडेट हो गया!'
+        : 'सफलतापूर्वक लिंक हो गया! अब Google या मोबाइल दोनों से एक ही डेटा खुलेगा।', 'ok');
       setTimeout(() => { if (linkModal) linkModal.classList.add('rp-hidden'); }, 900);
     } catch (e) {
       console.error('Link mobile error:', e);
@@ -23387,6 +23799,250 @@ window.__rpScrollResultTop = function () {
     if (ms) { applyMobileSessionUI(); saveMobileProgress(true, ms.phone); }
     else if (getGoogleCache()) applyGoogleCacheUI();
   });
+
+  // --- Mera Khata-style Profile Bottom Sheet ---
+  const profileSheet = document.getElementById('rpProfileSheet');
+  const sheetCloseBtn = document.getElementById('rpSheetCloseBtn');
+  const sheetAvatarImg = document.getElementById('rpSheetAvatarImg');
+  const sheetAvatarFallback = document.getElementById('rpSheetAvatarFallback');
+  const sheetName = document.getElementById('rpSheetName');
+  const sheetPhone = document.getElementById('rpSheetPhone');
+  const sheetEmail = document.getElementById('rpSheetEmail');
+  const sheetBadge = document.getElementById('rpSheetBadge');
+  const sheetSyncStatus = document.getElementById('rpSheetSyncStatus');
+  const sheetTestCount = document.getElementById('rpSheetTestCount');
+  const sheetLoginCount = document.getElementById('rpSheetLoginCount');
+  const sheetSyncBtn = document.getElementById('rpSheetSyncBtn');
+  const sheetLinkBtn = document.getElementById('rpSheetLinkBtn');
+  const sheetLinkIcon = document.getElementById('rpSheetLinkIcon');
+  const sheetLinkText = document.getElementById('rpSheetLinkText');
+  const sheetSwitchBtn = document.getElementById('rpSheetSwitchBtn');
+  const sheetLogoutBtn = document.getElementById('rpSheetLogoutBtn');
+
+  function countAttemptedTests() {
+    try {
+      if (typeof state === 'undefined' || !state || !state.progress) return 0;
+      const keys = Object.keys(state.progress);
+      return keys.filter(k => {
+        const p = state.progress[k];
+        return p && (p.submitted || p.completed || p.score !== undefined || (p.answers && Object.keys(p.answers).length > 0));
+      }).length || keys.length;
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  function populateProfileSheet() {
+    const gUser = window.__rpGetCurrentGoogleUser && window.__rpGetCurrentGoogleUser();
+    const gCache = getGoogleCache();
+    const mSess = getMobileSession();
+    const users = getLocalUsers();
+
+    let name = 'Railway Aspirant';
+    let phone = '';
+    let email = '';
+    let photo = '';
+    let badgeText = 'लॉग-इन सक्रिय';
+    let loginCnt = 0;
+
+    if (gUser || gCache) {
+      const src = gUser || gCache;
+      name = src.displayName || src.email || 'User';
+      email = src.email || '';
+      photo = (src.photoURL && navigator.onLine !== false) ? src.photoURL : '';
+      phone = window.__rpLinkedMobilePhone || '';
+      if (!phone && src.uid) {
+        try { phone = localStorage.getItem(LINKED_PHONE_KEY + '_' + src.uid) || ''; } catch (e) {}
+      }
+      badgeText = phone ? 'Google + मोबाइल लिंक्ड' : 'Google लॉग-इन';
+      try { loginCnt = Number(localStorage.getItem('rp_google_login_count_v1') || 1); } catch (e) { loginCnt = 1; }
+      if (sheetLinkBtn) {
+        sheetLinkBtn.style.display = 'flex';
+        if (sheetLinkIcon) sheetLinkIcon.textContent = phone ? '🔑' : '🔗';
+        if (sheetLinkText) sheetLinkText.textContent = phone
+          ? 'मोबाइल नंबर / PIN बदलें'
+          : 'मोबाइल नंबर लिंक करें';
+        sheetLinkBtn.dataset.action = 'link-mobile';
+      }
+    } else if (mSess) {
+      name = mSess.name || 'User';
+      phone = mSess.phone || '';
+      const mu = users[phone];
+      if (mu && mu.linkedEmail) email = mu.linkedEmail;
+      badgeText = email ? 'मोबाइल + Gmail लिंक्ड' : 'मोबाइल लॉग-इन';
+      loginCnt = Number(mSess.loginCount || 1);
+      if (sheetLinkBtn) {
+        sheetLinkBtn.style.display = 'flex';
+        if (sheetLinkIcon) sheetLinkIcon.textContent = email ? '🔄' : '📧';
+        if (sheetLinkText) sheetLinkText.textContent = email
+          ? 'Gmail बदलें'
+          : 'Gmail जोड़ें / लिंक करें';
+        sheetLinkBtn.dataset.action = 'link-gmail';
+      }
+    } else if (sheetLinkBtn) {
+      sheetLinkBtn.style.display = 'none';
+    }
+
+    const initials = String(name).trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'U';
+    if (sheetName) sheetName.textContent = name;
+    if (sheetPhone) {
+      if (phone) {
+        sheetPhone.textContent = '+91 ' + phone;
+        sheetPhone.style.display = 'block';
+      } else {
+        sheetPhone.style.display = 'none';
+      }
+    }
+    if (sheetEmail) {
+      if (email) {
+        sheetEmail.textContent = email;
+        sheetEmail.style.display = 'block';
+      } else {
+        sheetEmail.style.display = 'none';
+      }
+    }
+    if (photo && sheetAvatarImg) {
+      sheetAvatarImg.src = photo;
+      sheetAvatarImg.style.display = 'block';
+      if (sheetAvatarFallback) sheetAvatarFallback.style.display = 'none';
+    } else {
+      if (sheetAvatarImg) sheetAvatarImg.style.display = 'none';
+      if (sheetAvatarFallback) {
+        sheetAvatarFallback.textContent = initials;
+        sheetAvatarFallback.style.display = 'inline';
+      }
+    }
+    if (sheetBadge) sheetBadge.textContent = badgeText;
+    const origSyncBadge = document.getElementById('cloud-sync-badge');
+    if (sheetSyncStatus && origSyncBadge) sheetSyncStatus.textContent = origSyncBadge.textContent || '';
+    const editNameBtn = document.getElementById('rpSheetEditNameBtn');
+    if (editNameBtn) editNameBtn.style.display = (!gUser && !gCache && mSess) ? 'inline-flex' : 'none';
+    if (sheetTestCount) sheetTestCount.textContent = String(countAttemptedTests());
+    if (sheetLoginCount) sheetLoginCount.textContent = String(loginCnt);
+  }
+
+  function openProfileSheet() {
+    if (!profileSheet) return;
+    populateProfileSheet();
+    profileSheet.classList.remove('rp-hidden');
+    try { history.pushState({ rpProfileSheet: true }, ''); } catch (e) {}
+  }
+
+  function closeProfileSheet() {
+    if (!profileSheet) return;
+    profileSheet.classList.add('rp-hidden');
+    const avBtn = document.getElementById('user-avatar-btn');
+    if (avBtn) avBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  window.rpOpenProfileSheet = openProfileSheet;
+  window.rpCloseProfileSheet = closeProfileSheet;
+
+  if (sheetCloseBtn) sheetCloseBtn.addEventListener('click', closeProfileSheet);
+  if (profileSheet) profileSheet.addEventListener('click', (e) => {
+    if (e.target === profileSheet) closeProfileSheet();
+  });
+  if (sheetSyncBtn) sheetSyncBtn.addEventListener('click', () => {
+    closeProfileSheet();
+    const realSync = document.getElementById('btn-cloud-sync-now');
+    if (realSync) realSync.click();
+  });
+  if (sheetLinkBtn) sheetLinkBtn.addEventListener('click', () => {
+    const act = sheetLinkBtn.dataset.action;
+    closeProfileSheet();
+    if (act === 'link-mobile') {
+      const realBtn = document.getElementById('btn-link-mobile');
+      if (realBtn) realBtn.click();
+    } else if (act === 'link-gmail') {
+      const realBtn = document.getElementById('btn-link-gmail');
+      if (realBtn) realBtn.click();
+    }
+  });
+  if (sheetSwitchBtn) sheetSwitchBtn.addEventListener('click', () => {
+    closeProfileSheet();
+    openLoginOverlay(true);
+  });
+  if (sheetLogoutBtn) sheetLogoutBtn.addEventListener('click', () => {
+    closeProfileSheet();
+    const realLogout = document.getElementById('btn-google-logout');
+    if (realLogout) realLogout.click();
+  });
+
+  window.addEventListener('popstate', () => {
+    if (profileSheet && !profileSheet.classList.contains('rp-hidden')) {
+      closeProfileSheet();
+    }
+  });
+
+
+  // --- Polish: Eye Toggles, Forgot PIN, Edit Name & Share App ---
+  function bindPinEye(btnId, inputId) {
+    const btn = document.getElementById(btnId);
+    const inp = document.getElementById(inputId);
+    if (!btn || !inp) return;
+    btn.addEventListener('click', () => {
+      const showing = inp.type === 'text';
+      inp.type = showing ? 'password' : 'text';
+      btn.textContent = showing ? '👁️' : '🙈';
+    });
+  }
+  bindPinEye('rpMobilePinEye', 'rpMobilePin');
+  bindPinEye('rpLinkPinEye', 'rpLinkPin');
+
+  const forgotPinBtn = document.getElementById('rpForgotPinBtn');
+  if (forgotPinBtn) {
+    forgotPinBtn.addEventListener('click', () => {
+      showMsg('अपना लिंक्ड Gmail चुनकर लॉग-इन करें, फिर प्रोफ़ाइल → "मोबाइल नंबर / PIN बदलें" से बिना पुराने PIN के नया PIN सेट करें।', 'ok');
+      setTimeout(() => {
+        if (googleBtn) googleBtn.click();
+      }, 650);
+    });
+  }
+
+  const sheetEditNameBtn = document.getElementById('rpSheetEditNameBtn');
+  if (sheetEditNameBtn) {
+    sheetEditNameBtn.addEventListener('click', async () => {
+      const sess = getMobileSession();
+      if (!sess || !sess.phone) return;
+      const next = (prompt('अपना नया नाम लिखें:', sess.name || '') || '').trim();
+      if (!next || next.length < 2) return;
+      const cleanName = next.slice(0, 40);
+      sess.name = cleanName;
+      try { localStorage.setItem(MOBILE_SESSION_KEY, JSON.stringify(sess)); } catch (e) {}
+      const users = getLocalUsers();
+      if (users[sess.phone]) {
+        users[sess.phone].name = cleanName;
+        users[sess.phone].updatedAt = Date.now();
+        saveLocalUsers(users);
+        pushUsersToCloud(users);
+      }
+      applyMobileSessionUI();
+      populateProfileSheet();
+    });
+  }
+
+  const sheetShareBtn = document.getElementById('rpSheetShareBtn');
+  if (sheetShareBtn) {
+    sheetShareBtn.addEventListener('click', async () => {
+      const shareUrl = 'https://railpathtest.github.io/RailPath/';
+      const shareText = '🚂 RailPath — RRB परीक्षा की मुफ़्त मॉक टेस्ट सीरीज़ और तैयारी ऐप:\n' + shareUrl;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: 'RailPath — RRB Exam Prep', text: shareText, url: shareUrl });
+          return;
+        } catch (e) {}
+      }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(shareText);
+          alert('✅ ऐप लिंक कॉपी हो गया! अब आप WhatsApp या Telegram पर पेस्ट करके शेयर कर सकते हैं।');
+          return;
+        }
+      } catch (e) {}
+      prompt('यह लिंक कॉपी करके शेयर करें:', shareUrl);
+    });
+  }
+
 })();
 </script>
 </body></html>
