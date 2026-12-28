@@ -463,7 +463,7 @@
     body.dark-mode svg:not(.q-html svg):not(.sol-html svg) { color: inherit !important; }
 
   /* Full-page RRB Group D 70-Day Study Plan — Light / Dark / Sepia */
-  .rp-plan-page { background: #f1f5f9; color: #0f172a; }
+  .rp-plan-page { background: #f1f5f9; color: #0f172a; min-height: 100vh; min-height: 100dvh; height: auto; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior-y: contain; }
   .rp-plan-header { background: rgba(255,255,255,0.95); border-color: #e2e8f0; }
   .rp-plan-title { color: #0f172a; }
   .rp-plan-muted { color: #64748b; }
@@ -10225,7 +10225,7 @@ window.__rpScrollResultTop = function () {
           if (/^ntpc\s+/i.test(s) || /^alp\s+/i.test(s) || /^rrb\s+techgrade/i.test(s)) return false;
           return true;
         }
-        const OFFICIAL_SYLLABUS_ORDER = ["सरलीकरण (Simplification)", "दशमलव एवं भिन्न (Decimal & Fraction)", "समांतर एवं गुणोत्तर श्रेणी (AP GP)", "प्रतिशत (Percentage)", "वेन आरेख (Venn Diagram)", "लाभ एवं हानि (Profit & Loss)", "साधारण एवं चक्रवृद्धि ब्याज (Simple & Compound Interest)", "अनुपात एवं समानुपात (Ratio & Proportion)", "साझेदारी (Partnership)", "मिश्रण एवं एलीगेशन (Mixture & Alligation)", "आयु (Age)", "औसत (Average)", "समय एवं कार्य (Time & Work)", "नल एवं टंकी (Pipe & Cistern)", "समय, चाल एवं दूरी (Time Speed & Distance)", "रेलगाड़ी (Train)", "नाव एवं धारा (Boat & Stream)", "दौड़ (Race)", "क्रमचय एवं संचय (Permutation & Combination)", "प्रायिकता (Probability)", "संख्या पद्धति (Number System)", "ल.स. एवं म.स. (LCM & HCF)", "क्षेत्रमिति (2D) (Mensuration (2D))", "क्षेत्रमिति (3D) (Mensuration (3D))", "बीजगणित (Algebra)", "त्रिकोणमिति (Trigonometry)", "प्रतिलोम त्रिकोणमिति (Inverse Trigonometry)", "ऊँचाई एवं दूरी (Height & Distance)", "ज्यामिति (Geometry)", "निर्देशांक ज्यामिति (Co-ordinate Geometry)", "प्रारंभिक सांख्यिकी (Elementary Statistics)", "DI (Data Interpretation)", "मात्रक एवं मापन (Unit & Measurement)", "गति (Motion)", "बल एवं गति के नियम (Force & Laws of Motion)", "गुरुत्वाकर्षण (Gravitation)", "कार्य, ऊर्जा एवं शक्ति (Work, Energy & Power)", "प्रकाश का परावर्तन (Reflection of Light)", "प्रकाश का अपवर्तन (Refraction of Light)", "मानव नेत्र (Human Eye)", "ध्वनि (Sound)", "विद्युत (Electricity)", "विद्युत धारा का चुंबकीय प्रभाव (Magnetic Effect of Electric Current)", "प्रिज्म (Prism)", "पृथ्वी एक तंत्र के रूप में (Earth as a System)", "पदार्थ (Matter)", "पदार्थ का वर्गीकरण (Classification of Matter)", "परमाणु एवं अणु (Atom & Molecule)", "परमाणु संरचना (Atomic Structure)", "रासायनिक अभिक्रिया (Chemical Reactions)", "अम्ल, क्षारक एवं लवण (Acid, Base & Salt)", "धातु एवं अधातु (Metals & Non-metals)", "कार्बन एवं इसके यौगिक (Carbon & its Compound)", "पोषण (Nutrition)", "पाचन तंत्र (Digestive System)", "रक्त (Blood)", "परिसंचरण तंत्र (Circulatory System)", "उत्सर्जन तंत्र (Excretory System)", "श्वसन तंत्र (Respiratory System)", "तंत्रिका तंत्र (Nervous System)", "अंतःस्रावी तंत्र (Endocrine System)", "कोशिका (Cell)", "उत्तक (Tissue)", "जीवों में प्रजनन (Reproduction in Organism)", "आनुवंशिकी (Heredity)", "खाद्य संसाधनों में सुधार (Improvement in Food Resources)", "कंकाल तंत्र (Skeletal System)", "वनस्पति विज्ञान (Botany)", "जीवों का वर्गीकरण (Classification of Organisms)", "पर्यावरण (Environment)", "सादृश्य (समानता) (Analogies)", "अक्षर एवं संख्या श्रृंखला (Alphabetical & Number Series)", "कोडिंग-डिकोडिंग (Coding-Decoding)", "गणितीय संक्रियाएँ (Mathematical Operations)", "संबंध (Relationships)", "न्यायवाक्य (Syllogism)", "जंबलिंग (Jumbling)", "वेन आरेख (Venn Diagram)", "आँकड़ा व्याख्या एवं पर्याप्तता (Data Interpretation & Sufficiency)", "निष्कर्ष एवं निर्णय लेना (Conclusions & Decision Making)", "समानताएँ एवं भिन्नताएँ (Similarities & Differences)", "विश्लेषणात्मक तर्क (Analytical Reasoning)", "वर्गीकरण (Classification)", "दिशा ज्ञान (Directions)", "कथन – तर्क एवं पूर्वधारणाएँ (Statement – Arguments & Assumptions)", "राष्ट्रीय एवं अंतर्राष्ट्रीय समसामयिक घटनाएँ (Current Events (National & International))", "खेल (Games & Sports)", "भारत की कला एवं संस्कृति (Art & Culture of India)", "भारतीय साहित्य (Indian Literature)", "भारत के स्मारक एवं स्थान (Monuments & Places of India)", "सामान्य विज्ञान एवं जीव विज्ञान (कक्षा 10 स्तर) (General Science & Life Science (Class 10))", "भारत का इतिहास एवं स्वतंत्रता संग्राम (History of India & Freedom Struggle)", "भूगोल – भारत एवं विश्व (भौतिक, सामाजिक, आर्थिक) (Geography – India & World)", "भारतीय राजव्यवस्था एवं शासन (संविधान) (Indian Polity & Governance)", "वैज्ञानिक एवं तकनीकी विकास (अंतरिक्ष, परमाणु कार्यक्रम) (Scientific & Technological Developments)", "संयुक्त राष्ट्र एवं प्रमुख विश्व संगठन (UN & Important World Organisations)", "पर्यावरणीय मुद्दे (Environmental Issues)", "कंप्यूटर की मूल बातें एवं अनुप्रयोग (Basics of Computers & Applications)", "सामान्य संक्षिप्त रूप (Common Abbreviations)", "भारत की परिवहन प्रणाली (Transport Systems in India)", "भारतीय अर्थव्यवस्था (Indian Economy)", "प्रसिद्ध व्यक्तित्व (भारत एवं विश्व) (Famous Personalities (India & World))", "सरकार की प्रमुख योजनाएँ (Flagship Government Programmes)", "भारत के वनस्पति एवं जीव-जंतु (Flora & Fauna of India)", "भारत के प्रमुख सरकारी एवं सार्वजनिक क्षेत्र संगठन (Important Govt & PSU Organisations)", "पुरस्कार एवं सम्मान (Awards & Honours)", "भारतीय रेलवे (रेलवे GK एवं अपडेट) (Indian Railways (Railway GK & Updates))", "स्थैतिक सामान्य ज्ञान (Static GK)"];
+        const OFFICIAL_SYLLABUS_ORDER = ["सरलीकरण (Simplification)", "दशमलव एवं भिन्न (Decimal & Fraction)", "समांतर एवं गुणोत्तर श्रेणी (AP GP)", "प्रतिशत (Percentage)", "वेन आरेख (Venn Diagram)", "लाभ एवं हानि (Profit & Loss)", "साधारण एवं चक्रवृद्धि ब्याज (Simple & Compound Interest)", "अनुपात एवं समानुपात (Ratio & Proportion)", "साझेदारी (Partnership)", "मिश्रण एवं एलीगेशन (Mixture & Alligation)", "आयु (Age)", "औसत (Average)", "समय एवं कार्य (Time & Work)", "नल एवं टंकी (Pipe & Cistern)", "समय, चाल एवं दूरी (Time Speed & Distance)", "रेलगाड़ी (Train)", "नाव एवं धारा (Boat & Stream)", "दौड़ (Race)", "क्रमचय एवं संचय (Permutation & Combination)", "प्रायिकता (Probability)", "संख्या पद्धति (Number System)", "ल.स. एवं म.स. (LCM & HCF)", "क्षेत्रमिति (2D) (Mensuration (2D))", "क्षेत्रमिति (3D) (Mensuration (3D))", "बीजगणित (Algebra)", "त्रिकोणमिति (Trigonometry)", "प्रतिलोम त्रिकोणमिति (Inverse Trigonometry)", "ऊँचाई एवं दूरी (Height & Distance)", "ज्यामिति (Geometry)", "निर्देशांक ज्यामिति (Co-ordinate Geometry)", "प्रारंभिक सांख्यिकी (Elementary Statistics)", "DI (Data Interpretation)", "मात्रक एवं मापन (Unit & Measurement)", "गति (Motion)", "बल एवं गति के नियम (Force & Laws of Motion)", "गुरुत्वाकर्षण (Gravitation)", "कार्य, ऊर्जा एवं शक्ति (Work, Energy & Power)", "प्रकाश का परावर्तन (Reflection of Light)", "प्रकाश का अपवर्तन (Refraction of Light)", "मानव नेत्र (Human Eye)", "ध्वनि (Sound)", "विद्युत (Electricity)", "विद्युत धारा का चुंबकीय प्रभाव (Magnetic Effect of Electric Current)", "प्रिज्म (Prism)", "पृथ्वी एक तंत्र के रूप में (Earth as a System)", "पदार्थ (Matter)", "पदार्थ का वर्गीकरण (Classification of Matter)", "परमाणु एवं अणु (Atom & Molecule)", "परमाणु संरचना (Atomic Structure)", "रासायनिक अभिक्रिया (Chemical Reactions)", "अम्ल, क्षारक एवं लवण (Acid, Base & Salt)", "धातु एवं अधातु (Metals & Non-metals)", "कार्बन एवं इसके यौगिक (Carbon & its Compound)", "पोषण (Nutrition)", "पाचन तंत्र (Digestive System)", "रक्त (Blood)", "परिसंचरण तंत्र (Circulatory System)", "उत्सर्जन तंत्र (Excretory System)", "श्वसन तंत्र (Respiratory System)", "तंत्रिका तंत्र (Nervous System)", "अंतःस्रावी तंत्र (Endocrine System)", "कोशिका (Cell)", "उत्तक (Tissue)", "जीवों में प्रजनन (Reproduction in Organism)", "आनुवंशिकी (Heredity)", "खाद्य संसाधनों में सुधार (Improvement in Food Resources)", "कंकाल तंत्र (Skeletal System)", "वनस्पति विज्ञान (Botany)", "जीवों का वर्गीकरण (Classification of Organisms)", "पर्यावरण (Environment)", "दिशा एवं दूरी (Direction & Distance)", "क्रम एवं रैंकिंग परीक्षण (Order & Ranking Test)", "कैलेंडर (Calendar)", "घड़ी (Clock)", "असमानता (Inequality)", "न्यायवाक्य (Syllogism)", "रक्त संबंध (Blood Relation)", "गणितीय संक्रियाएँ (Mathematical Operations)", "कोडिंग-डिकोडिंग (Coding Decoding)", "सादृश्य (समानता) (Analogy)", "वर्गीकरण (Classification)", "वर्णमाला एवं अक्षरांकीय प्रतीक श्रृंखला (Alphabetical & Alphanumeric Symbol Series)", "युग्म निर्माण एवं शब्द व्यवस्था (Pair formation, Word arrangement)", "शब्दकोश, जंबलिंग, मैट्रिक्स एवं चाइनीज कोडिंग (Dictionary, Jumbling, Matrix, Chinese Coding)", "अंकगणितीय तर्क (Arithmetic Reasoning)", "बैठक व्यवस्था (Sitting Arrangement)", "पज़ल (पहेली) (Puzzle)", "श्रृंखला (संख्या, अक्षर, मिश्रित) (Series (Number, Letter, Letter + Number))", "पासा (Dice)", "घन एवं घनाभ (Cube & Cuboid)", "आकृतियों की गणना (Counting of Figure)", "वेन आरेख (Venn Diagram)", "लुप्त संख्या (Missing Number)", "आँकड़ा पर्याप्तता (Data Sufficiency)", "निर्णय लेना (Decision Making)", "आँकड़ा व्यवस्था (Data Arrangement)", "बाइनरी लॉजिक (Binary Logic)", "बाइनरी कोडिंग (Binary Coding)", "तार्किक तर्क (कथन व निष्कर्ष) (Logical Reasoning)", "अशाब्दिक तर्कशक्ति (Non-Verbal Reasoning)", "मशीन इनपुट-आउटपुट (Machine Input-Output)", "राष्ट्रीय एवं अंतर्राष्ट्रीय समसामयिक घटनाएँ (Current Events (National & International))", "खेल (Games & Sports)", "भारत की कला एवं संस्कृति (Art & Culture of India)", "भारतीय साहित्य (Indian Literature)", "भारत के स्मारक एवं स्थान (Monuments & Places of India)", "सामान्य विज्ञान एवं जीव विज्ञान (कक्षा 10 स्तर) (General Science & Life Science (Class 10))", "भारत का इतिहास एवं स्वतंत्रता संग्राम (History of India & Freedom Struggle)", "भूगोल – भारत एवं विश्व (भौतिक, सामाजिक, आर्थिक) (Geography – India & World)", "भारतीय राजव्यवस्था एवं शासन (संविधान) (Indian Polity & Governance)", "वैज्ञानिक एवं तकनीकी विकास (अंतरिक्ष, परमाणु कार्यक्रम) (Scientific & Technological Developments)", "संयुक्त राष्ट्र एवं प्रमुख विश्व संगठन (UN & Important World Organisations)", "पर्यावरणीय मुद्दे (Environmental Issues)", "कंप्यूटर की मूल बातें एवं अनुप्रयोग (Basics of Computers & Applications)", "सामान्य संक्षिप्त रूप (Common Abbreviations)", "भारत की परिवहन प्रणाली (Transport Systems in India)", "भारतीय अर्थव्यवस्था (Indian Economy)", "प्रसिद्ध व्यक्तित्व (भारत एवं विश्व) (Famous Personalities (India & World))", "सरकार की प्रमुख योजनाएँ (Flagship Government Programmes)", "भारत के वनस्पति एवं जीव-जंतु (Flora & Fauna of India)", "भारत के प्रमुख सरकारी एवं सार्वजनिक क्षेत्र संगठन (Important Govt & PSU Organisations)", "पुरस्कार एवं सम्मान (Awards & Honours)", "भारतीय रेलवे (रेलवे GK एवं अपडेट) (Indian Railways (Railway GK & Updates))", "स्थैतिक सामान्य ज्ञान (Static GK)"];
         const OFFICIAL_SYLLABUS_RANK = new Map(OFFICIAL_SYLLABUS_ORDER.map((c, idx) => [c, idx]));
         function getChapterRank(tg) {
           const s = String(tg || '').trim();
@@ -11762,7 +11762,7 @@ window.__rpScrollResultTop = function () {
 </main>
 </div>
 <!-- Full-Page RRB Group D 70-Day Study Plan View -->
-<div class="hidden min-h-screen rp-plan-page" id="rpGroupDPlanView">
+<div class="hidden min-h-screen rp-plan-page pb-24" id="rpGroupDPlanView" style="overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;">
   <header class="sticky top-0 z-30 rp-plan-header backdrop-blur border-b px-3 sm:px-5 py-2.5">
     <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
@@ -11982,7 +11982,7 @@ window.__rpScrollResultTop = function () {
        ["Biology (जीव विज्ञान)",[["Nutrition","पोषण"],["Digestive System","पाचन तंत्र"],["Blood","रक्त"],["Circulatory System","परिसंचरण तंत्र"],["Excretory System","उत्सर्जन तंत्र"],["Respiratory System","श्वसन तंत्र"],["Nervous System","तंत्रिका तंत्र"],["Endocrine System","अंतःस्रावी तंत्र"],["Cell","कोशिका"],["Tissue","उत्तक"],["Reproduction in Organism","जीवों में प्रजनन"],["Heredity","आनुवंशिकता"],["Improvement in Food Resources","खाद्य संसाधनों में सुधार"],["Skeletal System","कंकाल तंत्र"],["Botany","वनस्पति विज्ञान"],["Classification of Organisms","जीवों का वर्गीकरण"],["Environment","पर्यावरण"]]],
        ["Arithmetic Maths",P(["Simplification|सरलीकरण","Decimal & Fraction|दशमलव एवं भिन्न","AP GP|समांतर एवं गुणोत्तर श्रेणी","Percentage|प्रतिशत","Venn Diagram|वेन आरेख","Profit & Loss|लाभ एवं हानि","Simple & Compound Interest|साधारण एवं चक्रवृद्धि ब्याज","Ratio & Proportion|अनुपात एवं समानुपात","Partnership|साझेदारी","Mixture & Alligation|मिश्रण एवं एलीगेशन","Age|आयु","Average|औसत","Time & Work|समय एवं कार्य","Pipe & Cistern|नल एवं टंकी","Time Speed & Distance|समय, चाल एवं दूरी","Train|रेलगाड़ी","Boat & Stream|नाव एवं धारा","Race|दौड़"])],
        ["Advance Maths",[["Permutation & Combination","क्रमचय एवं संचय"],["Probability","प्रायिकता"],["Number System","संख्या पद्धति"],["LCM & HCF","ल.स. एवं म.स."],["Mensuration (2D)","क्षेत्रमिति (2D)",["Triangle|त्रिभुज","Quadrilateral|चतुर्भुज","Circle|वृत्त","Rectangle|आयत"]],["Mensuration (3D)","क्षेत्रमिति (3D)",["Cube|घन","Cuboid|घनाभ","Cylinder|बेलन","Cone|शंकु","Sphere|गोला","Prism|प्रिज्म","Pyramid|पिरामिड"]],["Algebra","बीजगणित"],["Trigonometry","त्रिकोणमिति"],["Inverse Trigonometry","प्रतिलोम त्रिकोणमिति"],["Height & Distance","ऊँचाई एवं दूरी"],["Geometry","ज्यामिति",["Lines and Angles|रेखाएँ एवं कोण","Triangle|त्रिभुज","Circle|वृत्त","Quadrilateral|चतुर्भुज"]],["Co-ordinate Geometry","निर्देशांक ज्यामिति"],["Elementary Statistics","प्रारंभिक सांख्यिकी"]]],
-       ["Reasoning",P(["Analogies|सादृश्य (समानता)","Alphabetical & Number Series|अक्षर एवं संख्या श्रृंखला","Coding-Decoding|कोडिंग-डिकोडिंग","Mathematical Operations|गणितीय संक्रियाएँ","Relationships|संबंध","Syllogism|न्यायवाक्य","Jumbling|जंबलिंग","Venn Diagram|वेन आरेख","Data Interpretation & Sufficiency|आँकड़ा व्याख्या एवं पर्याप्तता","Conclusions & Decision Making|निष्कर्ष एवं निर्णय लेना","Similarities & Differences|समानताएँ एवं भिन्नताएँ","Analytical Reasoning|विश्लेषणात्मक तर्क","Classification|वर्गीकरण","Directions|दिशा ज्ञान","Statement – Arguments & Assumptions|कथन – तर्क एवं पूर्वधारणाएँ"])],
+       ["Reasoning",P(["Direction & Distance|दिशा एवं दूरी","Order & Ranking Test|क्रम एवं रैंकिंग परीक्षण","Calendar|कैलेंडर","Clock|घड़ी","Inequality|असमानता","Syllogism|न्यायवाक्य","Blood Relation|रक्त संबंध","Mathematical Operations|गणितीय संक्रियाएँ","Coding Decoding|कोडिंग-डिकोडिंग","Analogy|सादृश्य (समानता)","Classification|वर्गीकरण","Alphabetical & Alphanumeric Symbol Series|वर्णमाला एवं अक्षरांकीय प्रतीक श्रृंखला","Pair formation, Word arrangement|युग्म निर्माण एवं शब्द व्यवस्था","Dictionary, Jumbling, Matrix, Chinese Coding|शब्दकोश, जंबलिंग, मैट्रिक्स एवं चाइनीज कोडिंग","Arithmetic Reasoning|अंकगणितीय तर्क","Sitting Arrangement|बैठक व्यवस्था","Puzzle|पज़ल (पहेली)","Series (Number, Letter, Letter + Number)|श्रृंखला (संख्या, अक्षर, मिश्रित)","Dice|पासा","Cube & Cuboid|घन एवं घनाभ","Counting of Figure|आकृतियों की गणना","Venn Diagram|वेन आरेख","Missing Number|लुप्त संख्या","Data Sufficiency|आँकड़ा पर्याप्तता","Decision Making|निर्णय लेना","Data Arrangement|आँकड़ा व्यवस्था","Binary Logic|बाइनरी लॉजिक","Binary Coding|बाइनरी कोडिंग","Logical Reasoning|तार्किक तर्क (कथन व निष्कर्ष)","Non-Verbal Reasoning|अशाब्दिक तर्कशक्ति","Machine Input-Output|मशीन इनपुट-आउटपुट"])],
        ["General Awareness",P(["Current Events (National & International)|राष्ट्रीय एवं अंतर्राष्ट्रीय समसामयिक घटनाएँ","Games & Sports|खेल","Art & Culture of India|भारत की कला एवं संस्कृति","Indian Literature|भारतीय साहित्य","Monuments & Places of India|भारत के स्मारक एवं स्थान","General Science & Life Science (Class 10)|सामान्य विज्ञान एवं जीव विज्ञान (कक्षा 10 स्तर)","History of India & Freedom Struggle|भारत का इतिहास एवं स्वतंत्रता संग्राम","Geography – India & World|भूगोल – भारत एवं विश्व (भौतिक, सामाजिक, आर्थिक)","Indian Polity & Governance|भारतीय राजव्यवस्था एवं शासन (संविधान)","Scientific & Technological Developments|वैज्ञानिक एवं तकनीकी विकास (अंतरिक्ष, परमाणु कार्यक्रम)","UN & Important World Organisations|संयुक्त राष्ट्र एवं प्रमुख विश्व संगठन","Environmental Issues|पर्यावरणीय मुद्दे","Basics of Computers & Applications|कंप्यूटर की मूल बातें एवं अनुप्रयोग","Common Abbreviations|सामान्य संक्षिप्त रूप","Transport Systems in India|भारत की परिवहन प्रणाली","Indian Economy|भारतीय अर्थव्यवस्था","Famous Personalities (India & World)|प्रसिद्ध व्यक्तित्व (भारत एवं विश्व)","Flagship Government Programmes|सरकार की प्रमुख योजनाएँ","Flora & Fauna of India|भारत के वनस्पति एवं जीव-जंतु","Important Govt & PSU Organisations|भारत के प्रमुख सरकारी एवं सार्वजनिक क्षेत्र संगठन","Awards & Honours|पुरस्कार एवं सम्मान","Indian Railways (Railway GK & Updates)|भारतीय रेलवे (रेलवे GK एवं अपडेट)","Static GK|स्थैतिक सामान्य ज्ञान (Static GK)"])]
       ];
       var KEY="rrb-prep-v2", st={sy:{},tasks:[],custom:{},cgoal:2}, open={}, prevScroll=0;
@@ -19132,21 +19132,50 @@ window.__rpScrollResultTop = function () {
     };
 
   const RP_REAS_MAP = window.RP_REAS_MAP = {
-      'Analogies': 'सादृश्य (समानता) (Analogies)',
-      'Alphabetical & Number Series': 'अक्षर एवं संख्या श्रृंखला (Alphabetical & Number Series)',
-      'Coding-Decoding': 'कोडिंग-डिकोडिंग (Coding-Decoding)',
-      'Mathematical Operations': 'गणितीय संक्रियाएँ (Mathematical Operations)',
-      'Relationships': 'संबंध (Relationships)',
-      'Syllogism': 'न्यायवाक्य (Syllogism)',
-      'Jumbling': 'जंबलिंग (Jumbling)',
-      'Venn Diagram': 'वेन आरेख (Venn Diagram)',
-      'Data Interpretation & Sufficiency': 'आँकड़ा व्याख्या एवं पर्याप्तता (Data Interpretation & Sufficiency)',
-      'Conclusions & Decision Making': 'निष्कर्ष एवं निर्णय लेना (Conclusions & Decision Making)',
-      'Similarities & Differences': 'समानताएँ एवं भिन्नताएँ (Similarities & Differences)',
-      'Analytical Reasoning': 'विश्लेषणात्मक तर्क (Analytical Reasoning)',
-      'Classification': 'वर्गीकरण (Classification)',
-      'Directions': 'दिशा ज्ञान (Directions)',
-      'Statement – Arguments & Assumptions': 'कथन – तर्क एवं पूर्वधारणाएँ (Statement – Arguments & Assumptions)'
+      "Direction & Distance": "दिशा एवं दूरी (Direction & Distance)",
+      "Order & Ranking Test": "क्रम एवं रैंकिंग परीक्षण (Order & Ranking Test)",
+      "Calendar": "कैलेंडर (Calendar)",
+      "Clock": "घड़ी (Clock)",
+      "Inequality": "असमानता (Inequality)",
+      "Syllogism": "न्यायवाक्य (Syllogism)",
+      "Blood Relation": "रक्त संबंध (Blood Relation)",
+      "Mathematical Operations": "गणितीय संक्रियाएँ (Mathematical Operations)",
+      "Coding Decoding": "कोडिंग-डिकोडिंग (Coding Decoding)",
+      "Analogy": "सादृश्य (समानता) (Analogy)",
+      "Classification": "वर्गीकरण (Classification)",
+      "Alphabetical & Alphanumeric Symbol Series": "वर्णमाला एवं अक्षरांकीय प्रतीक श्रृंखला (Alphabetical & Alphanumeric Symbol Series)",
+      "Pair formation, Word arrangement": "युग्म निर्माण एवं शब्द व्यवस्था (Pair formation, Word arrangement)",
+      "Dictionary, Jumbling, Matrix, Chinese Coding": "शब्दकोश, जंबलिंग, मैट्रिक्स एवं चाइनीज कोडिंग (Dictionary, Jumbling, Matrix, Chinese Coding)",
+      "Arithmetic Reasoning": "अंकगणितीय तर्क (Arithmetic Reasoning)",
+      "Sitting Arrangement": "बैठक व्यवस्था (Sitting Arrangement)",
+      "Puzzle": "पज़ल (पहेली) (Puzzle)",
+      "Series (Number, Letter, Letter + Number)": "श्रृंखला (संख्या, अक्षर, मिश्रित) (Series (Number, Letter, Letter + Number))",
+      "Dice": "पासा (Dice)",
+      "Cube & Cuboid": "घन एवं घनाभ (Cube & Cuboid)",
+      "Counting of Figure": "आकृतियों की गणना (Counting of Figure)",
+      "Venn Diagram": "वेन आरेख (Venn Diagram)",
+      "Missing Number": "लुप्त संख्या (Missing Number)",
+      "Data Sufficiency": "आँकड़ा पर्याप्तता (Data Sufficiency)",
+      "Decision Making": "निर्णय लेना (Decision Making)",
+      "Data Arrangement": "आँकड़ा व्यवस्था (Data Arrangement)",
+      "Binary Logic": "बाइनरी लॉजिक (Binary Logic)",
+      "Binary Coding": "बाइनरी कोडिंग (Binary Coding)",
+      "Logical Reasoning": "तार्किक तर्क (कथन व निष्कर्ष) (Logical Reasoning)",
+      "Non-Verbal Reasoning": "अशाब्दिक तर्कशक्ति (Non-Verbal Reasoning)",
+      "Machine Input-Output": "मशीन इनपुट-आउटपुट (Machine Input-Output)",
+      // Backward-compatible aliases for existing m-tag questions
+      "Analogies": "सादृश्य (समानता) (Analogy)",
+      "Alphabetical & Number Series": "श्रृंखला (संख्या, अक्षर, मिश्रित) (Series (Number, Letter, Letter + Number))",
+      "Coding-Decoding": "कोडिंग-डिकोडिंग (Coding Decoding)",
+      "Relationships": "रक्त संबंध (Blood Relation)",
+      "Jumbling": "शब्दकोश, जंबलिंग, मैट्रिक्स एवं चाइनीज कोडिंग (Dictionary, Jumbling, Matrix, Chinese Coding)",
+      "Data Interpretation & Sufficiency": "आँकड़ा पर्याप्तता (Data Sufficiency)",
+      "Conclusions & Decision Making": "निर्णय लेना (Decision Making)",
+      "Similarities & Differences": "वर्गीकरण (Classification)",
+      "Analytical Reasoning": "पज़ल (पहेली) (Puzzle)",
+      "Directions": "दिशा एवं दूरी (Direction & Distance)",
+      "Statement – Arguments & Assumptions": "तार्किक तर्क (कथन व निष्कर्ष) (Logical Reasoning)",
+      "Seating Arrangement": "बैठक व्यवस्था (Sitting Arrangement)"
     };
 
   const RP_GK_MAP = window.RP_GK_MAP = {
@@ -19436,21 +19465,37 @@ window.__rpScrollResultTop = function () {
       'DI (Data Interpretation)'
     ],
     Reasoning: [
-      'सादृश्य (समानता) (Analogies)',
-      'अक्षर एवं संख्या श्रृंखला (Alphabetical & Number Series)',
-      'कोडिंग-डिकोडिंग (Coding-Decoding)',
-      'गणितीय संक्रियाएँ (Mathematical Operations)',
-      'संबंध (Relationships)',
-      'न्यायवाक्य (Syllogism)',
-      'जंबलिंग (Jumbling)',
-      'वेन आरेख (Venn Diagram)',
-      'आँकड़ा व्याख्या एवं पर्याप्तता (Data Interpretation & Sufficiency)',
-      'निष्कर्ष एवं निर्णय लेना (Conclusions & Decision Making)',
-      'समानताएँ एवं भिन्नताएँ (Similarities & Differences)',
-      'विश्लेषणात्मक तर्क (Analytical Reasoning)',
-      'वर्गीकरण (Classification)',
-      'दिशा ज्ञान (Directions)',
-      'कथन – तर्क एवं पूर्वधारणाएँ (Statement – Arguments & Assumptions)'
+      "दिशा एवं दूरी (Direction & Distance)",
+      "क्रम एवं रैंकिंग परीक्षण (Order & Ranking Test)",
+      "कैलेंडर (Calendar)",
+      "घड़ी (Clock)",
+      "असमानता (Inequality)",
+      "न्यायवाक्य (Syllogism)",
+      "रक्त संबंध (Blood Relation)",
+      "गणितीय संक्रियाएँ (Mathematical Operations)",
+      "कोडिंग-डिकोडिंग (Coding Decoding)",
+      "सादृश्य (समानता) (Analogy)",
+      "वर्गीकरण (Classification)",
+      "वर्णमाला एवं अक्षरांकीय प्रतीक श्रृंखला (Alphabetical & Alphanumeric Symbol Series)",
+      "युग्म निर्माण एवं शब्द व्यवस्था (Pair formation, Word arrangement)",
+      "शब्दकोश, जंबलिंग, मैट्रिक्स एवं चाइनीज कोडिंग (Dictionary, Jumbling, Matrix, Chinese Coding)",
+      "अंकगणितीय तर्क (Arithmetic Reasoning)",
+      "बैठक व्यवस्था (Sitting Arrangement)",
+      "पज़ल (पहेली) (Puzzle)",
+      "श्रृंखला (संख्या, अक्षर, मिश्रित) (Series (Number, Letter, Letter + Number))",
+      "पासा (Dice)",
+      "घन एवं घनाभ (Cube & Cuboid)",
+      "आकृतियों की गणना (Counting of Figure)",
+      "वेन आरेख (Venn Diagram)",
+      "लुप्त संख्या (Missing Number)",
+      "आँकड़ा पर्याप्तता (Data Sufficiency)",
+      "निर्णय लेना (Decision Making)",
+      "आँकड़ा व्यवस्था (Data Arrangement)",
+      "बाइनरी लॉजिक (Binary Logic)",
+      "बाइनरी कोडिंग (Binary Coding)",
+      "तार्किक तर्क (कथन व निष्कर्ष) (Logical Reasoning)",
+      "अशाब्दिक तर्कशक्ति (Non-Verbal Reasoning)",
+      "मशीन इनपुट-आउटपुट (Machine Input-Output)"
     ],
     Science: ALL_SCIENCE_CHAPTERS,
     'GK & GS': [
@@ -21340,83 +21385,210 @@ window.__rpScrollResultTop = function () {
     [70,'7 Mar','Sun','pyq','Previous Year Based Mock 10','Difficult','','']
   ];
 
-  // Bilingual keyword map for smart question matching from TESTS_DATA
+  // Strict m-tag chapter matching rules (NO bare single-word Hindi traps like 'संख्या', 'अक्षर', 'कार्य', '%')
   const KW_MAP = {
-    'number system': ['number system', 'संख्या पद्धति', 'divisibility', 'विभाज्यता', 'संख्या'],
-    'hcf and lcm': ['hcf', 'lcm', 'ल.स', 'म.स', 'लघुत्तम', 'महत्तम'],
-    'simplification': ['simplification', 'सरलीकरण', 'bodmas'],
-    'percentage': ['percentage', 'प्रतिशत', '%'],
-    'profit and loss': ['profit', 'loss', 'लाभ', 'हानि', 'discount', 'छूट'],
-    'simple and compound interest': ['interest', 'ब्याज', 'si ', 'ci '],
-    'ratio and proportion': ['ratio', 'proportion', 'अनुपात', 'समानुपात'],
+    // Maths
+    'number system': ['number system', 'संख्या पद्धति', 'divisibility', 'unit digit', 'remainder', 'prime number', 'natural number', 'rational number', 'irrational'],
+    'hcf and lcm': ['lcm & hcf', 'hcf & lcm', 'lcm and hcf', 'hcf and lcm', 'hcf', 'lcm', 'ल.स', 'म.स'],
+    'simplification': ['simplification', 'सरलीकरण', 'bodmas', 'surds', 'indices', 'decimal & fraction', 'decimal and fraction'],
+    'percentage': ['percentage', 'प्रतिशत'],
+    'profit and loss': ['profit & loss', 'profit and loss', 'profit loss', 'लाभ एवं हानि', 'discount', 'marked price'],
+    'simple and compound interest': ['simple & compound interest', 'simple and compound interest', 'simple interest', 'compound interest', 'साधारण एवं चक्रवृद्धि ब्याज', 'साधारण ब्याज', 'चक्रवृद्धि ब्याज'],
+    'ratio and proportion': ['ratio & proportion', 'ratio and proportion', 'अनुपात एवं समानुपात', 'proportion'],
     'partnership': ['partnership', 'साझेदारी'],
     'average': ['average', 'औसत'],
-    'mixture and alligation': ['mixture', 'alligation', 'मिश्रण'],
-    'time and work': ['time & work', 'time and work', 'समय एवं कार्य', 'कार्य'],
-    'pipe and cistern': ['pipe', 'cistern', 'पाइप', 'टंकी'],
-    'time speed and distance': ['speed', 'distance', 'चाल', 'दूरी', 'train', 'रेलगाड़ी'],
-    'mensuration 2d': ['mensuration', 'क्षेत्रमिति', 'area', 'क्षेत्रफल', 'perimeter', 'परिमाप'],
-    'mensuration 3d': ['volume', 'आयतन', 'cone', 'शंकु', 'cylinder', 'बेलन', 'sphere', 'गोला', 'cube', 'घन'],
-    'trigonometry': ['trig', 'त्रिकोणमिति', 'sin ', 'cos ', 'tan '],
-    'algebra': ['algebra', 'बीजगणित', 'x²', 'समीकरण'],
-    'geometry': ['geometry', 'ज्यामिति', 'triangle', 'त्रिभुज', 'circle', 'वृत्त', 'angle', 'कोण'],
-    'statistics': ['statistics', 'सांख्यिकी', 'mean', 'माध्य', 'median', 'माध्यिका', 'mode', 'बहुलक'],
-    'data interpretation': ['data interpretation', 'ग्राफ', 'तालिका', 'पाई'],
-    'letter series': ['letter series', 'अक्षर श्रृंखला', 'अक्षर'],
-    'number series': ['number series', 'संख्या श्रृंखला', 'श्रृंखला'],
-    'letter analogy': ['analogy', 'सादृश्य', 'अक्षर'],
-    'number analogy': ['analogy', 'सादृश्य', 'संख्या'],
-    'mixed + coded analogy': ['analogy', 'सादृश्य'],
-    'classification': ['classification', 'वर्गीकरण', 'विषम'],
-    'coding decoding': ['coding', 'कोडिंग', 'कूट'],
-    'long series - letter/number/mixed': ['series', 'श्रृंखला'],
-    'group based arrangement': ['puzzle', 'पज़ल', 'व्यवस्था'],
-    'operation based arrangement': ['mathematical operations', 'गणितीय संक्रियाएँ'],
-    'blood relation': ['blood', 'रक्त संबंध'],
-    'distance and direction': ['direction', 'दिशा'],
-    'syllogism': ['syllogism', 'न्याय निगमन', 'निष्कर्ष'],
-    'ranking test': ['ranking', 'क्रम एवं रैंकिंग'],
-    'mathematical reasoning': ['mathematical operations', 'गणितीय'],
-    'puzzle - box + floors based': ['puzzle', 'पज़ल', 'मंज़िल', 'बॉक्स'],
-    'puzzle - days based': ['puzzle', 'पज़ल', 'सोमवार', 'दिन'],
-    'seating arrangement - circular': ['seating', 'बैठक व्यवस्था', 'वृत्ताकार'],
-    'seating arrangement - linear': ['seating', 'बैठक व्यवस्था', 'पंक्ति'],
-    'data sufficiency': ['data sufficiency', 'आँकड़ा पर्याप्तता'],
+    'mixture and alligation': ['mixture & alligation', 'mixture and alligation', 'alligation', 'मिश्रण एवं एलीगेशन'],
+    'time and work': ['time & work', 'time and work', 'समय एवं कार्य'],
+    'pipe and cistern': ['pipe & cistern', 'pipe and cistern', 'नल एवं टंकी', 'पाइप एवं टंकी'],
+    'time speed and distance': ['time speed & distance', 'time speed and distance', 'time, speed & distance', 'speed & distance', 'speed and distance', 'train', 'boat & stream', 'boat and stream', 'race', 'समय, चाल एवं दूरी', 'रेलगाड़ी', 'नाव एवं धारा'],
+    'mensuration 2d': ['mensuration (2d)', 'mensuration 2d', 'क्षेत्रमिति (2d)', 'mensuration 2 d'],
+    'mensuration 3d': ['mensuration (3d)', 'mensuration 3d', 'क्षेत्रमिति (3d)', 'mensuration 3 d'],
+    'trigonometry': ['trigonometry', 'inverse trigonometry', 'height & distance', 'height and distance', 'त्रिकोणमिति', 'ऊँचाई एवं दूरी'],
+    'algebra': ['algebra', 'बीजगणित', 'quadratic', 'polynomial', 'linear equation'],
+    'geometry': ['geometry', 'coordinate geometry', 'co-ordinate geometry', 'ज्यामिति', 'निर्देशांक ज्यामिति'],
+    'statistics': ['elementary statistics', 'statistics', 'प्रारंभिक सांख्यिकी', 'सांख्यिकी', 'mean median mode'],
+    'data interpretation': ['data interpretation', 'di (data interpretation)', 'bar graph', 'pie chart', 'line graph'],
+    // Reasoning (matches BOTH new 31 syllabus chapters AND old existing m-tag names)
+    'letter series': ['series (number, letter, letter + number)', 'alphabetical & alphanumeric symbol series', 'alphabetical & number series', 'alphabetical series', 'letter series', 'अक्षर श्रृंखला', 'वर्णमाला एवं अक्षरांकीय', 'श्रृंखला (संख्या, अक्षर, मिश्रित)'],
+    'number series': ['series (number, letter, letter + number)', 'alphabetical & number series', 'number series', 'missing number', 'संख्या श्रृंखला', 'लुप्त संख्या', 'श्रृंखला (संख्या, अक्षर, मिश्रित)'],
+    'long series - letter/number/mixed': ['series (number, letter, letter + number)', 'alphabetical & alphanumeric symbol series', 'alphabetical & number series', 'letter series', 'number series', 'mixed series', 'long series', 'वर्णमाला एवं अक्षरांकीय', 'श्रृंखला (संख्या, अक्षर, मिश्रित)'],
+    'letter analogy': ['analogy', 'analogies', 'letter analogy', 'सादृश्य'],
+    'number analogy': ['analogy', 'analogies', 'number analogy', 'सादृश्य'],
+    'mixed + coded analogy': ['analogy', 'analogies', 'coded analogy', 'mixed analogy', 'सादृश्य'],
+    'classification': ['classification', 'similarities & differences', 'odd one out', 'वर्गीकरण', 'समानताएँ एवं भिन्नताएँ'],
+    'coding decoding': ['coding decoding', 'coding-decoding', 'coding & decoding', 'chinese coding', 'binary coding', 'dictionary, jumbling, matrix, chinese coding', 'कोडिंग-डिकोडिंग', 'बाइनरी कोडिंग'],
+    'group based arrangement': ['puzzle', 'data arrangement', 'analytical reasoning', 'sitting arrangement', 'seating arrangement', 'group based', 'पज़ल', 'आँकड़ा व्यवस्था', 'विश्लेषणात्मक तर्क'],
+    'operation based arrangement': ['mathematical operations', 'arithmetic reasoning', 'operation based', 'गणितीय संक्रियाएँ', 'अंकगणितीय तर्क'],
+    'blood relation': ['blood relation', 'blood relations', 'relationships', 'रक्त संबंध', 'संबंध (relationships)'],
+    'distance and direction': ['direction & distance', 'distance & direction', 'distance and direction', 'directions', 'direction', 'दिशा एवं दूरी', 'दिशा ज्ञान'],
+    'syllogism': ['syllogism', 'logical reasoning', 'न्यायवाक्य', 'न्याय निगमन'],
+    'ranking test': ['order & ranking test', 'order & ranking', 'order and ranking', 'ranking test', 'ranking', 'क्रम एवं रैंकिंग'],
+    'mathematical reasoning': ['mathematical operations', 'arithmetic reasoning', 'mathematical reasoning', 'गणितीय संक्रियाएँ', 'अंकगणितीय तर्क'],
+    'puzzle - box + floors based': ['puzzle', 'data arrangement', 'analytical reasoning', 'box', 'floor', 'पज़ल', 'आँकड़ा व्यवस्था'],
+    'puzzle - days based': ['puzzle', 'data arrangement', 'calendar', 'analytical reasoning', 'days based', 'पज़ल', 'कैलेंडर'],
+    'seating arrangement - circular': ['sitting arrangement', 'seating arrangement', 'seating', 'circular', 'बैठक व्यवस्था', 'analytical reasoning'],
+    'seating arrangement - linear': ['sitting arrangement', 'seating arrangement', 'seating', 'linear', 'बैठक व्यवस्था', 'analytical reasoning'],
+    'data sufficiency': ['data sufficiency', 'data interpretation & sufficiency', 'आँकड़ा पर्याप्तता', 'आँकड़ा व्याख्या एवं पर्याप्तता'],
+    // Additional direct matches for all remaining chapters of the 31-chapter Reasoning syllabus
+    'direction & distance': ['direction & distance', 'directions', 'direction', 'दिशा एवं दूरी', 'दिशा ज्ञान'],
+    'order & ranking test': ['order & ranking test', 'order & ranking', 'ranking', 'क्रम एवं रैंकिंग'],
+    'calendar': ['calendar', 'कैलेंडर'],
+    'clock': ['clock', 'घड़ी'],
+    'inequality': ['inequality', 'असमानता'],
+    'blood relation (new)': ['blood relation', 'relationships', 'रक्त संबंध'],
+    'mathematical operations': ['mathematical operations', 'arithmetic reasoning', 'गणितीय संक्रियाएँ'],
+    'analogy': ['analogy', 'analogies', 'सादृश्य'],
+    'alphabetical & alphanumeric symbol series': ['alphabetical & alphanumeric symbol series', 'alphabetical & number series', 'letter series', 'वर्णमाला एवं अक्षरांकीय'],
+    'pair formation, word arrangement': ['pair formation', 'word arrangement', 'jumbling', 'युग्म निर्माण', 'शब्द व्यवस्था'],
+    'dictionary, jumbling, matrix, chinese coding': ['dictionary', 'jumbling', 'matrix', 'chinese coding', 'शब्दकोश', 'जंबलिंग', 'मैट्रिक्स', 'चाइनीज कोडिंग'],
+    'arithmetic reasoning': ['arithmetic reasoning', 'mathematical operations', 'अंकगणितीय तर्क'],
+    'sitting arrangement': ['sitting arrangement', 'seating arrangement', 'seating', 'बैठक व्यवस्था'],
+    'puzzle': ['puzzle', 'analytical reasoning', 'data arrangement', 'पज़ल'],
+    'series (number, letter, letter + number)': ['series (number, letter, letter + number)', 'alphabetical & number series', 'number series', 'letter series', 'श्रृंखला (संख्या, अक्षर, मिश्रित)'],
+    'dice': ['dice', 'पासा'],
+    'cube & cuboid': ['cube & cuboid', 'cube', 'cuboid', 'घन एवं घनाभ'],
+    'counting of figure': ['counting of figure', 'counting figure', 'आकृतियों की गणना'],
+    'venn diagram': ['venn diagram', 'वेन आरेख'],
+    'missing number': ['missing number', 'लुप्त संख्या'],
+    'decision making': ['decision making', 'conclusions & decision making', 'निर्णय लेना', 'निष्कर्ष एवं निर्णय'],
+    'data arrangement': ['data arrangement', 'puzzle', 'analytical reasoning', 'आँकड़ा व्यवस्था'],
+    'binary logic': ['binary logic', 'बाइनरी लॉजिक'],
+    'binary coding': ['binary coding', 'coding-decoding', 'बाइनरी कोडिंग'],
+    'logical reasoning': ['logical reasoning', 'statement – arguments & assumptions', 'statement - arguments', 'conclusions & decision making', 'तार्किक तर्क'],
+    'non-verbal reasoning': ['non-verbal reasoning', 'non verbal', 'mirror image', 'water image', 'paper folding', 'embedded figure', 'अशाब्दिक तर्कशक्ति'],
+    'machine input-output': ['machine input-output', 'machine input', 'input-output', 'मशीन इनपुट-आउटपुट'],
+    // General Science
     'cell': ['cell', 'कोशिका'],
-    'tissues in action': ['tissue', 'ऊतक'],
+    'tissues in action': ['tissue', 'tissues', 'ऊतक'],
     'reproduction': ['reproduction', 'प्रजनन'],
-    'life processes': ['nutrition', 'पोषण', 'पाचन', 'श्वसन', 'परिसंचरण', 'उत्सर्जन'],
-    'control and coordination': ['nervous', 'तंत्रिका', 'endocrine', 'अंतःस्रावी', 'हार्मोन'],
-    'heredity': ['heredity', 'आनुवंशिकता', 'मेंडल'],
-    'our environment': ['environment', 'पर्यावरण', 'ओज़ोन', 'पारिस्थितिक'],
-    'force and motion': ['motion', 'गति', 'force', 'बल', 'न्यूटन'],
-    'work, energy, and simple machines': ['work', 'energy', 'कार्य', 'ऊर्जा', 'शक्ति'],
-    'sound waves': ['sound', 'ध्वनि'],
-    'reflection and refraction': ['reflection', 'refraction', 'परावर्तन', 'अपवर्तन', 'दर्पण', 'लेंस'],
-    'human eye': ['eye', 'नेत्र', 'प्रिज्म', 'दृष्टि'],
-    'electricity': ['electric', 'विद्युत', 'ओम', 'प्रतिरोध'],
-    'magnetic effects of electric current': ['magnetic', 'चुंबकीय', 'चुंबक'],
-    'mixtures and their separation': ['matter', 'पदार्थ', 'मिश्रण', 'क्रिस्टलीकरण'],
-    'atomic foundations of matter': ['atom', 'परमाणु', 'इलेक्ट्रॉन', 'प्रोटॉन'],
-    'chemical reactions and equations': ['chemical reaction', 'रासायनिक अभिक्रिया', 'समीकरण'],
-    'acids, bases and salts': ['acid', 'base', 'salt', 'अम्ल', 'क्षारक', 'लवण', 'ph'],
-    'metals and non-metals': ['metal', 'धातु', 'अधातु'],
-    'carbon and its compounds': ['carbon', 'कार्बन'],
-    'ancient history': ['ancient', 'प्राचीन', 'गुप्त', 'मौर्य', 'सिंधु', 'हड़प्पा'],
-    'medieval history': ['medieval', 'मध्यकालीन', 'सल्तनत', 'मुगल'],
-    'modern history': ['modern', 'आधुनिक', '1857', 'कांग्रेस', 'गांधी'],
-    'indian geography': ['india', 'भूगोल', 'नदी', 'पर्वत', 'घाट', 'जनगणना'],
-    'indian polity and constitution': ['polity', 'राजव्यवस्था', 'संविधान', 'अनुच्छेद', 'संसद'],
-    'indian economy': ['economy', 'अर्थशास्त्र', 'rbi', 'gdp', 'बैंक'],
-    'art and culture': ['art', 'culture', 'नृत्य', 'त्योहार', 'संगीत', 'मंदिर'],
+    'life processes': ['life processes', 'life process', 'nutrition', 'digestion', 'respiration', 'excretion', 'circulation', 'जैव प्रक्रम'],
+    'control and coordination': ['control and coordination', 'control & coordination', 'nervous system', 'endocrine', 'नियंत्रण एवं समन्वय'],
+    'heredity': ['heredity', 'evolution', 'genetics', 'आनुवंशिकता'],
+    'our environment': ['our environment', 'environment', 'ecosystem', 'पर्यावरण'],
+    'force and motion': ['force & laws of motion', 'force and motion', 'laws of motion', 'motion', 'gravitation', 'बल एवं गति के नियम', 'गति (motion)'],
+    'work, energy, and simple machines': ['work, energy & power', 'work, energy and power', 'work & energy', 'simple machines', 'कार्य, ऊर्जा एवं शक्ति'],
+    'sound waves': ['sound', 'sound waves', 'ध्वनि'],
+    'reflection and refraction': ['reflection', 'refraction', 'light', 'mirror', 'lens', 'परावर्तन', 'अपवर्तन'],
+    'human eye': ['human eye', 'prism', 'colourful world', 'मानव नेत्र', 'प्रिज्म'],
+    'electricity': ['electricity', 'electric current', 'ohm', 'विद्युत'],
+    'magnetic effects of electric current': ['magnetic effects', 'magnetism', 'magnetic', 'चुंबकीय प्रभाव'],
+    'mixtures and their separation': ['matter', 'is matter around us pure', 'mixture', 'separation', 'पदार्थ', 'मिश्रण'],
+    'atomic foundations of matter': ['atoms & molecules', 'structure of atom', 'atom', 'परमाणु', 'अणु'],
+    'chemical reactions and equations': ['chemical reactions', 'chemical reaction', 'रासायनिक अभिक्रिया'],
+    'acids, bases and salts': ['acids, bases', 'acid, base', 'acids bases', 'अम्ल, क्षार', 'अम्ल क्षार'],
+    'metals and non-metals': ['metals & non-metals', 'metals and non-metals', 'metal and non-metal', 'धातु एवं अधातु'],
+    'carbon and its compounds': ['carbon & its compounds', 'carbon and its compounds', 'कार्बन एवं उसके यौगिक'],
+    // General Awareness
+    'national current affairs': ['current events', 'current affairs', 'national', 'करेंट अफेयर्स', 'समसामयिकी', 'योजनाएँ, नियुक्तियाँ'],
+    'international current affairs': ['current events', 'current affairs', 'international', 'करेंट अफेयर्स', 'समसामयिकी'],
+    'sports current affairs': ['sports', 'games & sports', 'games and sports', 'खेलकूद'],
+    'recent awards and honours': ['awards', 'honours', 'awards & honours', 'पुरस्कार एवं सम्मान'],
+    'recent appointments and resignations': ['appointments', 'resignations', 'current events', 'current affairs', 'नियुक्तियाँ'],
+    'defence current affairs': ['defence', 'space & defence', 'science & tech', 'अंतरिक्ष व रक्षा'],
+    'science and technology current affairs': ['scientific & technological', 'space & defence', 'science & tech', 'विज्ञान, अंतरिक्ष व रक्षा'],
+    'recent government schemes/missions/yojana': ['flagship government', 'schemes', 'yojana', 'योजनाएँ'],
+    'state current affairs': ['current events', 'current affairs', 'state', 'करेंट अफेयर्स'],
+    'recent reports/ranks/indices': ['reports', 'ranks', 'indices', 'index', 'current events', 'current affairs'],
+    'recent summits and meetings': ['orgs & summits', 'organisations', 'summits', 'अंतरराष्ट्रीय संगठन व सम्मेलन'],
+    'important days and events': ['important days', 'महत्वपूर्ण दिवस'],
+    'books and authors': ['books & authors', 'books and authors', 'literature', 'पुस्तकें एवं लेखक'],
+    'ancient history': ['history', 'ancient', 'इतिहास'],
+    'medieval history': ['history', 'medieval', 'इतिहास'],
+    'modern history': ['history', 'modern', 'freedom struggle', 'इतिहास'],
+    'indian geography': ['geography', 'transport systems', 'भूगोल'],
+    'indian polity and constitution': ['polity', 'constitution', 'governance', 'राजव्यवस्था'],
+    'indian economy': ['economy', 'economics', 'अर्थव्यवस्था'],
+    'art and culture': ['art & culture', 'art and culture', 'monuments', 'कला, नृत्य, संगीत'],
   };
 
-  const SUBJ_KW = {
-    'Maths': ['math', 'गणित', 'lcm', 'hcf', 'algebra', 'geometry', 'trig', 'profit', 'percent', 'ratio', 'mensuration'],
-    'Reasoning': ['reason', 'तर्कशक्ति', 'puzzle', 'seating', 'coding', 'blood', 'syllogism', 'direction', 'analogy', 'series'],
-    'General Science': ['science', 'विज्ञान', 'physics', 'chemistry', 'biology', 'भौतिक', 'रसायन', 'जीव'],
-    'General Awareness': ['gk', 'general knowledge', 'सामान्य ज्ञान', 'polity', 'history', 'geography', 'economy', 'current affairs', 'समसामयिकी', 'संस्कृति'],
-  };
+  function rpNormalizePlanSubj(raw) {
+    const s = String(raw || '').trim().toLowerCase();
+    if (!s) return '';
+    if (/^(math|maths|mathematics|arithmetic|quant|quantitative)/.test(s)) return 'Maths';
+    if (/^(reason|reasoning|logical|mental ability|analytical reasoning)/.test(s)) return 'Reasoning';
+    if (/^(phys|physics|chem|chemistry|bio|biology|science|general\s*science|life\s*science)/.test(s)) return 'General Science';
+    if (/^(comp|computer)/.test(s)) return 'Computer';
+    if (/^(gk|gs|ga|general\s*awareness|general\s*knowledge|current\s*affairs|current\s*events|static\s*gk|history|geography|polity|economy|economics|art|culture|sports|games|awards|honours|books|authors|days|defence|space|environment|schemes|organisations|orgs|summits|railways)/.test(s)) return 'General Awareness';
+    return '';
+  }
+
+  // Extract authoritative subject & chapter STRICTLY from question's m tag (no test title pollution!)
+  function rpParseQuestionMTag(q, testObj) {
+    const mRaw = String((q && q.m) || '').trim();
+    let rawSub = '';
+    let rawTop = '';
+
+    if (mRaw) {
+      const afterDot = mRaw.includes('•') ? mRaw.split('•').slice(1).join('•').trim() : mRaw;
+      let parts = afterDot.includes('|') ? afterDot.split('|').map(x => x.trim()).filter(Boolean) : [];
+      if (parts.length === 0 && afterDot) {
+        const mSub = afterDot.match(/^(Physics|Chemistry|Biology|Maths?|Mathematics|Reasoning|Computer|GK|GS|GA|Current Affairs|General Science|General Awareness|Science)\s*[:\-–]?\s*(.*)$/i);
+        if (mSub) {
+          parts = [mSub[1].trim()];
+          if (mSub[2].trim()) parts.push(mSub[2].trim());
+        } else {
+          parts = [afterDot];
+        }
+      }
+      rawSub = parts[0] || '';
+      rawTop = parts.slice(1).join(' | ') || '';
+    }
+
+    let normSubj = rpNormalizePlanSubj(rawSub);
+    let chapterText = rawTop;
+
+    // Fallback to question-level fields or app's own classifier ONLY if m tag lacks subject/chapter
+    if (!normSubj && q) {
+      normSubj = rpNormalizePlanSubj(q.subject || q._sub || q._subj || q.sub || '');
+    }
+    if ((!normSubj || !chapterText) && typeof window.rpClassifyQuestionMeta === 'function') {
+      try {
+        const meta = window.rpClassifyQuestionMeta(q, testObj);
+        if (!normSubj && meta && meta.subject) normSubj = rpNormalizePlanSubj(meta.subject);
+        if (!chapterText && meta && meta.topic) chapterText = String(meta.topic).trim();
+      } catch (_) {}
+    }
+    if (!chapterText && q) {
+      chapterText = String(q.chapter || q.topic || q._topic || '').trim();
+    }
+
+    // Normalize old Reasoning m-tag chapter names via RP_REAS_MAP so old & new syllabus tags BOTH match
+    let mappedReasHint = '';
+    if (normSubj === 'Reasoning' && rawTop && window.RP_REAS_MAP) {
+      const exactKey = Object.keys(window.RP_REAS_MAP).find(k => k.toLowerCase() === rawTop.toLowerCase());
+      if (exactKey && window.RP_REAS_MAP[exactKey]) {
+        mappedReasHint = String(window.RP_REAS_MAP[exactKey]);
+      }
+    }
+
+    // If rawSub itself was a specific GA sub-domain (e.g. "History | Ancient India"), keep it searchable for GA chapters
+    const gaSubHint = (normSubj === 'General Awareness' && !/^(gk|gs|ga|general\s*awareness|general\s*knowledge|static\s*gk)$/i.test(rawSub))
+      ? rawSub
+      : '';
+
+    return {
+      mRaw,
+      subj: normSubj,
+      rawSub: rawSub.toLowerCase(),
+      chapter: (chapterText + (mappedReasHint ? ' ' + mappedReasHint : '') + (gaSubHint ? ' ' + gaSubHint : '')).toLowerCase().trim(),
+    };
+  }
+
+  function rpEscapeRe(s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function rpMatchChapterByMTag(mChapter, kw) {
+    const k = String(kw || '').toLowerCase().trim();
+    if (!k || !mChapter) return false;
+    // Exact or word-boundary match on m-tag chapter text only
+    if (mChapter === k) return true;
+    // For short ASCII keywords (<= 4 chars like 'lcm', 'hcf', 'cell'), enforce word boundaries
+    if (/^[a-z0-9 &\-]+$/.test(k) && k.length <= 5) {
+      return new RegExp('(?:^|[^a-z0-9])' + rpEscapeRe(k) + '(?:$|[^a-z0-9])', 'i').test(mChapter);
+    }
+    return mChapter.includes(k);
+  }
 
   let curFilter = 'all';
   let openDay = 1;
@@ -21492,7 +21664,171 @@ window.__rpScrollResultTop = function () {
     return `rp_plan_${task.id}`;
   }
 
-  function launchPlanTask(day, taskId, isPractice, viewResultOnly) {
+  function isPlanAdmin() {
+    try {
+      return localStorage.getItem('railpath_admin_unlocked_v1') === '1';
+    } catch (e) { return false; }
+  }
+
+  function findUploadedPlanTest(taskId) {
+    const targetId = `rp_plan_${taskId}`;
+    const allTests = (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) ? TESTS_DATA : [];
+    const hit = allTests.find(t => t && (t.id === targetId || t.planTaskId === taskId));
+    if (hit) return hit;
+    if (Array.isArray(window.__rpBackupCustomTests)) {
+      return window.__rpBackupCustomTests.find(t => t && (t.id === targetId || t.planTaskId === taskId)) || null;
+    }
+    return null;
+  }
+
+  function readLocalCustomTests() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]');
+      if (Array.isArray(raw) && raw.length) return raw.slice();
+    } catch (e) {}
+    return Array.isArray(window.__rpBackupCustomTests) ? window.__rpBackupCustomTests.slice() : [];
+  }
+
+  async function saveUploadedPlanTest(day, task, parsedObj) {
+    let qs = [];
+    let meta = {};
+    if (Array.isArray(parsedObj)) {
+      qs = parsedObj;
+    } else if (parsedObj && typeof parsedObj === 'object') {
+      meta = parsedObj;
+      if (Array.isArray(parsedObj.questions)) qs = parsedObj.questions;
+      else if (Array.isArray(parsedObj.data)) qs = parsedObj.data;
+    }
+    qs = qs.filter(q => q && q.q && Array.isArray(q.o) && q.o.length >= 2);
+    if (!qs.length) {
+      alert('इस JSON में कोई वैध प्रश्न (q + कम से कम 2 options o) नहीं मिला।');
+      return;
+    }
+
+    const customId = `rp_plan_${task.id}`;
+    const newTest = {
+      id: customId,
+      num: `D${day}`,
+      subject: task.subj,
+      subjectHi: task.subj,
+      titleHi: String(meta.titleHi || meta.title || `Day ${day} • ${task.title}`),
+      titleEn: String(meta.titleEn || meta.title || `Day ${day} • ${task.title}`),
+      timeSec: Number(meta.timeSec) > 0 ? Number(meta.timeSec) : Math.max(600, qs.length * 60),
+      category: String(meta.category || 'cat_group_d_pyq'),
+      negMode: String(meta.negMode || 'default'),
+      planDay: day,
+      planTaskId: task.id,
+      questions: qs,
+      updatedAt: Date.now(),
+    };
+
+    const list = readLocalCustomTests().filter(t => t && t.id !== customId && t.planTaskId !== task.id);
+    list.push(newTest);
+
+    try { if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(list); } catch (e) {}
+    try { if (typeof window.__rpMergeCustomTestsIntoData === 'function') window.__rpMergeCustomTestsIntoData(list); } catch (e) {}
+
+    // Ensure TESTS_DATA reflects it immediately in memory
+    if (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) {
+      const idx = TESTS_DATA.findIndex(t => t && (t.id === customId || t.planTaskId === task.id));
+      if (idx >= 0) TESTS_DATA[idx] = newTest;
+      else TESTS_DATA.push(newTest);
+    }
+
+    renderPlan();
+
+    // Sync to Firebase Cloud so all students receive this uploaded test
+    if (typeof window.rpSyncCustomTestsToCloud === 'function') {
+      try {
+        const res = await window.rpSyncCustomTestsToCloud(list, undefined, undefined, undefined, { silent: false, metaOnly: false });
+        if (res && res.ok) {
+          alert(`✅ Day ${day} (${task.title}) के लिए ${qs.length} प्रश्नों का टेस्ट सफलतापूर्वक अपलोड और क्लाउड सिंक हो गया!`);
+          return;
+        }
+      } catch (e) {}
+    }
+    alert(`✅ Day ${day} (${task.title}) के लिए ${qs.length} प्रश्नों का टेस्ट लोकल में सेव हो गया है।`);
+  }
+
+  async function removeUploadedPlanTest(day, taskId) {
+    const customId = `rp_plan_${taskId}`;
+    const list = readLocalCustomTests().filter(t => t && t.id !== customId && t.planTaskId !== taskId);
+    try { if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(list); } catch (e) {}
+    if (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) {
+      for (let i = TESTS_DATA.length - 1; i >= 0; i--) {
+        if (TESTS_DATA[i] && (TESTS_DATA[i].id === customId || TESTS_DATA[i].planTaskId === taskId)) {
+          TESTS_DATA.splice(i, 1);
+        }
+      }
+    }
+    if (typeof window.rpSyncCustomTestsToCloud === 'function') {
+      try {
+        await window.rpSyncCustomTestsToCloud(list, [customId], undefined, undefined, { silent: false, metaOnly: !list.length });
+      } catch (e) {}
+    }
+    renderPlan();
+    alert(`Day ${day} का अपलोडेड टेस्ट हटा दिया गया है। अब यह फिर से m-टैग से प्रश्न उठाएगा।`);
+  }
+
+  function triggerPlanTestUpload(day, taskId) {
+    if (!isPlanAdmin()) {
+      alert('यह विकल्प केवल Admin लॉगिन के बाद उपलब्ध है।');
+      return;
+    }
+    const row = PLAN_DATA.find(r => r[0] === day);
+    if (!row) return;
+    const task = getTasksForRow(row).find(t => t.id === taskId);
+    if (!task) return;
+
+    let inp = document.getElementById('rpPlanAdminFileInput');
+    if (!inp) {
+      inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = '.json,application/json';
+      inp.id = 'rpPlanAdminFileInput';
+      inp.style.display = 'none';
+      document.body.appendChild(inp);
+    }
+    inp.value = '';
+    inp.onchange = function() {
+      const f = inp.files && inp.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = function() {
+        try {
+          const parsed = JSON.parse(String(reader.result || ''));
+          saveUploadedPlanTest(day, task, parsed);
+        } catch (err) {
+          alert('❌ JSON फ़ाइल पढ़ने में त्रुटि: कृपया सही .json फ़ाइल चुनें।\n' + (err && err.message ? err.message : ''));
+        }
+      };
+      reader.readAsText(f, 'utf-8');
+    };
+    inp.click();
+  }
+
+  function getPausedEntry(testId) {
+    try {
+      if (typeof state === 'undefined' || !state.pausedTests) return null;
+      const pm = state.pausedTests;
+      return pm[testId] || pm[`${testId}::test`] || pm[`${testId}__test`] || pm[`${testId}_test`] || pm[`${testId}::practice`] || pm[`${testId}_practice`] || null;
+    } catch (e) { return null; }
+  }
+
+  function registerPlanTestInData(testObj) {
+    if (!testObj || !testObj.id) return testObj;
+    if (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) {
+      const idx = TESTS_DATA.findIndex(t => t && t.id === testObj.id);
+      if (idx >= 0) {
+        TESTS_DATA[idx] = testObj;
+      } else {
+        TESTS_DATA.push(testObj);
+      }
+    }
+    return testObj;
+  }
+
+  function launchPlanTask(day, taskId, isPractice, viewResultOnly, forceFresh) {
     const row = PLAN_DATA.find(r => r[0] === day);
     if (!row) return;
     const task = getTasksForRow(row).find(t => t.id === taskId);
@@ -21502,6 +21838,25 @@ window.__rpScrollResultTop = function () {
     if (!allTests.length) {
       alert('कृपया कुछ सेकंड प्रतीक्षा करें — टेस्ट डेटा अभी लोड हो रहा है।');
       return;
+    }
+
+    // 0. Priority: If Admin uploaded a dedicated test for this exact Day & Task, open it directly!
+    const uploadedCustom = findUploadedPlanTest(task.id);
+    if (uploadedCustom && Array.isArray(uploadedCustom.questions) && uploadedCustom.questions.length) {
+      if (viewResultOnly && typeof window.rpViewSavedResult === 'function') {
+        document.getElementById('rpGroupDPlanView')?.classList.add('hidden');
+        window.__rpReturnToPlan = true;
+        window.rpViewSavedResult(uploadedCustom);
+        return;
+      }
+      if (typeof window.rpStartTest === 'function') {
+        const doneMap = loadDone(); doneMap[task.id] = 1; saveDone(doneMap);
+        renderPlan();
+        document.getElementById('rpGroupDPlanView')?.classList.add('hidden');
+        window.__rpReturnToPlan = true;
+        window.rpStartTest(registerPlanTestInData(uploadedCustom), Boolean(isPractice), Boolean(forceFresh));
+        return;
+      }
     }
 
     // 1. Sunday Full PYQ Mock -> open actual Group D PYQ shift directly if present
@@ -21520,16 +21875,16 @@ window.__rpScrollResultTop = function () {
           renderPlan();
           document.getElementById('rpGroupDPlanView')?.classList.add('hidden');
           window.__rpReturnToPlan = true;
-      window.rpStartTest(exact, Boolean(isPractice), true);
+      window.rpStartTest(exact, Boolean(isPractice), Boolean(forceFresh));
           return;
         }
       }
     }
 
-    // 2. Collect matching questions across TESTS_DATA
+    // 2. Collect matching questions STRICTLY by each question's m tag (subject + chapter)
     const tKey = String(task.topic || '').toLowerCase().trim();
+    const isRevision = (task.mode === 'rev' || tKey === 'revision');
     const topicKws = KW_MAP[tKey] || (tKey && tKey !== 'revision' ? [tKey] : []);
-    const subjKws = SUBJ_KW[task.subj] || [];
 
     const exactMatches = [];
     const subjMatches = [];
@@ -21542,36 +21897,44 @@ window.__rpScrollResultTop = function () {
       // PYT -> ONLY Group D PYQ | CT -> ONLY other exams (exclude Group D PYQ) | REV -> all exams
       if (task.mode === 'pyt' && !isGroupD) return;
       if (task.mode === 'ct' && isGroupD) return;
-      const tMeta = `${t.subject || ''} ${t.subjectHi || ''} ${t.titleHi || ''} ${t.titleEn || ''} ${cat}`.toLowerCase();
       t.questions.forEach(q => {
         if (!q || !q.q || !Array.isArray(q.o) || q.o.length < 2) return;
         const sig = String(q.q).replace(/<[^>]+>/g, '').trim().slice(0, 80);
         if (seen.has(sig)) return;
-        const hay = `${q.subject || ''} ${q.topic || ''} ${q.chapter || ''} ${q.m || ''} ${tMeta}`.toLowerCase();
-        const isTopicHit = topicKws.length > 0 && topicKws.some(kw => hay.includes(kw));
-        const isSubjHit = subjKws.length > 0 && subjKws.some(kw => hay.includes(kw));
+
+        // Parse strictly from q.m (never from test title tMeta!)
+        const parsed = rpParseQuestionMTag(q, t);
+        if (!parsed.subj || parsed.subj !== task.subj) return;
+
+        if (isRevision) {
+          seen.add(sig);
+          subjMatches.push(Object.assign({}, q));
+          return;
+        }
+
+        const isTopicHit = topicKws.length > 0 && topicKws.some(kw => rpMatchChapterByMTag(parsed.chapter, kw));
         if (isTopicHit) {
           seen.add(sig);
           exactMatches.push(Object.assign({}, q));
-        } else if (isSubjHit) {
-          seen.add(sig);
-          subjMatches.push(Object.assign({}, q));
         }
       });
     });
 
     const seed = day * 97 + (task.mode === 'pyt' ? 54321 : 12345);
-    const orderedExact = deterministicShuffle(exactMatches, seed);
-    const orderedSubj = deterministicShuffle(subjMatches, seed + 777);
-    const picked = orderedExact.slice(0, task.qCount);
-    if (picked.length < task.qCount) {
-      picked.push(...orderedSubj.slice(0, task.qCount - picked.length));
-    }
+    const pool = isRevision
+      ? deterministicShuffle(subjMatches, seed + 777)
+      : deterministicShuffle(exactMatches, seed);
+    const picked = pool.slice(0, task.qCount);
     if (!picked.length) {
-      alert('इस विषय के प्रश्न अभी उपलब्ध नहीं हैं।');
+      alert(`${task.subj} → ${task.topic} के m-tag वाले प्रश्न (${task.mode === 'pyt' ? 'Group D PYQ' : 'Latest Exams'}) अभी उपलब्ध नहीं हैं।`);
       return;
     }
 
+    const _planTid = `rp_plan_${task.id}`;
+    const _existingPlanTest = allTests.find(t => t && t.id === _planTid);
+    const _finalQs = (_existingPlanTest && Array.isArray(_existingPlanTest.questions) && _existingPlanTest.questions.length && (viewResultOnly || getPausedEntry(_planTid)))
+      ? _existingPlanTest.questions
+      : picked;
     const tempTest = {
       id: `rp_plan_${task.id}`,
       num: `D${day}`,
@@ -21582,13 +21945,13 @@ window.__rpScrollResultTop = function () {
       timeSec: Math.max(600, picked.length * 60),
       category: 'cat_group_d_pyq',
       negMode: 'default',
-      questions: picked,
+      questions: _finalQs,
     };
 
     if (viewResultOnly && typeof window.rpViewSavedResult === 'function') {
       document.getElementById('rpGroupDPlanView')?.classList.add('hidden');
       window.__rpReturnToPlan = true;
-      window.rpViewSavedResult(tempTest);
+      window.rpViewSavedResult(registerPlanTestInData(tempTest));
       return;
     }
 
@@ -21600,7 +21963,7 @@ window.__rpScrollResultTop = function () {
     if (typeof window.rpStartTest === 'function') {
       document.getElementById('rpGroupDPlanView')?.classList.add('hidden');
       window.__rpReturnToPlan = true;
-      window.rpStartTest(tempTest, Boolean(isPractice), true);
+      window.rpStartTest(registerPlanTestInData(tempTest), Boolean(isPractice), Boolean(forceFresh));
     }
   }
 
@@ -21659,17 +22022,29 @@ window.__rpScrollResultTop = function () {
           : '';
 
         const visTasks = activeSubj === 'All' ? tasks : tasks.filter(t => t.subj === activeSubj);
+        const adminOn = isPlanAdmin();
         const cards = visTasks.map(t => {
           const tDone = Boolean(doneMap[t.id]);
+          const customT = findUploadedPlanTest(t.id);
+          const dispQ = (customT && Array.isArray(customT.questions)) ? customT.questions.length : t.qCount;
           const badgeCls = t.mode === 'pyq'
             ? (t.badge === 'Easy' ? 'rp-plan-tag-ok' : (t.badge === 'Moderate' ? 'rp-plan-tag-mod' : 'rp-plan-tag-hard'))
             : 'rp-plan-tag-ok';
+          const adminRow = adminOn
+            ? `<div class="flex flex-wrap gap-1.5 pt-1 border-t border-slate-500/20">
+                <button type="button" data-plan-upload-day="${day}" data-plan-upload-task="${t.id}" class="rp-plan-upload-btn flex-1 min-w-[110px] py-1 px-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-extrabold cursor-pointer transition flex items-center justify-center gap-1">
+                  <span>${customT ? '🔄 टेस्ट बदलें (JSON)' : '📤 टेस्ट अपलोड (JSON)'}</span>
+                </button>
+                ${customT ? `<button type="button" data-plan-del-day="${day}" data-plan-del-task="${t.id}" class="rp-plan-del-btn py-1 px-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-extrabold cursor-pointer transition">🗑️ हटाएँ</button>` : ''}
+              </div>`
+            : '';
           return `<div class="rp-plan-task rounded-xl p-2.5 space-y-2">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-1.5 mb-1">
                   <span class="text-[10px] font-bold rp-plan-muted">${t.subj}</span>
                   <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold ${badgeCls}">${t.badge}</span>
+                  ${customT ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-emerald-600/20 text-emerald-500">✅ अपलोडेड (${dispQ})</span>` : ''}
                 </div>
                 <div class="text-xs sm:text-sm font-bold rp-plan-title leading-snug">${t.title}</div>
               </div>
@@ -21678,16 +22053,25 @@ window.__rpScrollResultTop = function () {
               </label>
             </div>
             <div class="flex flex-wrap gap-1.5">
-              <button type="button" data-plan-start-day="${day}" data-plan-start-task="${t.id}" data-plan-practice="0" class="rp-plan-start-btn flex-1 min-w-[100px] py-1.5 px-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-[11px] font-extrabold cursor-pointer transition flex items-center justify-center gap-1">
-                <span>▶ स्टार्ट</span><span class="opacity-85">(${t.qCount})</span>
-              </button>
-              <button type="button" data-plan-start-day="${day}" data-plan-start-task="${t.id}" data-plan-practice="1" class="rp-plan-start-btn flex-1 min-w-[92px] py-1.5 px-2 rounded-lg bg-sky-600 hover:bg-sky-700 active:scale-[0.99] text-white text-[11px] font-extrabold cursor-pointer transition flex items-center justify-center gap-1">
-                <span>📖 अभ्यास</span>
-              </button>
-              ${(typeof window.rpHasSavedResult === 'function' && window.rpHasSavedResult(getTaskTestId(day, t)))
-                ? `<button type="button" data-plan-res-day="${day}" data-plan-res-task="${t.id}" class="rp-plan-res-btn w-full py-1.5 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-[11px] font-extrabold cursor-pointer transition flex items-center justify-center gap-1"><span>📊 परिणाम देखें</span></button>`
-                : ''}
+              ${(() => {
+                const _tid = getTaskTestId(day, t);
+                const _hasRes = (typeof window.rpHasSavedResult === 'function' && window.rpHasSavedResult(_tid));
+                const _isPaused = Boolean(getPausedEntry(_tid));
+                const _mainLabel = _isPaused ? '▶ जारी रखें' : '▶ स्टार्ट';
+                const _mainCls = _isPaused ? 'bg-amber-600 hover:bg-amber-700' : 'bg-indigo-600 hover:bg-indigo-700';
+                return `
+                  <button type="button" data-plan-start-day="${day}" data-plan-start-task="${t.id}" data-plan-practice="0" data-plan-fresh="0" class="rp-plan-start-btn flex-1 min-w-[100px] py-1.5 px-2 rounded-lg ${_mainCls} active:scale-[0.99] text-white text-[11px] font-extrabold cursor-pointer transition flex items-center justify-center gap-1">
+                    <span>${_mainLabel}</span><span class="opacity-85">(${dispQ})</span>
+                  </button>
+                  <button type="button" data-plan-start-day="${day}" data-plan-start-task="${t.id}" data-plan-practice="1" data-plan-fresh="0" class="rp-plan-start-btn flex-1 min-w-[92px] py-1.5 px-2 rounded-lg bg-sky-600 hover:bg-sky-700 active:scale-[0.99] text-white text-[11px] font-extrabold cursor-pointer transition flex items-center justify-center gap-1">
+                    <span>📖 अभ्यास</span>
+                  </button>
+                  ${_hasRes ? `<button type="button" data-plan-res-day="${day}" data-plan-res-task="${t.id}" class="rp-plan-res-btn flex-1 min-w-[110px] py-1.5 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-[11px] font-extrabold cursor-pointer transition flex items-center justify-center gap-1"><span>📊 परिणाम देखें</span></button>` : ''}
+                  ${(_hasRes || _isPaused) ? `<button type="button" data-plan-start-day="${day}" data-plan-start-task="${t.id}" data-plan-practice="0" data-plan-fresh="1" class="rp-plan-start-btn flex-1 min-w-[100px] py-1.5 px-2 rounded-lg bg-slate-600 hover:bg-slate-700 active:scale-[0.99] text-white text-[11px] font-extrabold cursor-pointer transition flex items-center justify-center gap-1"><span>🔄 री-अटेम्प्ट</span></button>` : ''}
+                `;
+              })()}
             </div>
+            ${adminRow}
           </div>`;
         }).join('');
 
@@ -21729,12 +22113,29 @@ window.__rpScrollResultTop = function () {
   });
 
   document.addEventListener('click', function(e) {
+    const upBtn = e.target && e.target.closest ? e.target.closest('.rp-plan-upload-btn') : null;
+    if (upBtn) {
+      const d = parseInt(upBtn.getAttribute('data-plan-upload-day'), 10);
+      const tid = upBtn.getAttribute('data-plan-upload-task');
+      triggerPlanTestUpload(d, tid);
+      return;
+    }
+    const delBtn = e.target && e.target.closest ? e.target.closest('.rp-plan-del-btn') : null;
+    if (delBtn) {
+      const d = parseInt(delBtn.getAttribute('data-plan-del-day'), 10);
+      const tid = delBtn.getAttribute('data-plan-del-task');
+      if (confirm(`Day ${d} का अपलोडेड टेस्ट हटाएँ?`)) {
+        removeUploadedPlanTest(d, tid);
+      }
+      return;
+    }
     const startBtn = e.target && e.target.closest ? e.target.closest('.rp-plan-start-btn') : null;
     if (startBtn) {
       const d = parseInt(startBtn.getAttribute('data-plan-start-day'), 10);
       const tid = startBtn.getAttribute('data-plan-start-task');
       const isPrac = startBtn.getAttribute('data-plan-practice') === '1';
-      launchPlanTask(d, tid, isPrac, false);
+      const isFresh = startBtn.getAttribute('data-plan-fresh') === '1';
+      launchPlanTask(d, tid, isPrac, false, isFresh);
       return;
     }
     const resBtn = e.target && e.target.closest ? e.target.closest('.rp-plan-res-btn') : null;
@@ -21773,7 +22174,13 @@ window.__rpScrollResultTop = function () {
       if (inlineCard) inlineCard.classList.add('hidden');
       if (hv) hv.classList.add('hidden');
       if (pv) {
+        document.documentElement.style.overflow = '';
+        document.documentElement.style.overflowY = 'auto';
+        document.body.style.overflow = '';
+        document.body.style.overflowY = 'auto';
+        document.body.style.touchAction = 'pan-y';
         pv.classList.remove('hidden');
+        pv.scrollTop = 0;
         renderPlan();
         window.scrollTo(0, 0);
       }
@@ -21857,6 +22264,11 @@ window.__rpScrollResultTop = function () {
     document.getElementById('homeView')?.classList.add('hidden');
     const pv = document.getElementById('rpGroupDPlanView');
     if (pv) {
+      document.documentElement.style.overflow = '';
+      document.documentElement.style.overflowY = 'auto';
+      document.body.style.overflow = '';
+      document.body.style.overflowY = 'auto';
+      document.body.style.touchAction = 'pan-y';
       pv.classList.remove('hidden');
       renderPlan();
       window.scrollTo(0, 0);
