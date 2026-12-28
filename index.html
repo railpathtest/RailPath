@@ -1330,6 +1330,325 @@ window.__rpScrollResultTop = function () {
   #appSidebar nav > .custom-sidebar-cat { display: none !important; }
   #rpSidebarAllTestsList button[data-rp-allcat-go] { display: flex !important; }
 </style>
+
+<style id="rpLoginOverlayStyles">
+  #rpLoginOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    min-height: 100dvh;
+    overflow-y: auto;
+    background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 55%, #e0e7ff 100%);
+    font-family: inherit;
+    transition: opacity 0.2s ease;
+  }
+  #rpLoginOverlay.rp-hidden {
+    display: none !important;
+  }
+  html.sepia-mode #rpLoginOverlay, body.sepia-mode #rpLoginOverlay {
+    background: linear-gradient(135deg, #f4ebd9 0%, #efe3c8 60%, #e7d6b3 100%);
+  }
+  html.dark-mode #rpLoginOverlay, body.dark-mode #rpLoginOverlay {
+    background: linear-gradient(135deg, #0b1120 0%, #0f172a 55%, #1e1b4b 100%);
+  }
+  .rp-login-card {
+    position: relative;
+    width: 100%;
+    max-width: 410px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 24px;
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.12);
+    padding: 24px 22px 20px;
+    color: #0f172a;
+    margin: auto;
+  }
+  html.sepia-mode .rp-login-card, body.sepia-mode .rp-login-card {
+    background: #fbf6eb;
+    border-color: #dfd0b0;
+    color: #3b2f1e;
+  }
+  html.dark-mode .rp-login-card, body.dark-mode .rp-login-card {
+    background: #1e293b;
+    border-color: #334155;
+    color: #f1f5f9;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  }
+  .rp-login-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 32px;
+    height: 32px;
+    border-radius: 9999px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 18px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  html.dark-mode .rp-login-close, body.dark-mode .rp-login-close {
+    background: #0f172a;
+    border-color: #334155;
+    color: #cbd5e1;
+  }
+  .rp-login-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    margin-bottom: 18px;
+  }
+  .rp-login-logo {
+    width: 60px;
+    height: 60px;
+    border-radius: 9999px;
+    object-fit: contain;
+    background: #ffffff;
+    border: 2px solid #c7d2fe;
+    box-shadow: 0 6px 18px rgba(79, 70, 229, 0.16);
+    margin-bottom: 10px;
+  }
+  .rp-login-title {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+  .rp-login-sub {
+    font-size: 12.5px;
+    color: #64748b;
+    margin-top: 3px;
+  }
+  html.sepia-mode .rp-login-sub, body.sepia-mode .rp-login-sub {
+    color: #6e5838;
+  }
+  html.dark-mode .rp-login-sub, body.dark-mode .rp-login-sub {
+    color: #94a3b8;
+  }
+  .rp-google-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+  }
+  .rp-google-btn:hover {
+    border-color: #6366f1;
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.15);
+  }
+  html.dark-mode .rp-google-btn, body.dark-mode .rp-google-btn {
+    background: #0f172a;
+    border-color: #475569;
+    color: #f8fafc;
+  }
+  .rp-login-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 16px 0 14px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #64748b;
+  }
+  .rp-login-divider::before, .rp-login-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: #e2e8f0;
+  }
+  html.sepia-mode .rp-login-divider::before, html.sepia-mode .rp-login-divider::after,
+  body.sepia-mode .rp-login-divider::before, body.sepia-mode .rp-login-divider::after {
+    background: #dfd0b0;
+  }
+  html.dark-mode .rp-login-divider::before, html.dark-mode .rp-login-divider::after,
+  body.dark-mode .rp-login-divider::before, body.dark-mode .rp-login-divider::after {
+    background: #334155;
+  }
+  .rp-login-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 4px;
+    border-radius: 12px;
+    background: #f1f5f9;
+    margin-bottom: 12px;
+  }
+  html.sepia-mode .rp-login-tabs, body.sepia-mode .rp-login-tabs {
+    background: #ece0c6;
+  }
+  html.dark-mode .rp-login-tabs, body.dark-mode .rp-login-tabs {
+    background: #0f172a;
+  }
+  .rp-tab-btn {
+    border: none;
+    background: transparent;
+    padding: 8px 10px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  html.dark-mode .rp-tab-btn, body.dark-mode .rp-tab-btn {
+    color: #94a3b8;
+  }
+  .rp-tab-btn.active {
+    background: #ffffff;
+    color: #4f46e5;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+  }
+  html.dark-mode .rp-tab-btn.active, body.dark-mode .rp-tab-btn.active {
+    background: #1e293b;
+    color: #818cf8;
+  }
+  .rp-field {
+    margin-bottom: 10px;
+  }
+  .rp-field label {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #475569;
+    margin-bottom: 4px;
+  }
+  html.sepia-mode .rp-field label, body.sepia-mode .rp-field label {
+    color: #5c492e;
+  }
+  html.dark-mode .rp-field label, body.dark-mode .rp-field label {
+    color: #cbd5e1;
+  }
+  .rp-input-wrap {
+    display: flex;
+    align-items: center;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    background: #f8fafc;
+    overflow: hidden;
+    transition: border-color 0.15s ease;
+  }
+  .rp-input-wrap:focus-within {
+    border-color: #4f46e5;
+    background: #ffffff;
+  }
+  html.sepia-mode .rp-input-wrap, body.sepia-mode .rp-input-wrap {
+    background: #f4ebd9;
+    border-color: #d6c39c;
+  }
+  html.dark-mode .rp-input-wrap, body.dark-mode .rp-input-wrap {
+    background: #0f172a;
+    border-color: #334155;
+  }
+  .rp-prefix {
+    padding: 10px 10px 10px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #64748b;
+    border-right: 1px solid #cbd5e1;
+    user-select: none;
+  }
+  html.dark-mode .rp-prefix, body.dark-mode .rp-prefix {
+    border-right-color: #334155;
+    color: #94a3b8;
+  }
+  .rp-input {
+    width: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: inherit;
+  }
+  .rp-submit-btn {
+    width: 100%;
+    padding: 12px 16px;
+    margin-top: 4px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(79, 70, 229, 0.28);
+    transition: transform 0.12s ease, opacity 0.12s ease;
+  }
+  .rp-submit-btn:active {
+    transform: scale(0.99);
+  }
+  .rp-submit-btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+  .rp-login-msg {
+    display: none;
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+  }
+  .rp-login-msg.error {
+    display: block;
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+  }
+  .rp-login-msg.ok {
+    display: block;
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+  }
+  .rp-skip-btn {
+    width: 100%;
+    margin-top: 12px;
+    padding: 8px 10px;
+    border: none;
+    background: transparent;
+    color: #64748b;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 10px;
+  }
+  .rp-skip-btn:hover {
+    color: #4f46e5;
+    background: rgba(79, 70, 229, 0.06);
+  }
+  html.dark-mode .rp-skip-btn, body.dark-mode .rp-skip-btn {
+    color: #94a3b8;
+  }
+  .rp-login-note {
+    margin-top: 8px;
+    font-size: 10.5px;
+    line-height: 1.4;
+    color: #64748b;
+    text-align: center;
+  }
+</style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen overflow-x-hidden"><script>window.rpInflateB64 = function(b64) {
   const bin = atob(b64), src = new Uint8Array(bin.length);
@@ -1538,7 +1857,7 @@ window.__rpScrollResultTop = function () {
 </button>
 <span class="hidden px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] sm:text-xs font-bold whitespace-nowrap shadow-sm shrink-0" id="rp-offline-badge">📴 ऑफ़लाइन</span>
 <button class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] sm:text-xs font-bold shadow-sm transition flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap shrink-0" id="btn-google-login" type="button">
-<span>🔐</span><span>Google लॉग-इन</span>
+<span>🔐</span><span>लॉग-इन</span>
 </button>
 <div class="relative items-center hidden" id="user-profile-box">
 <button aria-expanded="false" class="w-9 h-9 rounded-full border border-slate-200 bg-white shadow-sm overflow-hidden flex items-center justify-center hover:ring-2 hover:ring-indigo-300 transition cursor-pointer focus:outline-none" id="user-avatar-btn" title="प्रोफ़ाइल और लॉग-आउट" type="button">
@@ -1556,6 +1875,12 @@ window.__rpScrollResultTop = function () {
 </div>
 <button class="w-full flex items-center justify-center gap-1.5 px-3 py-2 mb-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition cursor-pointer whitespace-nowrap" id="btn-cloud-sync-now" type="button">
 <span>🔄</span><span>अभी सिंक करें</span>
+</button>
+<button class="hidden w-full items-center justify-center gap-1.5 px-3 py-2 mb-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition cursor-pointer whitespace-nowrap" id="btn-link-mobile" type="button">
+<span>🔗</span><span id="btn-link-mobile-text">मोबाइल नंबर लिंक करें</span>
+</button>
+<button class="hidden w-full items-center justify-center gap-1.5 px-3 py-2 mb-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition cursor-pointer whitespace-nowrap" id="btn-link-gmail" type="button">
+<span>📧</span><span id="btn-link-gmail-text">Gmail जोड़ें / लिंक करें</span>
 </button>
 <button class="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-500 text-rose-700 hover:text-white text-xs font-bold transition cursor-pointer" id="btn-google-logout" type="button">
 <span>लॉग-आउट</span>
@@ -6439,7 +6764,9 @@ window.__rpScrollResultTop = function () {
         const loginBtn = document.getElementById("btn-google-login");
         if (offBadge) offBadge.classList.toggle("hidden", !isOffline);
         if (loginBtn) {
-          const hideLogin = isOffline || Boolean(currentUser);
+          const hasMobile = Boolean(window.__rpMobileSessionActive);
+          const hasCachedGoogle = Boolean(window.__rpCachedGoogleUser);
+          const hideLogin = Boolean(currentUser) || hasMobile || hasCachedGoogle;
           loginBtn.classList.toggle("hidden", hideLogin);
           loginBtn.classList.toggle("flex", !hideLogin);
         }
@@ -8060,6 +8387,9 @@ window.__rpScrollResultTop = function () {
     let _rpCloudSaving = false;
     let _rpCloudSaveQueued = false;
     window.saveProgressToCloud = async function () {
+      if (!currentUser && window.__rpMobileSessionActive && typeof window.rpSaveMobileProgress === 'function') {
+        return await window.rpSaveMobileProgress();
+      }
       if (navigator.onLine === false) {
         try { localStorage.setItem('rp_offline_dirty', String(Date.now())); } catch (e) {}
         setSyncStatus("📴 ऑफलाइन (लोकल सेव)");
@@ -8136,6 +8466,9 @@ window.__rpScrollResultTop = function () {
           } catch (e) {}
         }
         if (coreOk) {
+          if (window.__rpLinkedMobilePhone && typeof window.rpMirrorLinkedMobileProgress === 'function') {
+            window.rpMirrorLinkedMobileProgress(window.__rpLinkedMobilePhone);
+          }
           setSyncStatus("☁️ सिंक्ड");
           return true;
         } else {
@@ -8155,31 +8488,49 @@ window.__rpScrollResultTop = function () {
       }
     };
 
-    if (btnLogin) btnLogin.addEventListener("click", async () => {
+    window.__rpTriggerGoogleLogin = async () => {
       authToast.classList.add("hidden");
       if (navigator.onLine === false) {
-        showAuthError("आप अभी ऑफ़लाइन हैं। Google लॉग-इन के लिए इंटरनेट चालू करें (आपका ऑफ़लाइन डेटा सुरक्षित है)।");
-        return;
+        const msg = "आप अभी ऑफ़लाइन हैं। Google लॉग-इन के लिए इंटरनेट चालू करें (या मोबाइल नंबर से लॉग-इन करें)।";
+        showAuthError(msg);
+        return { ok: false, error: msg };
       }
       const ready = await loadFirebaseSdk();
       if (!ready) {
-        showAuthError("इंटरनेट या Firebase से कनेक्ट नहीं हो पाया। ऑफ़लाइन मोड में अभ्यास जारी रखें।");
-        return;
+        const msg = "इंटरनेट या Firebase से कनेक्ट नहीं हो पाया। मोबाइल नंबर या ऑफ़लाइन मोड से जारी रखें।";
+        showAuthError(msg);
+        return { ok: false, error: msg };
       }
       try {
         await signInWithPopup(auth, provider);
+        return { ok: true };
       } catch (err) {
         const code = err && err.code ? String(err.code) : "";
         if (signInWithRedirect && (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment")) {
           try {
             await signInWithRedirect(auth, provider);
-            return;
+            return { ok: true, redirecting: true };
           } catch (rErr) {
             console.error("Redirect login error:", rErr);
           }
         }
         console.error("Login error:", err);
-        showAuthError("Google लॉग-इन नहीं हो पाया: " + (err.message || err.code || "त्रुटि"));
+        const msg = "Google लॉग-इन नहीं हो पाया: " + (err.message || err.code || "त्रुटि");
+        showAuthError(msg);
+        return { ok: false, error: msg };
+      }
+    };
+    window.__rpGetFirebaseDb = () => (db && doc && getDoc && setDoc) ? { db, doc, getDoc, setDoc } : null;
+    window.__rpIsGoogleSignedIn = () => Boolean(currentUser);
+    window.__rpGetCurrentGoogleUser = () => currentUser || null;
+    window.__rpSetSyncStatus = setSyncStatus;
+    window.__rpUpdateOfflineBadge = updateOfflineBadge;
+
+    if (btnLogin) btnLogin.addEventListener("click", () => {
+      if (typeof window.rpOpenLoginOverlay === 'function') {
+        window.rpOpenLoginOverlay(true);
+      } else {
+        window.__rpTriggerGoogleLogin();
       }
     });
 
@@ -8187,6 +8538,11 @@ window.__rpScrollResultTop = function () {
       try {
         if (userProfileMenu) userProfileMenu.classList.add("hidden");
         if (userAvatarBtn) userAvatarBtn.setAttribute("aria-expanded", "false");
+        if (window.__rpMobileSessionActive && typeof window.rpSaveMobileProgress === 'function') {
+          try { await window.rpSaveMobileProgress(true); } catch (e) {}
+        }
+        if (typeof window.rpClearGoogleCache === 'function') window.rpClearGoogleCache();
+        if (typeof window.rpClearMobileSession === 'function') window.rpClearMobileSession(true);
         if (auth && signOut) await signOut(auth);
         // Clear personal local data on logout so next/logged-out user sees a clean app
         // (user's cloud data remains safely stored in Firebase users/{uid}/data/*)
@@ -8212,6 +8568,12 @@ window.__rpScrollResultTop = function () {
       onAuthStateChanged(auth, async (user) => {
       currentUser = user;
       if (user) {
+        if (typeof window.rpClearMobileSession === 'function') window.rpClearMobileSession(false);
+        if (typeof window.rpSaveGoogleCache === 'function') window.rpSaveGoogleCache(user);
+        if (typeof window.rpCloseLoginOverlay === 'function') window.rpCloseLoginOverlay();
+        if (typeof window.rpOnGoogleLinkedSync === 'function') {
+          setTimeout(() => window.rpOnGoogleLinkedSync(user), 900);
+        }
         updateOfflineBadge();
         profileBox.classList.remove("hidden");
         profileBox.classList.add("flex");
@@ -8704,6 +9066,16 @@ window.__rpScrollResultTop = function () {
       } else {
         const stBadge = document.getElementById("st-sync-badge");
         if (stBadge) stBadge.classList.add("hidden");
+        if (window.__rpMobileSessionActive && typeof window.rpApplyMobileSessionUI === 'function') {
+          updateOfflineBadge();
+          window.rpApplyMobileSessionUI();
+          return;
+        }
+        if (window.__rpCachedGoogleUser && typeof window.rpApplyGoogleCacheUI === 'function') {
+          updateOfflineBadge();
+          window.rpApplyGoogleCacheUI();
+          return;
+        }
         updateOfflineBadge();
         profileBox.classList.add("hidden");
         profileBox.classList.remove("flex");
@@ -22072,6 +22444,949 @@ window.__rpScrollResultTop = function () {
       obs.observe(document.body, { childList: true, subtree: true });
     }
   }
+})();
+</script>
+
+<!-- RailPath Branded Login Page Overlay (Google + Mobile Number & PIN) -->
+<div aria-label="RailPath लॉग-इन" aria-modal="true" class="rp-hidden" id="rpLoginOverlay" role="dialog">
+  <div class="rp-login-card">
+    <button aria-label="बंद करें" class="rp-login-close" id="rpLoginCloseBtn" title="बंद करें" type="button">×</button>
+    <div class="rp-login-brand">
+      <img alt="RailPath" class="rp-login-logo" id="rpLoginLogoImg" src=""/>
+      <h2 class="rp-login-title">RailPath</h2>
+      <div class="rp-login-sub">RRB परीक्षा तैयारी — अपना खाता चुनें</div>
+    </div>
+
+    <button class="rp-google-btn" id="rpLoginGoogleBtn" type="button">
+      <svg aria-hidden="true" height="18" viewBox="0 0 24 24" width="18">
+        <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+        <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+        <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+        <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+      </svg>
+      <span>Google (Gmail) से लॉग-इन करें</span>
+    </button>
+
+    <div class="rp-login-divider"><span>या मोबाइल नंबर से</span></div>
+
+    <div class="rp-login-tabs" role="tablist">
+      <button class="rp-tab-btn active" id="rpTabLogin" role="tab" type="button">लॉग-इन करें</button>
+      <button class="rp-tab-btn" id="rpTabSignup" role="tab" type="button">नया खाता बनाएं</button>
+    </div>
+
+    <form id="rpMobileAuthForm" novalidate="">
+      <div class="rp-field" id="rpNameFieldWrap" style="display:none;">
+        <label for="rpMobileName">पूरा नाम</label>
+        <div class="rp-input-wrap">
+          <input autocomplete="name" class="rp-input" id="rpMobileName" maxlength="40" placeholder="जैसे: रोहित कुमार" type="text"/>
+        </div>
+      </div>
+
+      <div class="rp-field">
+        <label for="rpMobilePhone">10 अंकों का मोबाइल नंबर</label>
+        <div class="rp-input-wrap">
+          <span class="rp-prefix">+91</span>
+          <input autocomplete="tel-national" class="rp-input" id="rpMobilePhone" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="9876543210" type="tel"/>
+        </div>
+      </div>
+
+      <div class="rp-field">
+        <label for="rpMobilePin">4 अंकों का गुप्त PIN</label>
+        <div class="rp-input-wrap">
+          <input autocomplete="current-password" class="rp-input" id="rpMobilePin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="••••" type="password"/>
+        </div>
+      </div>
+
+      <button class="rp-submit-btn" id="rpMobileSubmitBtn" type="submit">मोबाइल से लॉग-इन करें</button>
+    </form>
+
+    <div class="rp-login-msg" id="rpLoginMsg" role="alert"></div>
+
+    <button class="rp-skip-btn" id="rpLoginSkipBtn" type="button">बिना लॉग-इन अभ्यास जारी रखें →</button>
+    <div class="rp-login-note">🔒 आपका PIN सुरक्षित SHA-256 एन्क्रिप्शन में सेव होता है। क्लाउड प्रोग्रेस सिंक के लिए Google लॉग-इन चुनें।</div>
+  </div>
+</div>
+
+
+<!-- Modal: Link Mobile Number & PIN to Google Account -->
+<div aria-label="मोबाइल नंबर लिंक करें" aria-modal="true" class="rp-hidden" id="rpLinkMobileModal" role="dialog" style="position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,0.55);backdrop-filter:blur(3px);">
+  <div class="rp-login-card" style="max-width:380px;">
+    <button aria-label="बंद करें" class="rp-login-close" id="rpLinkCloseBtn" type="button">×</button>
+    <div style="text-align:center;margin-bottom:14px;">
+      <div style="font-size:28px;line-height:1;">🔗</div>
+      <h3 style="font-size:18px;font-weight:800;margin:6px 0 2px;">मोबाइल नंबर लिंक करें</h3>
+      <div class="rp-login-sub" id="rpLinkSubText">इस Gmail खाते से मोबाइल नंबर + PIN जोड़ें ताकि दोनों में एक ही डेटा मिले</div>
+    </div>
+    <form id="rpLinkMobileForm" novalidate="">
+      <div class="rp-field">
+        <label for="rpLinkPhone">10 अंकों का मोबाइल नंबर</label>
+        <div class="rp-input-wrap">
+          <span class="rp-prefix">+91</span>
+          <input autocomplete="tel-national" class="rp-input" id="rpLinkPhone" inputmode="numeric" maxlength="10" placeholder="9876543210" type="tel"/>
+        </div>
+      </div>
+      <div class="rp-field">
+        <label for="rpLinkPin">4 अंकों का गुप्त PIN सेट करें</label>
+        <div class="rp-input-wrap">
+          <input autocomplete="new-password" class="rp-input" id="rpLinkPin" inputmode="numeric" maxlength="4" placeholder="••••" type="password"/>
+        </div>
+      </div>
+      <button class="rp-submit-btn" id="rpLinkSubmitBtn" type="submit">लिंक करें और डेटा जोड़ें</button>
+    </form>
+    <div class="rp-login-msg" id="rpLinkMsg" role="alert"></div>
+  </div>
+</div>
+<style>
+  #rpLinkMobileModal.rp-hidden { display: none !important; }
+</style>
+
+<script id="rpMobileLoginScript">
+(function initRailPathMobileLogin() {
+  const MOBILE_USERS_KEY = 'rp_mobile_users_v1';
+  const MOBILE_SESSION_KEY = 'rp_mobile_auth_session_v1';
+  const GOOGLE_CACHE_KEY = 'rp_google_auth_cache_v1';
+  const LOGIN_SKIP_KEY = 'rp_login_skipped_persist_v1';
+  const FIRESTORE_COLL = 'public_media';
+  const FIRESTORE_DOC = 'railpath_mobile_users';
+
+  let mode = 'login'; // 'login' | 'signup'
+
+  const overlay = document.getElementById('rpLoginOverlay');
+  const logoImg = document.getElementById('rpLoginLogoImg');
+  const closeBtn = document.getElementById('rpLoginCloseBtn');
+  const skipBtn = document.getElementById('rpLoginSkipBtn');
+  const googleBtn = document.getElementById('rpLoginGoogleBtn');
+  const tabLogin = document.getElementById('rpTabLogin');
+  const tabSignup = document.getElementById('rpTabSignup');
+  const nameWrap = document.getElementById('rpNameFieldWrap');
+  const nameInput = document.getElementById('rpMobileName');
+  const phoneInput = document.getElementById('rpMobilePhone');
+  const pinInput = document.getElementById('rpMobilePin');
+  const form = document.getElementById('rpMobileAuthForm');
+  const submitBtn = document.getElementById('rpMobileSubmitBtn');
+  const msgEl = document.getElementById('rpLoginMsg');
+
+  // Sync RailPath logo from sidebar or favicon
+  function syncLogo() {
+    if (!logoImg) return;
+    const sbLogo = document.getElementById('rpSidebarLogoImg');
+    if (sbLogo && sbLogo.src) {
+      logoImg.src = sbLogo.src;
+      return;
+    }
+    const fav = document.getElementById('rpFavicon');
+    if (fav && fav.href) logoImg.src = fav.href;
+  }
+  syncLogo();
+
+  function showMsg(text, kind) {
+    if (!msgEl) return;
+    msgEl.textContent = text || '';
+    msgEl.className = 'rp-login-msg' + (text ? (' ' + (kind || 'error')) : '');
+  }
+
+  function setMode(nextMode) {
+    mode = nextMode === 'signup' ? 'signup' : 'login';
+    if (tabLogin) tabLogin.classList.toggle('active', mode === 'login');
+    if (tabSignup) tabSignup.classList.toggle('active', mode === 'signup');
+    if (nameWrap) nameWrap.style.display = mode === 'signup' ? 'block' : 'none';
+    if (submitBtn) submitBtn.textContent = mode === 'signup' ? 'नया खाता बनाएं और लॉग-इन करें' : 'मोबाइल से लॉग-इन करें';
+    showMsg('', '');
+  }
+
+  function cleanPhone(v) {
+    return String(v || '').replace(/\D/g, '').slice(0, 10);
+  }
+
+  function cleanPin(v) {
+    return String(v || '').replace(/\D/g, '').slice(0, 4);
+  }
+
+  async function hashPin(pin) {
+    const raw = 'rp_pin_v1:' + cleanPin(pin);
+    try {
+      if (window.crypto && window.crypto.subtle) {
+        const enc = new TextEncoder().encode(raw);
+        const buf = await window.crypto.subtle.digest('SHA-256', enc);
+        const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        return 'sha256:' + hex;
+      }
+    } catch (e) {}
+    // Simple deterministic fallback for insecure origins
+    let h = 2166136261;
+    for (let i = 0; i < raw.length; i++) {
+      h ^= raw.charCodeAt(i);
+      h += (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24);
+    }
+    return 'fnv1:' + (h >>> 0).toString(16);
+  }
+
+  function getLocalUsers() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(MOBILE_USERS_KEY) || '{}');
+      return (parsed && typeof parsed === 'object') ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveLocalUsers(users) {
+    try {
+      localStorage.setItem(MOBILE_USERS_KEY, JSON.stringify(users || {}));
+    } catch (e) {}
+  }
+
+  async function syncUsersFromCloud() {
+    const local = getLocalUsers();
+    try {
+      if (navigator.onLine === false) return local;
+      if (!window.__rpGetFirebaseDb || !window.__rpGetFirebaseDb()) {
+        if (window.__rpTryInitFirebase) await window.__rpTryInitFirebase();
+      }
+      const fb = window.__rpGetFirebaseDb && window.__rpGetFirebaseDb();
+      if (!fb) return local;
+      const snap = await fb.getDoc(fb.doc(fb.db, FIRESTORE_COLL, FIRESTORE_DOC));
+      if (snap && snap.exists()) {
+        const data = snap.data();
+        const remote = (data && data.users && typeof data.users === 'object') ? data.users : {};
+        const merged = Object.assign({}, remote, local);
+        // Remote wins if newer updatedAt
+        Object.keys(remote).forEach((k) => {
+          if (!local[k] || (Number(remote[k].updatedAt || 0) >= Number(local[k].updatedAt || 0))) {
+            merged[k] = remote[k];
+          }
+        });
+        saveLocalUsers(merged);
+        return merged;
+      }
+    } catch (e) {
+      console.warn('Mobile users cloud sync skipped:', e);
+    }
+    return local;
+  }
+
+  async function pushUsersToCloud(users) {
+    try {
+      if (navigator.onLine === false) return;
+      if (!window.__rpGetFirebaseDb || !window.__rpGetFirebaseDb()) {
+        if (window.__rpTryInitFirebase) await window.__rpTryInitFirebase();
+      }
+      const fb = window.__rpGetFirebaseDb && window.__rpGetFirebaseDb();
+      if (!fb) return;
+      await fb.setDoc(fb.doc(fb.db, FIRESTORE_COLL, FIRESTORE_DOC), {
+        users: users,
+        updatedAt: Date.now()
+      }, { merge: true });
+    } catch (e) {
+      console.warn('Mobile users cloud push skipped:', e);
+    }
+  }
+
+  function getGoogleCache() {
+    try {
+      const c = JSON.parse(localStorage.getItem(GOOGLE_CACHE_KEY) || 'null');
+      return (c && (c.uid || c.email || c.displayName)) ? c : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function saveGoogleCache(user) {
+    if (!user) return;
+    const obj = {
+      uid: user.uid || '',
+      displayName: user.displayName || user.email || 'User',
+      email: user.email || '',
+      photoURL: user.photoURL || '',
+      loginAt: Date.now()
+    };
+    try { localStorage.setItem(GOOGLE_CACHE_KEY, JSON.stringify(obj)); } catch (e) {}
+    window.__rpCachedGoogleUser = obj;
+    try { localStorage.removeItem(LOGIN_SKIP_KEY); } catch (e) {}
+  }
+
+  function clearGoogleCache() {
+    try { localStorage.removeItem(GOOGLE_CACHE_KEY); } catch (e) {}
+    window.__rpCachedGoogleUser = null;
+  }
+
+  function applyGoogleCacheUI() {
+    const c = getGoogleCache();
+    window.__rpCachedGoogleUser = c;
+    if (window.__rpUpdateOfflineBadge) window.__rpUpdateOfflineBadge();
+    if (!c) return;
+    if (window.__rpIsGoogleSignedIn && window.__rpIsGoogleSignedIn()) return;
+
+    const displayName = c.displayName || c.email || 'User';
+    const initials = displayName.trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'U';
+    const isOffline = (navigator.onLine === false);
+
+    const profileBox = document.getElementById('user-profile-box');
+    if (profileBox) {
+      profileBox.classList.remove('hidden');
+      profileBox.classList.add('flex');
+    }
+    const userAvatarEl = document.getElementById('user-avatar');
+    const userAvatarFallback = document.getElementById('user-avatar-fallback');
+    if (c.photoURL && !isOffline && userAvatarEl) {
+      userAvatarEl.src = c.photoURL;
+      userAvatarEl.classList.remove('hidden');
+      if (userAvatarFallback) userAvatarFallback.classList.add('hidden');
+    } else {
+      if (userAvatarEl) userAvatarEl.classList.add('hidden');
+      if (userAvatarFallback) {
+        userAvatarFallback.textContent = initials;
+        userAvatarFallback.classList.remove('hidden');
+      }
+    }
+    const userNameEl = document.getElementById('user-name');
+    if (userNameEl) userNameEl.textContent = displayName;
+    const syncBadge = document.getElementById('cloud-sync-badge');
+    if (syncBadge) syncBadge.textContent = isOffline ? '📴 ऑफ़लाइन (लॉग-इन सक्रिय)' : '☁️ लॉग-इन सक्रिय';
+
+    const welcomeEl = document.getElementById('homeWelcomeHeading');
+    if (welcomeEl) welcomeEl.textContent = 'Welcome Back, ' + displayName + ' 👋';
+    const anaEl = document.getElementById('analyticsHeadingTitle');
+    if (anaEl) anaEl.textContent = '📊 ' + displayName + ' — विषय-वार प्रदर्शन एवं विश्लेषण';
+    const sbNameEl = document.getElementById('sbProfileName');
+    if (sbNameEl) sbNameEl.textContent = displayName;
+    const sbSubEl = document.getElementById('sbProfileSub');
+    if (sbSubEl) sbSubEl.textContent = c.email || 'RRB Exam Prep';
+    const sbInitEl = document.getElementById('sbProfileInitials');
+    if (sbInitEl) sbInitEl.textContent = initials;
+  }
+
+  function getMobileSession() {
+    try {
+      const s = JSON.parse(localStorage.getItem(MOBILE_SESSION_KEY) || 'null');
+      return (s && s.phone && s.name) ? s : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function applyMobileSessionUI() {
+    const sess = getMobileSession();
+    window.__rpMobileSessionActive = Boolean(sess);
+    if (window.__rpUpdateOfflineBadge) window.__rpUpdateOfflineBadge();
+    if (!sess) return;
+    if (window.__rpIsGoogleSignedIn && window.__rpIsGoogleSignedIn()) return;
+
+    const displayName = sess.name;
+    const maskedPhone = '+91 ' + sess.phone.slice(0, 5) + ' ' + sess.phone.slice(5);
+    const initials = displayName.trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'U';
+
+    const profileBox = document.getElementById('user-profile-box');
+    if (profileBox) {
+      profileBox.classList.remove('hidden');
+      profileBox.classList.add('flex');
+    }
+    const userAvatarEl = document.getElementById('user-avatar');
+    const userAvatarFallback = document.getElementById('user-avatar-fallback');
+    if (userAvatarEl) userAvatarEl.classList.add('hidden');
+    if (userAvatarFallback) {
+      userAvatarFallback.textContent = initials;
+      userAvatarFallback.classList.remove('hidden');
+    }
+    const userNameEl = document.getElementById('user-name');
+    if (userNameEl) userNameEl.textContent = displayName + ' (' + maskedPhone + ')';
+    const syncBadge = document.getElementById('cloud-sync-badge');
+    if (syncBadge) syncBadge.textContent = (navigator.onLine === false) ? '📴 ऑफ़लाइन (मोबाइल सेव)' : '☁️ मोबाइल क्लाउड सिंक';
+    if (typeof updateLinkMobileButton === 'function') updateLinkMobileButton(null);
+    const loginCountEl = document.getElementById('user-login-count');
+    if (loginCountEl) loginCountEl.textContent = '📱 लॉग-इन: ' + (sess.loginCount || 1) + ' बार';
+
+    const welcomeEl = document.getElementById('homeWelcomeHeading');
+    if (welcomeEl) welcomeEl.textContent = 'Welcome Back, ' + displayName + ' 👋';
+    const anaEl = document.getElementById('analyticsHeadingTitle');
+    if (anaEl) anaEl.textContent = '📊 ' + displayName + ' — विषय-वार प्रदर्शन एवं विश्लेषण';
+    const sbNameEl = document.getElementById('sbProfileName');
+    if (sbNameEl) sbNameEl.textContent = displayName;
+    const sbSubEl = document.getElementById('sbProfileSub');
+    if (sbSubEl) sbSubEl.textContent = maskedPhone;
+    const sbInitEl = document.getElementById('sbProfileInitials');
+    if (sbInitEl) sbInitEl.textContent = initials;
+  }
+
+  function clearMobileSession(resetUI) {
+    try { localStorage.removeItem(MOBILE_SESSION_KEY); } catch (e) {}
+    window.__rpMobileSessionActive = false;
+    if (typeof updateLinkMobileButton === 'function') updateLinkMobileButton(null);
+    if (resetUI) {
+      const profileBox = document.getElementById('user-profile-box');
+      if (profileBox) {
+        profileBox.classList.add('hidden');
+        profileBox.classList.remove('flex');
+      }
+      const welcomeEl = document.getElementById('homeWelcomeHeading');
+      if (welcomeEl) welcomeEl.textContent = 'Welcome Back 👋';
+      const anaEl = document.getElementById('analyticsHeadingTitle');
+      if (anaEl) anaEl.textContent = '📊 विषय-वार प्रदर्शन एवं विश्लेषण';
+      const sbNameEl = document.getElementById('sbProfileName');
+      if (sbNameEl) sbNameEl.textContent = 'Railway Aspirant';
+      const sbSubEl = document.getElementById('sbProfileSub');
+      if (sbSubEl) sbSubEl.textContent = 'RRB Exam Prep';
+      const sbInitEl = document.getElementById('sbProfileInitials');
+      if (sbInitEl) sbInitEl.textContent = 'RP';
+      if (window.__rpUpdateOfflineBadge) window.__rpUpdateOfflineBadge();
+      try { localStorage.removeItem(LOGIN_SKIP_KEY); } catch (e) {}
+      openLoginOverlay(false);
+    }
+  }
+
+  function openLoginOverlay(fromUserClick) {
+    if (!overlay) return;
+    syncLogo();
+    showMsg('', '');
+    overlay.classList.remove('rp-hidden');
+    if (fromUserClick) {
+      try { history.pushState({ rpLoginOverlay: true }, ''); } catch (e) {}
+    }
+  }
+
+  function closeLoginOverlay() {
+    if (!overlay) return;
+    overlay.classList.add('rp-hidden');
+  }
+
+  window.rpOpenLoginOverlay = openLoginOverlay;
+  window.rpCloseLoginOverlay = closeLoginOverlay;
+  window.rpApplyMobileSessionUI = applyMobileSessionUI;
+  window.rpClearMobileSession = clearMobileSession;
+  window.rpSaveGoogleCache = saveGoogleCache;
+  window.rpClearGoogleCache = clearGoogleCache;
+  window.rpApplyGoogleCacheUI = applyGoogleCacheUI;
+
+  if (phoneInput) phoneInput.addEventListener('input', () => {
+    phoneInput.value = cleanPhone(phoneInput.value);
+  });
+  if (pinInput) pinInput.addEventListener('input', () => {
+    pinInput.value = cleanPin(pinInput.value);
+  });
+
+  if (tabLogin) tabLogin.addEventListener('click', () => setMode('login'));
+  if (tabSignup) tabSignup.addEventListener('click', () => setMode('signup'));
+
+  if (closeBtn) closeBtn.addEventListener('click', () => {
+    try { localStorage.setItem(LOGIN_SKIP_KEY, '1'); } catch (e) {}
+    closeLoginOverlay();
+  });
+  if (skipBtn) skipBtn.addEventListener('click', () => {
+    try { localStorage.setItem(LOGIN_SKIP_KEY, '1'); } catch (e) {}
+    closeLoginOverlay();
+  });
+
+  if (googleBtn) googleBtn.addEventListener('click', async () => {
+    showMsg('Google लॉग-इन खुल रहा है...', 'ok');
+    googleBtn.disabled = true;
+    try {
+      const res = await (window.__rpTriggerGoogleLogin ? window.__rpTriggerGoogleLogin() : { ok: false, error: 'लॉग-इन मॉड्यूल लोड हो रहा है, कुछ सेकंड बाद प्रयास करें।' });
+      if (res && res.ok) {
+        if (!res.redirecting) closeLoginOverlay();
+      } else if (res && res.error) {
+        showMsg(res.error, 'error');
+      }
+    } finally {
+      googleBtn.disabled = false;
+    }
+  });
+
+  if (form) form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const phone = cleanPhone(phoneInput ? phoneInput.value : '');
+    const pin = cleanPin(pinInput ? pinInput.value : '');
+    const name = (nameInput ? nameInput.value : '').trim();
+
+    if (mode === 'signup' && name.length < 2) {
+      showMsg('कृपया अपना सही पूरा नाम लिखें।', 'error');
+      if (nameInput) nameInput.focus();
+      return;
+    }
+    if (phone.length !== 10) {
+      showMsg('कृपया 10 अंकों का सही मोबाइल नंबर डालें।', 'error');
+      if (phoneInput) phoneInput.focus();
+      return;
+    }
+    if (pin.length !== 4) {
+      showMsg('कृपया 4 अंकों का PIN डालें।', 'error');
+      if (pinInput) pinInput.focus();
+      return;
+    }
+
+    submitBtn.disabled = true;
+    showMsg(mode === 'signup' ? 'खाता बनाया जा रहा है...' : 'जांचा जा रहा है...', 'ok');
+
+    try {
+      const pinHash = await hashPin(pin);
+      const users = await syncUsersFromCloud();
+      const existing = users[phone];
+
+      if (mode === 'signup') {
+        if (existing) {
+          showMsg('यह मोबाइल नंबर पहले से रजिस्टर्ड है। कृपया "लॉग-इन करें" टैब चुनें।', 'error');
+          setTimeout(() => setMode('login'), 900);
+          return;
+        }
+        const now = Date.now();
+        users[phone] = {
+          name: name,
+          phone: phone,
+          pinHash: pinHash,
+          loginCount: 1,
+          createdAt: now,
+          updatedAt: now
+        };
+        saveLocalUsers(users);
+        pushUsersToCloud(users);
+        const sess = { name: name, phone: phone, loginCount: 1, loginAt: now };
+        localStorage.setItem(MOBILE_SESSION_KEY, JSON.stringify(sess));
+        try { localStorage.removeItem(LOGIN_SKIP_KEY); } catch (e) {}
+        applyMobileSessionUI();
+        await saveMobileProgress(true, phone);
+        updateLinkMobileButton(null);
+        showMsg('स्वागत है, ' + name + '! खाता बन गया।', 'ok');
+        setTimeout(() => closeLoginOverlay(), 450);
+      } else {
+        if (!existing) {
+          showMsg('यह नंबर अभी रजिस्टर्ड नहीं है। कृपया "नया खाता बनाएं" चुनें।', 'error');
+          return;
+        }
+        if (existing.pinHash !== pinHash) {
+          showMsg('गलत 4 अंकों का PIN! कृपया दोबारा प्रयास करें।', 'error');
+          if (pinInput) { pinInput.value = ''; pinInput.focus(); }
+          return;
+        }
+        const now = Date.now();
+        const nextCount = Number(existing.loginCount || 0) + 1;
+        existing.loginCount = nextCount;
+        existing.updatedAt = now;
+        users[phone] = existing;
+        saveLocalUsers(users);
+        pushUsersToCloud(users);
+        const sess = { name: existing.name, phone: phone, loginCount: nextCount, loginAt: now };
+        localStorage.setItem(MOBILE_SESSION_KEY, JSON.stringify(sess));
+        try { localStorage.removeItem(LOGIN_SKIP_KEY); } catch (e) {}
+        applyMobileSessionUI();
+        await loadMobileProgress(phone, false);
+        updateLinkMobileButton(null);
+        showMsg('स्वागत है, ' + existing.name + '!', 'ok');
+        setTimeout(() => closeLoginOverlay(), 350);
+      }
+    } catch (err) {
+      console.error('Mobile login error:', err);
+      showMsg('लॉग-इन में समस्या आई। कृपया पुनः प्रयास करें।', 'error');
+    } finally {
+      submitBtn.disabled = false;
+    }
+  });
+
+  // Close login overlay on Android/Browser back button if open
+  window.addEventListener('popstate', () => {
+    if (overlay && !overlay.classList.contains('rp-hidden')) {
+      closeLoginOverlay();
+    }
+  });
+
+
+  const MOBILE_PROG_PREFIX = 'rp_mobile_prog_local_';
+  const MOBILE_PROG_DOC_PREFIX = 'rp_mobile_prog_';
+  const LINKED_PHONE_KEY = 'rp_linked_mobile_phone_v1';
+  const PENDING_LINK_PHONE_KEY = 'rp_pending_link_phone_v1';
+
+  function updateLinkGmailButton() {
+    const btn = document.getElementById('btn-link-gmail');
+    const txt = document.getElementById('btn-link-gmail-text');
+    if (!btn) return;
+    const isGoogle = window.__rpIsGoogleSignedIn && window.__rpIsGoogleSignedIn();
+    const sess = getMobileSession();
+    if (isGoogle || !sess || !sess.phone) {
+      btn.classList.add('hidden');
+      btn.classList.remove('flex');
+      return;
+    }
+    btn.classList.remove('hidden');
+    btn.classList.add('flex');
+    const users = getLocalUsers();
+    const u = users[sess.phone];
+    if (txt) {
+      if (u && u.linkedEmail) {
+        txt.textContent = 'लिंक्ड: ' + u.linkedEmail;
+      } else {
+        txt.textContent = 'Gmail जोड़ें / लिंक करें';
+      }
+    }
+  }
+
+  function safeJsonParse(raw, fallback) {
+    try { return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; }
+  }
+
+  function buildProgressSnapshot() {
+    let prog = {};
+    let prac = {};
+    try {
+      if (typeof state !== 'undefined' && state) {
+        prog = (state.progress && typeof state.progress === 'object') ? state.progress : {};
+        prac = (state.practiceProgress && typeof state.practiceProgress === 'object') ? state.practiceProgress : {};
+      }
+    } catch (e) {}
+    return {
+      progress: prog,
+      practiceProgress: prac,
+      sciMock: safeJsonParse(localStorage.getItem('rrb_sci_mock_20_35_v1'), null),
+      ntpcProg: safeJsonParse(localStorage.getItem('rrb_ntpc_2026_prog_v1'), null),
+      updatedAt: Date.now()
+    };
+  }
+
+  function applyProgressSnapshot(snap, mergeWithCurrent) {
+    if (!snap || typeof snap !== 'object') return false;
+    try {
+      if (typeof state !== 'undefined' && state) {
+        const nextProg = mergeWithCurrent ? Object.assign({}, state.progress || {}, snap.progress || {}) : (snap.progress || {});
+        const nextPrac = mergeWithCurrent ? Object.assign({}, state.practiceProgress || {}, snap.practiceProgress || {}) : (snap.practiceProgress || {});
+        state.progress = nextProg;
+        state.practiceProgress = nextPrac;
+        try { localStorage.setItem('rrb-prep-v2', JSON.stringify(state)); } catch (e) {}
+      }
+      if (snap.sciMock !== undefined && snap.sciMock !== null) {
+        try { localStorage.setItem('rrb_sci_mock_20_35_v1', JSON.stringify(snap.sciMock)); } catch (e) {}
+      } else if (!mergeWithCurrent) {
+        try { localStorage.removeItem('rrb_sci_mock_20_35_v1'); } catch (e) {}
+      }
+      if (snap.ntpcProg !== undefined && snap.ntpcProg !== null) {
+        try { localStorage.setItem('rrb_ntpc_2026_prog_v1', JSON.stringify(snap.ntpcProg)); } catch (e) {}
+      } else if (!mergeWithCurrent) {
+        try { localStorage.removeItem('rrb_ntpc_2026_prog_v1'); } catch (e) {}
+      }
+      if (typeof renderHome === 'function') renderHome();
+      if (typeof window.renderNtpcSection === 'function') window.renderNtpcSection();
+      return true;
+    } catch (e) {
+      console.warn('Apply snapshot error:', e);
+      return false;
+    }
+  }
+
+  async function saveMobileProgress(forcePush, explicitPhone) {
+    const sess = getMobileSession();
+    const phone = explicitPhone || (sess && sess.phone);
+    if (!phone) return false;
+    const snap = buildProgressSnapshot();
+    try { localStorage.setItem(MOBILE_PROG_PREFIX + phone, JSON.stringify(snap)); } catch (e) {}
+
+    const syncBadge = document.getElementById('cloud-sync-badge');
+    if (navigator.onLine === false) {
+      if (syncBadge && !explicitPhone) syncBadge.textContent = '📴 ऑफ़लाइन (लोकल सेव)';
+      return true;
+    }
+    try {
+      if (!window.__rpGetFirebaseDb || !window.__rpGetFirebaseDb()) {
+        if (window.__rpTryInitFirebase) await window.__rpTryInitFirebase();
+      }
+      const fb = window.__rpGetFirebaseDb && window.__rpGetFirebaseDb();
+      if (!fb) {
+        if (syncBadge && !explicitPhone) syncBadge.textContent = '📴 मोबाइल लॉग-इन (लोकल सेव)';
+        return true;
+      }
+      await fb.setDoc(fb.doc(fb.db, FIRESTORE_COLL, MOBILE_PROG_DOC_PREFIX + phone), snap, { merge: false });
+      if (syncBadge && !explicitPhone) syncBadge.textContent = '☁️ मोबाइल सिंक्ड';
+      return true;
+    } catch (e) {
+      console.warn('Mobile progress cloud save skipped:', e);
+      if (syncBadge && !explicitPhone) syncBadge.textContent = '⚠️ लोकल सेव (सिंक बाकी)';
+      return false;
+    }
+  }
+
+  async function loadMobileProgress(phone, mergeWithCurrent) {
+    if (!phone) return null;
+    const localSnap = safeJsonParse(localStorage.getItem(MOBILE_PROG_PREFIX + phone), null);
+    let remoteSnap = null;
+    try {
+      if (navigator.onLine !== false) {
+        if (!window.__rpGetFirebaseDb || !window.__rpGetFirebaseDb()) {
+          if (window.__rpTryInitFirebase) await window.__rpTryInitFirebase();
+        }
+        const fb = window.__rpGetFirebaseDb && window.__rpGetFirebaseDb();
+        if (fb) {
+          const d = await fb.getDoc(fb.doc(fb.db, FIRESTORE_COLL, MOBILE_PROG_DOC_PREFIX + phone));
+          if (d && d.exists()) remoteSnap = d.data();
+        }
+      }
+    } catch (e) {
+      console.warn('Mobile progress cloud load skipped:', e);
+    }
+    let chosen = null;
+    if (remoteSnap && localSnap) {
+      chosen = Number(remoteSnap.updatedAt || 0) >= Number(localSnap.updatedAt || 0) ? remoteSnap : localSnap;
+    } else {
+      chosen = remoteSnap || localSnap;
+    }
+    if (chosen) {
+      applyProgressSnapshot(chosen, Boolean(mergeWithCurrent));
+      try { localStorage.setItem(MOBILE_PROG_PREFIX + phone, JSON.stringify(chosen)); } catch (e) {}
+    } else if (!mergeWithCurrent) {
+      applyProgressSnapshot({ progress: {}, practiceProgress: {}, sciMock: null, ntpcProg: null, updatedAt: Date.now() }, false);
+    }
+    return chosen;
+  }
+
+  async function mirrorLinkedMobileProgress(phone) {
+    if (!phone || navigator.onLine === false) return;
+    return await saveMobileProgress(true, phone);
+  }
+
+  function updateLinkMobileButton(linkedPhone) {
+    const btn = document.getElementById('btn-link-mobile');
+    const txt = document.getElementById('btn-link-mobile-text');
+    if (!btn) return;
+    const isGoogle = window.__rpIsGoogleSignedIn && window.__rpIsGoogleSignedIn();
+    if (typeof updateLinkGmailButton === 'function') updateLinkGmailButton();
+    if (!isGoogle) {
+      btn.classList.add('hidden');
+      btn.classList.remove('flex');
+      return;
+    }
+    btn.classList.remove('hidden');
+    btn.classList.add('flex');
+    if (txt) {
+      if (linkedPhone) {
+        txt.textContent = 'लिंक्ड: +91 ' + linkedPhone.slice(0, 5) + ' ' + linkedPhone.slice(5);
+      } else {
+        txt.textContent = 'मोबाइल नंबर लिंक करें';
+      }
+    }
+  }
+
+  async function onGoogleLinkedSync(user) {
+    if (!user || !user.uid) return;
+    let pendingPhone = null;
+    try {
+      pendingPhone = window.__rpPendingLinkFromPhone || localStorage.getItem(PENDING_LINK_PHONE_KEY) || null;
+      window.__rpPendingLinkFromPhone = null;
+      localStorage.removeItem(PENDING_LINK_PHONE_KEY);
+    } catch (e) {}
+    if (pendingPhone) {
+      try {
+        const users = await syncUsersFromCloud();
+        const existing = users[pendingPhone];
+        if (existing) {
+          if (existing.linkedUid && existing.linkedUid !== user.uid) {
+            alert('यह मोबाइल नंबर पहले से किसी दूसरे Gmail खाते से जुड़ा है।');
+          } else {
+            existing.linkedUid = user.uid;
+            existing.linkedEmail = user.email || '';
+            existing.updatedAt = Date.now();
+            users[pendingPhone] = existing;
+            saveLocalUsers(users);
+            await pushUsersToCloud(users);
+            try { localStorage.setItem(LINKED_PHONE_KEY + '_' + user.uid, pendingPhone); } catch (e) {}
+            window.__rpLinkedMobilePhone = pendingPhone;
+            await loadMobileProgress(pendingPhone, true);
+            if (typeof window.saveProgressToCloud === 'function') {
+              await window.saveProgressToCloud();
+            }
+            updateLinkMobileButton(pendingPhone);
+            alert('✅ आपका मोबाइल नंबर (+91 ' + pendingPhone + ') अब ' + (user.email || 'Gmail') + ' से सफलतापूर्वक जुड़ गया है!');
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Pending mobile->Gmail link error:', e);
+      }
+    }
+    let linkedPhone = null;
+    try { linkedPhone = localStorage.getItem(LINKED_PHONE_KEY + '_' + user.uid) || null; } catch (e) {}
+    try {
+      const users = await syncUsersFromCloud();
+      Object.keys(users).forEach((p) => {
+        if (users[p] && users[p].linkedUid === user.uid) {
+          linkedPhone = p;
+        }
+      });
+    } catch (e) {}
+    window.__rpLinkedMobilePhone = linkedPhone;
+    if (linkedPhone) {
+      try { localStorage.setItem(LINKED_PHONE_KEY + '_' + user.uid, linkedPhone); } catch (e) {}
+      // Merge any newer progress saved from mobile login into Google session
+      const localMob = await loadMobileProgress(linkedPhone, true);
+      if (localMob && typeof window.saveProgressToCloud === 'function') {
+        setTimeout(() => window.saveProgressToCloud && window.saveProgressToCloud(), 800);
+      }
+    }
+    updateLinkMobileButton(linkedPhone);
+  }
+
+  window.rpSaveMobileProgress = saveMobileProgress;
+  window.rpLoadMobileProgress = loadMobileProgress;
+  window.rpMirrorLinkedMobileProgress = mirrorLinkedMobileProgress;
+  window.rpOnGoogleLinkedSync = onGoogleLinkedSync;
+  window.rpUpdateLinkMobileButton = updateLinkMobileButton;
+
+  // Wire Link Mobile modal for Google users
+  const linkBtn = document.getElementById('btn-link-mobile');
+  const linkModal = document.getElementById('rpLinkMobileModal');
+  const linkCloseBtn = document.getElementById('rpLinkCloseBtn');
+  const linkForm = document.getElementById('rpLinkMobileForm');
+  const linkPhoneInput = document.getElementById('rpLinkPhone');
+  const linkPinInput = document.getElementById('rpLinkPin');
+  const linkMsg = document.getElementById('rpLinkMsg');
+  const linkSubmitBtn = document.getElementById('rpLinkSubmitBtn');
+
+  function showLinkMsg(text, kind) {
+    if (!linkMsg) return;
+    linkMsg.textContent = text || '';
+    linkMsg.className = 'rp-login-msg' + (text ? (' ' + (kind || 'error')) : '');
+  }
+
+  if (linkPhoneInput) linkPhoneInput.addEventListener('input', () => {
+    linkPhoneInput.value = cleanPhone(linkPhoneInput.value);
+  });
+  if (linkPinInput) linkPinInput.addEventListener('input', () => {
+    linkPinInput.value = cleanPin(linkPinInput.value);
+  });
+  if (linkBtn) linkBtn.addEventListener('click', () => {
+    const pm = document.getElementById('user-profile-menu');
+    if (pm) pm.classList.add('hidden');
+    if (linkPhoneInput && window.__rpLinkedMobilePhone) linkPhoneInput.value = window.__rpLinkedMobilePhone;
+    showLinkMsg('', '');
+    if (linkModal) linkModal.classList.remove('rp-hidden');
+  });
+  if (linkCloseBtn) linkCloseBtn.addEventListener('click', () => {
+    if (linkModal) linkModal.classList.add('rp-hidden');
+  });
+  if (linkForm) linkForm.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const gUser = window.__rpGetCurrentGoogleUser && window.__rpGetCurrentGoogleUser();
+    if (!gUser || !gUser.uid) {
+      showLinkMsg('कृपया पहले Google से लॉग-इन करें।', 'error');
+      return;
+    }
+    const phone = cleanPhone(linkPhoneInput ? linkPhoneInput.value : '');
+    const pin = cleanPin(linkPinInput ? linkPinInput.value : '');
+    if (phone.length !== 10) {
+      showLinkMsg('कृपया 10 अंकों का सही मोबाइल नंबर डालें।', 'error');
+      return;
+    }
+    if (pin.length !== 4) {
+      showLinkMsg('कृपया 4 अंकों का PIN डालें।', 'error');
+      return;
+    }
+    linkSubmitBtn.disabled = true;
+    showLinkMsg('लिंक किया जा रहा है...', 'ok');
+    try {
+      const pinHash = await hashPin(pin);
+      const users = await syncUsersFromCloud();
+      const existing = users[phone];
+      if (existing && existing.linkedUid && existing.linkedUid !== gUser.uid) {
+        showLinkMsg('यह मोबाइल नंबर पहले से किसी दूसरे Gmail खाते से जुड़ा है।', 'error');
+        return;
+      }
+      const now = Date.now();
+      users[phone] = {
+        name: gUser.displayName || (existing && existing.name) || gUser.email || 'User',
+        phone: phone,
+        pinHash: pinHash,
+        linkedUid: gUser.uid,
+        linkedEmail: gUser.email || '',
+        loginCount: Number((existing && existing.loginCount) || 1),
+        createdAt: Number((existing && existing.createdAt) || now),
+        updatedAt: now
+      };
+      saveLocalUsers(users);
+      await pushUsersToCloud(users);
+      window.__rpLinkedMobilePhone = phone;
+      try { localStorage.setItem(LINKED_PHONE_KEY + '_' + gUser.uid, phone); } catch (e) {}
+      // Push current Google progress to linked mobile doc so both have the same data immediately
+      await saveMobileProgress(true, phone);
+      updateLinkMobileButton(phone);
+      showLinkMsg('सफलतापूर्वक लिंक हो गया! अब Google या मोबाइल दोनों से एक ही डेटा खुलेगा।', 'ok');
+      setTimeout(() => { if (linkModal) linkModal.classList.add('rp-hidden'); }, 900);
+    } catch (e) {
+      console.error('Link mobile error:', e);
+      showLinkMsg('लिंक करने में समस्या आई। इंटरनेट जाँचें और दोबारा प्रयास करें।', 'error');
+    } finally {
+      linkSubmitBtn.disabled = false;
+    }
+  });
+
+  // Wire "Gmail जोड़ें / लिंक करें" button for mobile-logged-in users
+  const linkGmailBtn = document.getElementById('btn-link-gmail');
+  if (linkGmailBtn) {
+    linkGmailBtn.addEventListener('click', async () => {
+      const sess = getMobileSession();
+      if (!sess || !sess.phone) return;
+      const pm = document.getElementById('user-profile-menu');
+      if (pm) pm.classList.add('hidden');
+      if (navigator.onLine === false) {
+        alert('Gmail जोड़ने के लिए कृपया इंटरनेट चालू करें।');
+        return;
+      }
+      // Save latest mobile progress before launching Google Sign-In
+      try { await saveMobileProgress(true, sess.phone); } catch (e) {}
+      window.__rpPendingLinkFromPhone = sess.phone;
+      try { localStorage.setItem(PENDING_LINK_PHONE_KEY, sess.phone); } catch (e) {}
+      if (window.__rpTriggerGoogleLogin) {
+        const res = await window.__rpTriggerGoogleLogin();
+        if (res && !res.ok) {
+          window.__rpPendingLinkFromPhone = null;
+          try { localStorage.removeItem(PENDING_LINK_PHONE_KEY); } catch (e) {}
+          alert(res.error || 'Google लॉग-इन नहीं हो पाया।');
+        }
+      }
+    });
+  }
+  window.rpUpdateLinkGmailButton = updateLinkGmailButton;
+
+  // Wire manual "अभी सिंक करें" button for mobile users
+  const manualSyncBtn = document.getElementById('btn-cloud-sync-now');
+  if (manualSyncBtn) {
+    manualSyncBtn.addEventListener('click', async () => {
+      if (window.__rpMobileSessionActive && !(window.__rpIsGoogleSignedIn && window.__rpIsGoogleSignedIn())) {
+        const sess = getMobileSession();
+        if (sess && sess.phone) {
+          const pm = document.getElementById('user-profile-menu');
+          if (pm) pm.classList.add('hidden');
+          await loadMobileProgress(sess.phone, true);
+          await saveMobileProgress(true, sess.phone);
+        }
+      }
+    });
+  }
+
+  // Hide Link Mobile button when switching to Mobile session
+
+  // Apply existing mobile session OR cached Google session on load (works fully offline until explicit logout)
+  const existingSess = getMobileSession();
+  const cachedGoogle = getGoogleCache();
+  window.__rpCachedGoogleUser = cachedGoogle;
+  if (existingSess) {
+    applyMobileSessionUI();
+    closeLoginOverlay();
+  } else if (cachedGoogle) {
+    applyGoogleCacheUI();
+    closeLoginOverlay();
+  } else {
+    let skipped = false;
+    try { skipped = localStorage.getItem(LOGIN_SKIP_KEY) === '1'; } catch (e) {}
+    if (!skipped) {
+      setTimeout(() => {
+        if (!(window.__rpIsGoogleSignedIn && window.__rpIsGoogleSignedIn()) && !getMobileSession() && !getGoogleCache()) {
+          openLoginOverlay(false);
+        }
+      }, 450);
+    }
+  }
+  window.addEventListener('offline', () => {
+    if (getMobileSession()) applyMobileSessionUI();
+    else if (getGoogleCache()) applyGoogleCacheUI();
+  });
+  window.addEventListener('online', () => {
+    const ms = getMobileSession();
+    if (ms) { applyMobileSessionUI(); saveMobileProgress(true, ms.phone); }
+    else if (getGoogleCache()) applyGoogleCacheUI();
+  });
 })();
 </script>
 </body></html>
