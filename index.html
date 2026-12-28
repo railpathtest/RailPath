@@ -463,7 +463,7 @@
     body.dark-mode svg:not(.q-html svg):not(.sol-html svg) { color: inherit !important; }
 
   /* Full-page RRB Group D 70-Day Study Plan — Light / Dark / Sepia */
-  .rp-plan-page { background: #f1f5f9; color: #0f172a; min-height: 100vh; min-height: 100dvh; height: auto; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior-y: contain; }
+  .rp-plan-page { background: #f1f5f9; color: #0f172a; position: fixed; inset: 0; z-index: 40; width: 100%; height: 100vh; height: 100dvh; overflow-y: auto !important; overflow-x: hidden !important; -webkit-overflow-scrolling: touch !important; touch-action: pan-y !important; }
   .rp-plan-header { background: rgba(255,255,255,0.95); border-color: #e2e8f0; }
   .rp-plan-title { color: #0f172a; }
   .rp-plan-muted { color: #64748b; }
@@ -11762,7 +11762,7 @@ window.__rpScrollResultTop = function () {
 </main>
 </div>
 <!-- Full-Page RRB Group D 70-Day Study Plan View -->
-<div class="hidden min-h-screen rp-plan-page pb-24" id="rpGroupDPlanView" style="overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;">
+<div class="hidden rp-plan-page pb-24" id="rpGroupDPlanView" style="position:fixed;inset:0;z-index:40;width:100%;height:100dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;">
   <header class="sticky top-0 z-30 rp-plan-header backdrop-blur border-b px-3 sm:px-5 py-2.5">
     <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
@@ -22219,6 +22219,8 @@ window.__rpScrollResultTop = function () {
       if (inlineCard) inlineCard.classList.add('hidden');
       if (hv) hv.classList.add('hidden');
       if (pv) {
+document.documentElement.classList.remove('overflow-hidden');
+        document.body.classList.remove('overflow-hidden');
         document.documentElement.style.overflow = '';
         document.documentElement.style.overflowY = 'auto';
         document.body.style.overflow = '';
@@ -22237,6 +22239,8 @@ window.__rpScrollResultTop = function () {
       window.__rpReturnToPlan = false;
       const hv = document.getElementById('homeView');
       const pv = document.getElementById('rpGroupDPlanView');
+      document.documentElement.classList.remove('overflow-hidden');
+      document.body.classList.remove('overflow-hidden');
       if (pv) pv.classList.add('hidden');
       if (hv) hv.classList.remove('hidden');
       window.scrollTo(0, 0);
@@ -22310,11 +22314,13 @@ window.__rpScrollResultTop = function () {
     document.getElementById('homeView')?.classList.add('hidden');
     const pv = document.getElementById('rpGroupDPlanView');
     if (pv) {
-      document.documentElement.style.overflow = '';
-      document.documentElement.style.overflowY = 'auto';
-      document.body.style.overflow = '';
-      document.body.style.overflowY = 'auto';
-      document.body.style.touchAction = 'pan-y';
+document.documentElement.classList.remove('overflow-hidden');
+        document.body.classList.remove('overflow-hidden');
+        document.documentElement.style.overflow = '';
+        document.documentElement.style.overflowY = 'auto';
+        document.body.style.overflow = '';
+        document.body.style.overflowY = 'auto';
+        document.body.style.touchAction = 'pan-y';
       pv.classList.remove('hidden');
       autoAdvanceDayIfDone(openDay || 1, loadDone());
       renderPlan();
