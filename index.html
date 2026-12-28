@@ -23776,6 +23776,18 @@ window.__rpScrollResultTop = function () {
   if (existingSess) {
     applyMobileSessionUI();
     closeLoginOverlay();
+    // Auto-pull latest cloud progress on page reload (merge mode) without pressing Sync
+    if (navigator.onLine !== false) {
+      setTimeout(() => {
+        const cur = getMobileSession();
+        if (cur && cur.phone && !(window.__rpIsGoogleSignedIn && window.__rpIsGoogleSignedIn())) {
+          loadMobileProgress(cur.phone, true).then(() => {
+            const syncBadge = document.getElementById('cloud-sync-badge');
+            if (syncBadge && navigator.onLine !== false) syncBadge.textContent = '☁️ मोबाइल सिंक्ड';
+          }).catch(() => {});
+        }
+      }, 1200);
+    }
   } else if (cachedGoogle) {
     applyGoogleCacheUI();
     closeLoginOverlay();
@@ -23796,7 +23808,12 @@ window.__rpScrollResultTop = function () {
   });
   window.addEventListener('online', () => {
     const ms = getMobileSession();
-    if (ms) { applyMobileSessionUI(); saveMobileProgress(true, ms.phone); }
+    if (ms) {
+      applyMobileSessionUI();
+      loadMobileProgress(ms.phone, true)
+        .then(() => saveMobileProgress(true, ms.phone))
+        .catch(() => {});
+    }
     else if (getGoogleCache()) applyGoogleCacheUI();
   });
 
