@@ -682,15 +682,11 @@
       border: none !important;
       border-radius: 0 !important;
     }
-    /* ALL MODES (Light, Dark, Sepia): Force EVERY SVG diagram element to active text color (currentColor) with transparent fills */
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg,
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg * {
-      color: inherit !important;
-    }
+    /* ALL MODES (Light, Dark, Sepia): Preserve multi-color SVG diagrams with transparent backgrounds */
     :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg {
       background: transparent !important;
       background-color: transparent !important;
-      border-color: currentColor !important;
+      color: inherit !important;
       width: calc(var(--q-font-size, 18px) * 20) !important;
       max-width: 100% !important;
       max-height: calc(var(--q-font-size, 18px) * 18) !important;
@@ -705,26 +701,22 @@
         max-height: min(calc(var(--q-font-size, 18px) * 15), 52vh) !important;
       }
     }
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(text, tspan) {
+    /* Dark Mode safety net ONLY for legacy hardcoded dark colors — leaves vibrant multi-color SVGs untouched */
+    body.dark-mode :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is([fill="#0f172a"], [fill="#1e293b"], [fill="#334155"], [fill="#475569"], [fill="#000"], [fill="#000000"], [fill="#111827"]) {
       fill: currentColor !important;
-      stroke: none !important;
     }
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(line, polyline) {
-      stroke: currentColor !important;
-      fill: none !important;
-    }
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(path, circle, ellipse, rect, polygon) {
-      fill: none !important;
-    }
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(path, circle, ellipse, rect, polygon)[stroke]:not([stroke="none"]):not([stroke="transparent"]) {
+    body.dark-mode :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is([stroke="#0f172a"], [stroke="#1e293b"], [stroke="#334155"], [stroke="#475569"], [stroke="#000"], [stroke="#000000"], [stroke="#111827"]) {
       stroke: currentColor !important;
     }
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(marker path, marker polygon, marker circle) {
-      fill: currentColor !important;
-      stroke: none !important;
+    body.dark-mode :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg rect:is([fill="#fff"], [fill="#ffffff"])[x="0"][y="0"] {
+      fill: transparent !important;
     }
-    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg circle:is([r="1"], [r="1.5"], [r="2"], [r="2.5"], [r="3"], [r="3.5"], [r="4"], [r="4.5"], [r="5"]) {
-      fill: currentColor !important;
+    body.sepia-mode :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg rect:is([fill="#fff"], [fill="#ffffff"])[x="0"][y="0"] {
+      fill: transparent !important;
+    }
+    /* Keep explicit white text legible on transparent/light backgrounds in Light & Sepia if not over a dark fill */
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(text, tspan)[fill="currentColor"] {
+      fill: currentColor;
     }
     body.dark-mode .sol-html table, body.dark-mode #practiceSolBox table, body.dark-mode #solText table, body.dark-mode #reviewList table,
     body.sepia-mode .sol-html table, body.sepia-mode #practiceSolBox table, body.sepia-mode #solText table, body.sepia-mode #reviewList table {
