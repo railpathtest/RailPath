@@ -7132,7 +7132,13 @@ window.__rpScrollResultTop = function () {
           signInWithRedirect = authMod.signInWithRedirect;
           signOut = authMod.signOut;
           onAuthStateChanged = authMod.onAuthStateChanged;
-          db = fsMod.getFirestore(app);
+          try {
+            db = fsMod.initializeFirestore
+              ? fsMod.initializeFirestore(app, { experimentalAutoDetectLongPolling: true })
+              : fsMod.getFirestore(app);
+          } catch (_fsInitErr) {
+            db = fsMod.getFirestore(app);
+          }
           doc = fsMod.doc;
           getDoc = fsMod.getDoc;
           setDoc = fsMod.setDoc;
@@ -7262,7 +7268,7 @@ window.__rpScrollResultTop = function () {
           if (_rpSyncProgTimer) { clearInterval(_rpSyncProgTimer); _rpSyncProgTimer = null; }
           _rpSyncWatchdogTimer = null;
           setSyncStatus(navigator.onLine === false ? "📴 ऑफलाइन (लोकल सेव)" : "⚠️ सिंक धीमा / टाइमआउट — पुनः प्रयास करें");
-        }, 45000);
+        }, 90000);
       } else if (isError) {
         _rpSyncPct = 100;
         updateSyncProgressLine(100, 'bg-rose-500', true);
@@ -7303,8 +7309,19 @@ window.__rpScrollResultTop = function () {
       }
       const admBadge = document.getElementById("admCloudSyncBadge");
       if (admBadge) {
+        if (!admBadge.__rpRetryWired) {
+          admBadge.__rpRetryWired = true;
+          admBadge.style.cursor = 'pointer';
+          admBadge.addEventListener('click', () => {
+            const curTxt = admBadge.textContent || '';
+            if (curTxt.includes('⏳')) return;
+            if (typeof window.saveProgressToCloud === 'function') {
+              window.saveProgressToCloud();
+            }
+          });
+        }
         admBadge.textContent = cleanText;
-        admBadge.title = cleanText;
+        admBadge.title = (isError ? cleanText + ' (रीट्राई करने के लिए टैप करें)' : cleanText);
         if (cleanText.includes('⏳')) {
           admBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap truncate max-w-[185px] sm:max-w-none';
         } else if (cleanText.includes('⚠️') || cleanText.includes('त्रुटि')) {
@@ -7671,8 +7688,16 @@ window.__rpScrollResultTop = function () {
         const baseMeta = { categories: cats, deletedCatIds: delCats, categoryOverrides: catOv, categoryOrder: catOrd, testOverrides: testOv, testOrder: testOrd, subjectOrder: subjOrd, customSubjects: customSubjs, boxTitles: boxTitles, updatedAt: nowTs };
         if (Array.isArray(deletedIds)) baseMeta.deletedIds = deletedIds;
         const cleanMeta = JSON.parse(JSON.stringify(baseMeta));
+        const _rpWriteWithRetry = async (writeFn, timeoutMs, label) => {
+          try {
+            return await rpWithTimeout(writeFn(), timeoutMs, label);
+          } catch (firstErr) {
+            await new Promise(r => setTimeout(r, 800));
+            return await rpWithTimeout(writeFn(), timeoutMs, label + '_retry');
+          }
+        };
         if (metaOnly) {
-          await rpWithTimeout(setDoc(doc(db, "public_media", "railpath_custom_tests"), cleanMeta, { merge: true }), 18000, 'custom_tests_meta');
+          await _rpWriteWithRetry(() => setDoc(doc(db, "public_media", "railpath_custom_tests"), cleanMeta, { merge: true }), 25000, 'custom_tests_meta');
         } else {
           const fullPayload = Object.assign({ tests: cleanTests, testChunkCount: 0 }, cleanMeta);
           const byteLen = (obj) => {
@@ -7680,7 +7705,7 @@ window.__rpScrollResultTop = function () {
             return (typeof TextEncoder !== 'undefined') ? new TextEncoder().encode(s).length : s.length * 2;
           };
           if (byteLen(fullPayload) <= 700000) {
-            await rpWithTimeout(setDoc(doc(db, "public_media", "railpath_custom_tests"), fullPayload, { merge: true }), 20000, 'custom_tests_single');
+            await _rpWriteWithRetry(() => setDoc(doc(db, "public_media", "railpath_custom_tests"), fullPayload, { merge: true }), 30000, 'custom_tests_single');
           } else {
             const chunks = [];
             let curChunk = [];
@@ -7697,14 +7722,15 @@ window.__rpScrollResultTop = function () {
             }
             if (curChunk.length > 0) chunks.push(curChunk);
             for (let ci = 0; ci < chunks.length; ci++) {
+              if (!silentStatus) setSyncStatus(`⏳ टेस्ट सिंक (${ci + 1}/${chunks.length})...`);
               const ch = chunks[ci];
-              await rpWithTimeout(setDoc(doc(db, "public_media", `railpath_custom_tests_c_${ci}`), {
+              await _rpWriteWithRetry(() => setDoc(doc(db, "public_media", `railpath_custom_tests_c_${ci}`), {
                 chunkIndex: ci,
                 tests: ch,
                 updatedAt: nowTs
-              }), 45000, `custom_tests_chunk_${ci}`);
+              }), 60000, `custom_tests_chunk_${ci}`);
             }
-            await rpWithTimeout(setDoc(doc(db, "public_media", "railpath_custom_tests"), Object.assign({ tests: [], testChunkCount: chunks.length }, cleanMeta), { merge: true }), 25000, 'custom_tests_index');
+            await _rpWriteWithRetry(() => setDoc(doc(db, "public_media", "railpath_custom_tests"), Object.assign({ tests: [], testChunkCount: chunks.length }, cleanMeta), { merge: true }), 30000, 'custom_tests_index');
           }
         }
         window._rpLastCtUpdatedAt = nowTs;
@@ -7847,10 +7873,7 @@ window.__rpScrollResultTop = function () {
         let reportsDirtyAt = 0;
         try { reportsDirtyAt = Number(localStorage.getItem('rp_reports_dirty_at') || 0); } catch (e) {}
 
-        const withTimeout = (promise, ms) => Promise.race([
-          promise,
-          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))
-        ]);
+        const withTimeout = (promise, ms) => rpWithTimeout(promise, ms, 'reports_sync');
         let cloudReports = [];
         let cloudDeleted = {};
         let cloudUpdatedAt = 0;
@@ -8757,14 +8780,29 @@ window.__rpScrollResultTop = function () {
         const safeMainPayload = serializeSafeCloudPayload(payload);
         let _repDirtySnap = 0;
         try { _repDirtySnap = Number(localStorage.getItem('rp_reports_dirty_at') || 0); } catch (e) {}
-        const [mainRes, ntpcRes, repRes] = await rpWithTimeout(Promise.allSettled([
-          setDoc(ref, safeMainPayload).catch((firstErr) => {
-            console.warn("Main doc full setDoc fallback to merge:", firstErr);
-            return setDoc(ref, safeMainPayload, { merge: true });
-          }),
-          window.saveNtpcToCloud ? window.saveNtpcToCloud() : Promise.resolve(),
-          window.rpSyncReportsToCloud ? window.rpSyncReportsToCloud() : Promise.resolve(true)
-        ]), 40000, 'save_progress');
+        const _saveMainDoc = async () => {
+          try {
+            return await rpWithTimeout(setDoc(ref, safeMainPayload, { merge: true }), 25000, 'save_main');
+          } catch (firstErr) {
+            console.warn("Main doc merge retry:", firstErr);
+            await new Promise(r => setTimeout(r, 600));
+            return await rpWithTimeout(setDoc(ref, safeMainPayload, { merge: true }), 25000, 'save_main_retry');
+          }
+        };
+        const _saveNtpcDoc = async () => {
+          if (!window.saveNtpcToCloud) return;
+          try {
+            return await rpWithTimeout(window.saveNtpcToCloud(), 25000, 'save_ntpc');
+          } catch (firstErr) {
+            console.warn("NTPC doc save retry:", firstErr);
+            await new Promise(r => setTimeout(r, 600));
+            return await rpWithTimeout(window.saveNtpcToCloud(), 25000, 'save_ntpc_retry');
+          }
+        };
+        const [mainRes, ntpcRes] = await Promise.allSettled([
+          _saveMainDoc(),
+          _saveNtpcDoc()
+        ]);
         if (mainRes.status === 'rejected') {
           throw mainRes.reason;
         }
@@ -8775,14 +8813,23 @@ window.__rpScrollResultTop = function () {
         if (coreOk) {
           try { localStorage.removeItem('rp_offline_dirty'); } catch (e) {}
         }
-        if (mainRes.status === 'fulfilled' && repRes.status === 'fulfilled' && repRes.value) {
-          try {
-            const _latestRepDirty = Number(localStorage.getItem('rp_reports_dirty_at') || 0);
-            if (!_repDirtySnap || _latestRepDirty <= _repDirtySnap) {
-              localStorage.removeItem('rp_reports_dirty_at');
-              localStorage.removeItem('rp_reports_deleted_v1');
-            }
-          } catch (e) {}
+        // Run reports sync in background without blocking main progress save
+        const _lastRepSync = Number(window.__rpLastBgReportsSync || 0);
+        if (window.rpSyncReportsToCloud && (_repDirtySnap > 0 || (Date.now() - _lastRepSync > 300000))) {
+          window.__rpLastBgReportsSync = Date.now();
+          setTimeout(() => {
+            Promise.resolve(window.rpSyncReportsToCloud()).then((ok) => {
+              if (ok) {
+                try {
+                  const _latestRepDirty = Number(localStorage.getItem('rp_reports_dirty_at') || 0);
+                  if (!_repDirtySnap || _latestRepDirty <= _repDirtySnap) {
+                    localStorage.removeItem('rp_reports_dirty_at');
+                    localStorage.removeItem('rp_reports_deleted_v1');
+                  }
+                } catch (e) {}
+              }
+            }).catch(() => {});
+          }, 50);
         }
         if (coreOk) {
           if (window.__rpLinkedMobilePhone && typeof window.rpMirrorLinkedMobileProgress === 'function') {
