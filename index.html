@@ -718,6 +718,35 @@
     :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) svg :is(text, tspan)[fill="currentColor"] {
       fill: currentColor;
     }
+    /* Sync ALL HTML <table> text size & spacing with --q-font-size (A- / A+) across Laptop & Mobile */
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) table {
+      width: 100% !important;
+      max-width: 100% !important;
+      font-size: calc(var(--q-font-size, 17px) * 0.92) !important;
+      line-height: 1.55 !important;
+      border-collapse: collapse !important;
+      background: transparent !important;
+      color: inherit !important;
+      margin: 10px 0 !important;
+    }
+    :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) :is(th, td) {
+      font-size: inherit !important;
+      line-height: 1.5 !important;
+      padding: 0.45em 0.65em !important;
+    }
+    @media (min-width: 768px) {
+      :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) table,
+      :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) :is(thead, tbody, tfoot, tr, th, td) {
+        font-size: var(--q-font-size, 17px) !important;
+        line-height: 1.65 !important;
+      }
+      :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) :is(th, td) :not(sub, sup, .rp-frac, .rp-num, .rp-den, svg, svg *) {
+        font-size: inherit !important;
+      }
+      :is(#solText, #revList, #reviewList, #practiceSolBox, #qText, .q-html, .sol-html) :is(th, td) {
+        padding: 0.5em 0.8em !important;
+      }
+    }
     body.dark-mode .sol-html table, body.dark-mode #practiceSolBox table, body.dark-mode #solText table, body.dark-mode #reviewList table,
     body.sepia-mode .sol-html table, body.sepia-mode #practiceSolBox table, body.sepia-mode #solText table, body.sepia-mode #reviewList table {
       background: transparent !important;
