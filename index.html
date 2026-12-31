@@ -21322,7 +21322,7 @@ window.__rpScrollResultTop = function () {
         }
       });
 
-      window.__rpCollapsedBoxes = window.__rpCollapsedBoxes || new Set();
+      window.__rpExpandedBoxes = window.__rpExpandedBoxes || new Set();
       try {
         const _boxOrdMap = JSON.parse(localStorage.getItem('rp_box_order_v1') || '{}') || {};
         const _catBoxOrd = Array.isArray(_boxOrdMap[activeCat]) ? _boxOrdMap[activeCat] : [];
@@ -21345,25 +21345,30 @@ window.__rpScrollResultTop = function () {
         const boxKey = `${activeCat}::${dg.dateStr}`;
         const defaultBoxTitle = isActualDate ? `परीक्षा तिथि: ${dg.dateStr}` : String(dg.dateStr || '');
         const shownBoxTitle = (boxTitlesMap[boxKey] && String(boxTitlesMap[boxKey]).trim()) ? String(boxTitlesMap[boxKey]).trim() : defaultBoxTitle;
-        const isBoxCollapsed = window.__rpCollapsedBoxes.has(boxKey);
+        const isBoxExpanded = window.__rpExpandedBoxes.has(boxKey);
+        const pctInDate = dg.items.length > 0 ? Math.round((doneInDate / dg.items.length) * 100) : 0;
         return `
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3" data-rp-box-card="${escG(boxKey)}">
-            <div class="flex flex-wrap items-center justify-between gap-2 cursor-pointer select-none" data-rp-toggle-box="${escG(boxKey)}" title="क्लिक करके इस ग्रुप के सभी टेस्ट देखें / छुपाएँ">
-              <div class="flex items-center gap-2 font-bold text-slate-900 text-sm sm:text-base min-w-0">
-                <span class="shrink-0 text-xs text-slate-400" data-rp-box-arrow="${escG(boxKey)}">${isBoxCollapsed ? '▸' : '▾'}</span>
-                <span class="shrink-0">${isActualDate ? '📅' : '📂'}</span>
-                <span class="truncate">${escG(shownBoxTitle)}</span>
-                ${false ? `<button type="button" data-rp-rename-box="${escG(boxKey)}" data-rp-default-label="${escG(defaultBoxTitle)}" title="नाम बदलें (Rename)" class="shrink-0 px-1.5 py-0.5 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer">✏️</button>` : ''}
+          <div class="bg-white rounded-2xl border border-slate-200 px-3.5 py-3 sm:px-4 sm:py-3.5 shadow-xs transition hover:border-indigo-300" data-rp-box-card="${escG(boxKey)}">
+            <div class="cursor-pointer select-none space-y-2" data-rp-toggle-box="${escG(boxKey)}" title="क्लिक करके इस ग्रुप के सभी टेस्ट देखें / छुपाएँ">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 font-bold text-slate-900 text-sm sm:text-base min-w-0">
+                  <span class="shrink-0 w-7 h-7 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm">${isActualDate ? '📅' : '📂'}</span>
+                  <span class="truncate">${escG(shownBoxTitle)}</span>
+                </div>
+                <span class="shrink-0 whitespace-nowrap text-[11px] font-bold px-2.5 py-1 rounded-full border ${isBoxExpanded ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-indigo-50 text-indigo-700 border-indigo-200'}" data-rp-box-pill="${escG(boxKey)}">${isBoxExpanded ? '▾ बंद करें' : '▸ खोलें'}</span>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
-                ${rpAddBtn(activeCat, (typeof ui.mode === 'string' && ui.mode.startsWith('custom:')) ? ui.mode.slice(7) : '', isActualDate ? dg.dateStr : '')}
-                <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">${dg.items.length} ${isActualDate ? 'शिफ्ट' : 'टेस्ट'} • ${totalQs} प्रश्न</span>
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">${dg.items.length} ${isActualDate ? 'शिफ्ट' : 'टेस्ट'} • ${totalQs} प्रश्न</span>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">पूर्ण: ${doneInDate} / ${dg.items.length}</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <div class="w-16 sm:w-20 h-1.5 rounded-full bg-slate-200 overflow-hidden"><div class="h-full rounded-full bg-emerald-500 transition-all" style="width:${pctInDate}%"></div></div>
+                  <span class="text-[10px] font-bold text-slate-500 w-7 text-right">${pctInDate}%</span>
+                </div>
               </div>
             </div>
-            <div>
-              <span class="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold">पूर्ण: ${doneInDate} / ${dg.items.length}</span>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-1 ${isBoxCollapsed ? 'hidden' : ''}" data-rp-box-body="${escG(boxKey)}">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-3 mt-3 border-t border-slate-100 ${isBoxExpanded ? '' : 'hidden'}" data-rp-box-body="${escG(boxKey)}">
               ${dg.items.map(renderCard).join('')}
             </div>
           </div>
@@ -21376,25 +21381,30 @@ window.__rpScrollResultTop = function () {
         const looseBoxKey = `${activeCat}::__other__`;
         const looseDefaultTitle = 'अन्य टेस्ट';
         const looseShownTitle = (boxTitlesMap[looseBoxKey] && String(boxTitlesMap[looseBoxKey]).trim()) ? String(boxTitlesMap[looseBoxKey]).trim() : looseDefaultTitle;
-        const isLooseCollapsed = window.__rpCollapsedBoxes.has(looseBoxKey);
+        const isLooseExpanded = window.__rpExpandedBoxes.has(looseBoxKey);
+        const pctLoose = singleLooseItems.length > 0 ? Math.round((doneLoose / singleLooseItems.length) * 100) : 0;
         outHtml += `
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3" data-rp-box-card="${escG(looseBoxKey)}">
-            <div class="flex flex-wrap items-center justify-between gap-2 cursor-pointer select-none" data-rp-toggle-box="${escG(looseBoxKey)}" title="क्लिक करके इस ग्रुप के सभी टेस्ट देखें / छुपाएँ">
-              <div class="flex items-center gap-2 font-bold text-slate-900 text-sm sm:text-base min-w-0">
-                <span class="shrink-0 text-xs text-slate-400" data-rp-box-arrow="${escG(looseBoxKey)}">${isLooseCollapsed ? '▸' : '▾'}</span>
-                <span class="shrink-0">📂</span>
-                <span class="truncate">${escG(looseShownTitle)}</span>
-                ${false ? `<button type="button" data-rp-rename-box="${escG(looseBoxKey)}" data-rp-default-label="${escG(looseDefaultTitle)}" title="नाम बदलें (Rename)" class="shrink-0 px-1.5 py-0.5 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer">✏️</button>` : ''}
+          <div class="bg-white rounded-2xl border border-slate-200 px-3.5 py-3 sm:px-4 sm:py-3.5 shadow-xs transition hover:border-indigo-300" data-rp-box-card="${escG(looseBoxKey)}">
+            <div class="cursor-pointer select-none space-y-2" data-rp-toggle-box="${escG(looseBoxKey)}" title="क्लिक करके इस ग्रुप के सभी टेस्ट देखें / छुपाएँ">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 font-bold text-slate-900 text-sm sm:text-base min-w-0">
+                  <span class="shrink-0 w-7 h-7 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm">📂</span>
+                  <span class="truncate">${escG(looseShownTitle)}</span>
+                </div>
+                <span class="shrink-0 whitespace-nowrap text-[11px] font-bold px-2.5 py-1 rounded-full border ${isLooseExpanded ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-indigo-50 text-indigo-700 border-indigo-200'}" data-rp-box-pill="${escG(looseBoxKey)}">${isLooseExpanded ? '▾ बंद करें' : '▸ खोलें'}</span>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
-                ${rpAddBtn(activeCat, (typeof ui.mode === 'string' && ui.mode.startsWith('custom:')) ? ui.mode.slice(7) : '', '')}
-                <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">${singleLooseItems.length} टेस्ट • ${totalQs} प्रश्न</span>
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">${singleLooseItems.length} टेस्ट • ${totalQs} प्रश्न</span>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">पूर्ण: ${doneLoose} / ${singleLooseItems.length}</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <div class="w-16 sm:w-20 h-1.5 rounded-full bg-slate-200 overflow-hidden"><div class="h-full rounded-full bg-emerald-500 transition-all" style="width:${pctLoose}%"></div></div>
+                  <span class="text-[10px] font-bold text-slate-500 w-7 text-right">${pctLoose}%</span>
+                </div>
               </div>
             </div>
-            <div>
-              <span class="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold">पूर्ण: ${doneLoose} / ${singleLooseItems.length}</span>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-1 ${isLooseCollapsed ? 'hidden' : ''}" data-rp-box-body="${escG(looseBoxKey)}">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-3 mt-3 border-t border-slate-100 ${isLooseExpanded ? '' : 'hidden'}" data-rp-box-body="${escG(looseBoxKey)}">
               ${singleLooseItems.map(renderCard).join('')}
             </div>
           </div>
@@ -26314,14 +26324,19 @@ document.documentElement.classList.remove('overflow-hidden');
     if (ev.target.closest('button, a, input, select')) return;
     const key = hdr.getAttribute('data-rp-toggle-box');
     if (!key) return;
-    window.__rpCollapsedBoxes = window.__rpCollapsedBoxes || new Set();
-    const isNowCollapsed = !window.__rpCollapsedBoxes.has(key);
-    if (isNowCollapsed) window.__rpCollapsedBoxes.add(key);
-    else window.__rpCollapsedBoxes.delete(key);
+    window.__rpExpandedBoxes = window.__rpExpandedBoxes || new Set();
+    const isNowExpanded = !window.__rpExpandedBoxes.has(key);
+    if (isNowExpanded) window.__rpExpandedBoxes.add(key);
+    else window.__rpExpandedBoxes.delete(key);
     const body = document.querySelector(`[data-rp-box-body="${CSS.escape(key)}"]`);
-    const arrow = document.querySelector(`[data-rp-box-arrow="${CSS.escape(key)}"]`);
-    if (body) body.classList.toggle('hidden', isNowCollapsed);
-    if (arrow) arrow.textContent = isNowCollapsed ? '▸' : '▾';
+    const pill = document.querySelector(`[data-rp-box-pill="${CSS.escape(key)}"]`);
+    if (body) body.classList.toggle('hidden', !isNowExpanded);
+    if (pill) {
+      pill.textContent = isNowExpanded ? '▾ बंद करें' : '▸ खोलें';
+      pill.className = isNowExpanded
+        ? 'shrink-0 whitespace-nowrap text-[11px] font-bold px-2.5 py-1 rounded-full border bg-indigo-600 text-white border-indigo-600'
+        : 'shrink-0 whitespace-nowrap text-[11px] font-bold px-2.5 py-1 rounded-full border bg-indigo-50 text-indigo-700 border-indigo-200';
+    }
   });
 
   // 2. Populate <datalist id="rpExistingBoxDatalist"> for Upload & Bulk Move
