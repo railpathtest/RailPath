@@ -11621,6 +11621,7 @@ window.__rpScrollResultTop = function () {
 <button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="feedback" type="button">💬 हेल्प डेस्क (<span id="admFeedbackCountBadge">0</span>)</button>
 <button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="print" type="button">🖨️ प्रिंट / PDF पेपर</button>
 <button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="tests" type="button">➕ टेस्ट बनाएँ / अपलोड</button>
+<button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="undo" type="button">↩️ Undo (<span id="admUndoTabBadge">0</span>)</button>
 <button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="testlist" type="button">🗂️ कैटेगरी / फ़ोल्डर / टेस्ट</button>
 <button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="studylinks" type="button">📚 स्टडी लिंक्स</button>
 <button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="stats" type="button">📊 एनालिटिक्स</button>
@@ -11741,45 +11742,84 @@ window.__rpScrollResultTop = function () {
 </div>
 <p class="text-xs font-semibold text-slate-600" id="admPrintStatus"></p>
 </section>
+<!-- Tab: Dedicated 5-Minute Undo History -->
+<section class="space-y-3 hidden" id="adminTabUndo">
+  <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+    <div class="flex items-center justify-between gap-2 flex-wrap">
+      <div>
+        <h3 class="font-bold text-slate-900 text-sm">↩️ हाल के बदलाव (Undo इतिहास — 5 मिनट)</h3>
+        <p class="text-[11px] text-slate-500">यहाँ पिछले 5 मिनट में किए गए सभी सुधार / डिलीट दिखेंगे। जिस बदलाव को वापस लाना हो, केवल उसी पर <b>↩️ Undo करें</b> दबाएँ।</p>
+      </div>
+      <button type="button" id="admUndoClearAllBtn" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200 text-xs font-bold cursor-pointer">🗑️ सूची साफ़ करें</button>
+    </div>
+    <p id="admUndoStatus" class="hidden text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2"></p>
+    <div id="admUndoList" class="space-y-2 text-xs">
+      <div class="py-6 text-center text-slate-400">अभी पिछले 5 मिनट में कोई बदलाव नहीं हुआ है।</div>
+    </div>
+  </div>
+</section>
 <!-- Tab: Create Test, Bulk Upload & Direct Question Search/Edit -->
 <section class="space-y-3 hidden" id="adminTabTests">
 <div class="flex flex-wrap gap-1.5 bg-slate-100 p-1.5 rounded-2xl border border-slate-200" id="admTestsSubTabs">
-<button class="adm-subtab-btn px-3 py-1.5 rounded-xl bg-white text-indigo-700 shadow-xs text-xs font-bold cursor-pointer" data-subtab-group="tests" data-subtab-target="admSubPanelJson" type="button">📄 JSON / CSV टेस्ट</button>
-<button class="adm-subtab-btn px-3 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 text-xs font-bold cursor-pointer" data-subtab-group="tests" data-subtab-target="admSubPanelHtml" type="button">🌐 HTML फ़ाइल</button>
+<button class="adm-subtab-btn px-3 py-1.5 rounded-xl bg-white text-indigo-700 shadow-xs text-xs font-bold cursor-pointer" data-subtab-group="tests" data-subtab-target="admSubPanelJson" type="button">📤 टेस्ट अपलोड (JSON / CSV / HTML)</button>
 <button class="adm-subtab-btn px-3 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 text-xs font-bold cursor-pointer" data-subtab-group="tests" data-subtab-target="admSubPanelUploaded" type="button">📋 अपलोड किए गए</button>
 </div>
-<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3" data-subtab-panel="tests" id="admSubPanelJson">
-<div class="flex items-center justify-between gap-2 flex-wrap">
-<div><h3 class="font-bold text-slate-900 text-sm">📄 JSON / CSV से नया टेस्ट बनाएँ</h3><p class="text-[11px] text-slate-500">1) नाम व श्रेणी चुनें → 2) फ़ाइल चुनें या पेस्ट करें → 3) पब्लिश करें</p></div>
-<div class="flex items-center gap-1.5 flex-wrap">
-<button class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer" id="admSampleCsvBtn" type="button">📋 सैंपल CSV</button>
-<button class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold cursor-pointer" id="admSampleMultiCsvBtn" type="button">📑 मल्टी-टेस्ट CSV</button>
-<button class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold cursor-pointer" id="admSampleMultiJsonBtn" type="button">🧩 मल्टी-टेस्ट JSON</button>
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3.5" data-subtab-panel="tests" id="admSubPanelJson">
+  <div class="flex items-start justify-between gap-2">
+    <div>
+      <h3 class="font-bold text-slate-900 text-sm">📤 टेस्ट अपलोड / Replace करें (JSON / CSV / HTML)</h3>
+      <p class="text-[11px] text-slate-500">तीन सरल स्टेप में नया टेस्ट जोड़ें या पुराना टेस्ट बदलें।</p>
+    </div>
+  </div>
+
+  <!-- Step 1: Upload Mode -->
+  <div class="space-y-1.5">
+    <div class="text-[11px] font-bold text-slate-500">1️⃣ मोड चुनें</div>
+    <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-2.5 space-y-2" id="admUploadModeBar">
+  <div class="flex flex-wrap items-center gap-3 text-xs font-bold text-slate-800">
+    <span class="text-amber-800">⚙️ अपलोड मोड:</span>
+    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+      <input type="radio" name="admUploadMode" value="create" checked class="accent-indigo-600 cursor-pointer">
+      <span>➕ नया टेस्ट जोड़ें</span>
+    </label>
+    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+      <input type="radio" name="admUploadMode" value="replace" class="accent-amber-600 cursor-pointer">
+      <span>🔄 पुराने टेस्ट को Replace करें</span>
+    </label>
+  </div>
+  <div class="hidden space-y-1.5" id="admReplaceTargetWrap">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-900 cursor-pointer">
+        <input type="checkbox" id="admReplaceFilterToggle" checked class="accent-amber-600 cursor-pointer">
+        <span>ऊपर चुनी गई Exam Category / Sub-category से फ़िल्टर करें</span>
+      </label>
+      <span id="admReplaceFilterBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">सभी टेस्ट</span>
+    </div>
+    <select id="admReplaceTargetTestSel" class="w-full px-2.5 py-2 rounded-xl border border-amber-300 bg-white text-xs font-semibold text-slate-800 cursor-pointer">
+      <option value="">-- Replace करने के लिए पुराना टेस्ट चुनें --</option>
+    </select>
+    <p class="text-[11px] text-amber-900/80">ℹ️ पुराने टेस्ट का <b>ID, श्रेणी, विषय और सेव स्कोर/प्रोग्रेस</b> सुरक्षित रहेगा — केवल प्रश्न व विवरण अपडेट होंगे।</p>
+  </div>
 </div>
-</div>
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-<input class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admNewTestTitleHi" placeholder="टेस्ट शीर्षक (हिंदी) — जैसे: आधुनिक भौतिकी सेट-1" type="text"/>
-<input class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admNewTestTitleEn" placeholder="Test Title (English)" type="text"/>
-</div>
-<div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-<div class="flex items-center gap-1.5">
-<select class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium" id="admNewTestCat"><option value="sm">🧪 Science Magnet Test</option><option value="pyq">📚 PYQ</option><option value="notes">📖 Class Notes Test</option><option value="ntpc">🚆 NTPC PYQ</option><option value="RRB ALP 2026 CBT-1">📁 ALP PYQ</option><option value="__new__">➕ नई श्रेणी जोड़ें (Add New Category)...</option></select>
-<button class="px-2.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold cursor-pointer shrink-0" id="admToggleNewCatBtn" title="नई श्रेणी जोड़ें" type="button">➕</button>
-</div>
-<div class="flex items-center gap-1.5">
-<select class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium" id="admNewTestSubj"><option value="Mixed">Mixed / Full Test (फुल टेस्ट)</option><option value="__new_subj__">➕ नया फ़ोल्डर / विषय जोड़ें...</option></select>
-</div>
-<div class="flex items-center gap-1.5">
-<input class="w-20 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admNewTestMins" min="1" placeholder="समय (मिनट)" title="समय (मिनट)" type="number" value="15"/>
-<select class="flex-1 min-w-0 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium" id="admNewTestNeg" title="नेगेटिव मार्किंग">
-<option value="default">नेगेटिव: डिफ़ॉल्ट (-1/3)</option>
-<option value="1/3">नेगेटिव: -1/3</option>
-<option value="1/4">नेगेटिव: -1/4</option>
-<option value="off">नेगेटिव: बंद (0)</option>
-</select>
-</div>
-</div>
-<div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 space-y-2 hidden" id="admNewCatBox">
+  </div>
+
+  <!-- Step 2: Category & Sub-category -->
+  <div class="space-y-2 pt-1 border-t border-slate-100">
+    <div class="text-[11px] font-bold text-slate-500">2️⃣ कहाँ सेव करें (श्रेणी व विषय)</div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div class="space-y-1">
+        <label for="admNewTestCat" class="block text-[11px] font-semibold text-slate-600">Exam Category</label>
+        <div class="flex items-center gap-1.5">
+          <select class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium" id="admNewTestCat"><option value="sm">🧪 Science Magnet Test</option><option value="pyq">📚 PYQ</option><option value="notes">📖 Class Notes Test</option><option value="ntpc">🚆 NTPC PYQ</option><option value="RRB ALP 2026 CBT-1">📁 ALP PYQ</option><option value="__new__">➕ नई श्रेणी जोड़ें (Add New Category)...</option></select>
+          <button class="px-2.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold cursor-pointer shrink-0" id="admToggleNewCatBtn" title="नई श्रेणी जोड़ें" type="button">➕</button>
+        </div>
+      </div>
+      <div class="space-y-1">
+        <label for="admNewTestSubj" class="block text-[11px] font-semibold text-slate-600">Sub-category / विषय</label>
+        <select class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium" id="admNewTestSubj"><option value="Mixed">Mixed / Full Test (फुल टेस्ट)</option><option value="__new_subj__">➕ नया फ़ोल्डर / विषय जोड़ें...</option></select>
+      </div>
+    </div>
+    <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 space-y-2 hidden" id="admNewCatBox">
 <div class="flex items-center justify-between gap-2">
 <span class="text-xs font-bold text-indigo-900">📁 नई श्रेणी (Add New Category)</span>
 <button class="text-[11px] font-bold text-slate-500 hover:text-slate-700 cursor-pointer" id="admCancelNewCatBtn" type="button">✕ बंद करें</button>
@@ -11809,47 +11849,72 @@ window.__rpScrollResultTop = function () {
 </span>
 </div>
 </div>
-<div class="hidden rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5 flex flex-wrap items-center gap-2" id="admNewSubjBox">
+
+    <div class="hidden rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5 flex flex-wrap items-center gap-2" id="admNewSubjBox">
 <input class="flex-1 min-w-[160px] px-3 py-1.5 rounded-lg border border-emerald-200 bg-white text-xs sm:text-sm" id="admNewSubjInput" placeholder="नया विषय लिखें (जैसे: Polity / Static GK)..." type="text"/>
 <button class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer" id="admSaveNewSubjBtn" type="button">✅ विषय जोड़ें</button>
 <button class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 text-xs font-bold cursor-pointer" id="admCancelNewSubjBtn" type="button">रद्द करें</button>
 </div>
-<div class="flex flex-col sm:flex-row sm:items-center gap-2">
-<input accept=".json,.csv,text/csv,application/json" class="flex-1 text-xs text-slate-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 cursor-pointer" id="admBulkQFileInput" type="file"/>
-<span class="text-[11px] text-slate-500">CSV: question,optA,optB,optC,optD,ans,solution (अलग-अलग टेस्ट के लिए <code class="px-1 bg-slate-100 rounded">test_name</code> कॉलम या सेक्शन हेडर रखें)</span>
-</div>
-<textarea class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono" id="admBulkQText" placeholder="JSON या CSV प्रश्न यहाँ पेस्ट करें (या ऊपर फ़ाइल चुनें)..." rows="5"></textarea>
-<div class="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs text-indigo-900" id="admBulkPreview"><div>📦 <b>9 अलग-अलग टेस्ट</b> पहचाने गए (कुल <b>675 प्रश्न</b>):</div><div class="mt-1 text-[11px]">1. <b>RRB ALP 2026 CBT-1 Shift 1 (03/11/2026, 9:00 AM - 10:00 AM)</b> (75 प्रश्न) • 2. <b>RRB ALP 2026 CBT-1 Shift 2 (03/11/2026, 12:30 PM - 1:30 PM)</b> (75 प्रश्न) • 3. <b>RRB ALP 2026 CBT-1 Shift 3 (03/11/2026, 4:00 PM - 5:00 PM)</b> (75 प्रश्न) • 4. <b>RRB ALP 2026 CBT-1 Shift 4 (04/11/2026, 9:00 AM - 10:00 AM)</b> (75 प्रश्न) • 5. <b>RRB ALP 2026 CBT-1 Shift 5 (04/11/2026, 12:30 PM - 1:30 PM)</b> (75 प्रश्न) • 6. <b>RRB ALP 2026 CBT-1 Shift 6 (04/11/2026, 4:00 PM - 5:00 PM)</b> (75 प्रश्न) • <i>+3 और</i></div></div>
-<div class="rounded-xl border border-amber-200 bg-amber-50/60 p-2.5 space-y-2" id="admUploadModeBar">
-  <div class="flex flex-wrap items-center gap-3 text-xs font-bold text-slate-800">
-    <span class="text-amber-800">⚙️ अपलोड मोड:</span>
-    <label class="inline-flex items-center gap-1.5 cursor-pointer">
-      <input type="radio" name="admUploadMode" value="create" checked class="accent-indigo-600 cursor-pointer">
-      <span>➕ नया टेस्ट जोड़ें</span>
-    </label>
-    <label class="inline-flex items-center gap-1.5 cursor-pointer">
-      <input type="radio" name="admUploadMode" value="replace" class="accent-amber-600 cursor-pointer">
-      <span>🔄 पुराने टेस्ट को Replace करें</span>
-    </label>
   </div>
-  <div class="hidden space-y-1.5" id="admReplaceTargetWrap">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-900 cursor-pointer">
-        <input type="checkbox" id="admReplaceFilterToggle" checked class="accent-amber-600 cursor-pointer">
-        <span>ऊपर चुनी गई Exam Category / Sub-category से फ़िल्टर करें</span>
-      </label>
-      <span id="admReplaceFilterBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">सभी टेस्ट</span>
+
+  <!-- Step 3: Title, Time & Negative -->
+  <div class="space-y-2 pt-1 border-t border-slate-100">
+    <div class="text-[11px] font-bold text-slate-500">3️⃣ टेस्ट नाम व समय <span class="font-normal text-slate-400">(मल्टी-टेस्ट फ़ाइल में अपने-आप ले लिया जाता है)</span></div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div class="space-y-1">
+        <label for="admNewTestTitleHi" class="block text-[11px] font-semibold text-slate-600">टेस्ट का नाम (हिंदी)</label>
+        <input class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admNewTestTitleHi" placeholder="जैसे: प्रतिरोधक सेट-1" type="text"/>
+      </div>
+      <div class="space-y-1">
+        <label for="admNewTestTitleEn" class="block text-[11px] font-semibold text-slate-600">टेस्ट का नाम (English — वैकल्पिक)</label>
+        <input class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admNewTestTitleEn" placeholder="e.g. Resistance Set-1" type="text"/>
+      </div>
     </div>
-    <select id="admReplaceTargetTestSel" class="w-full px-2.5 py-2 rounded-xl border border-amber-300 bg-white text-xs font-semibold text-slate-800 cursor-pointer">
-      <option value="">-- Replace करने के लिए पुराना टेस्ट चुनें --</option>
-    </select>
-    <p class="text-[11px] text-amber-900/80">ℹ️ पुराने टेस्ट का <b>ID, श्रेणी, विषय और सेव स्कोर/प्रोग्रेस</b> सुरक्षित रहेगा — केवल प्रश्न व विवरण अपडेट होंगे।</p>
+    <div class="grid grid-cols-2 gap-2.5">
+      <div class="space-y-1">
+        <label for="admNewTestMins" class="block text-[11px] font-semibold text-slate-600">समय (मिनट)</label>
+        <input class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admNewTestMins" min="1" placeholder="15" type="number" value="15"/>
+      </div>
+      <div class="space-y-1">
+        <label for="admNewTestNeg" class="block text-[11px] font-semibold text-slate-600">नेगेटिव मार्किंग</label>
+        <select class="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium" id="admNewTestNeg">
+          <option value="default">डिफ़ॉल्ट (-1/3)</option>
+          <option value="1/3">-1/3</option>
+          <option value="1/4">-1/4</option>
+          <option value="off">बंद (0)</option>
+        </select>
+      </div>
+    </div>
   </div>
-</div>
-<div class="flex items-center justify-between gap-2 flex-wrap">
-<p class="text-xs font-semibold text-emerald-700" id="admNewTestStatus">⏳ टेस्ट सेव व क्लाउड सिंक हो रहा है...</p>
-<button class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold cursor-pointer" id="admCreateTestBtn" type="button">🚀 टेस्ट सेव व पब्लिश करें</button>
-</div>
+
+  <!-- Step 4: File or Paste -->
+  <div class="space-y-2 pt-1 border-t border-slate-100">
+    <div class="flex items-center justify-between gap-2 flex-wrap">
+      <span class="text-[11px] font-bold text-slate-500">4️⃣ JSON / CSV / HTML फ़ाइल चुनें (या पेस्ट करें)</span>
+
+    </div>
+    <input accept=".json,.csv,.html,.htm,text/csv,application/json,text/html" class="w-full p-2 rounded-xl border border-dashed border-indigo-300 bg-indigo-50/40 text-xs text-slate-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white cursor-pointer" id="admBulkQFileInput" type="file"/>
+    
+    <div id="admUnifiedHtmlModeWrap" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/60 p-2.5 space-y-2 text-xs">
+      <div class="font-bold text-indigo-900">🌐 HTML फ़ाइल चुनी गई — कैसे जोड़ना चाहते हैं?</div>
+      <select id="admUnifiedHtmlModeSel" class="w-full px-2.5 py-2 rounded-lg border border-indigo-200 bg-white text-xs font-semibold text-slate-800 cursor-pointer">
+        <option value="native_test">🚀 नेटिव टेस्ट की तरह जोड़ें (Test UI, परिणाम, समीक्षा व Cloud Sync)</option>
+        <option value="iframe_page">🌐 केवल HTML पेज व्यूअर (Iframe)</option>
+      </select>
+      <div id="admUnifiedHtmlIframeMeta" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <input id="admUnifiedHtmlSub" type="text" placeholder="छोटा विवरण (वैकल्पिक)" class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-white text-xs"/>
+        <input id="admUnifiedHtmlIcon" type="text" maxlength="4" value="🌐" placeholder="आइकन" class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-white text-xs"/>
+      </div>
+    </div>
+    <textarea class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono" id="admBulkQText" placeholder="या यहाँ JSON / CSV प्रश्न पेस्ट करें..." rows="4"></textarea>
+  </div>
+
+  <div class="hidden rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs text-indigo-900" id="admBulkPreview"></div>
+
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-1">
+    <p class="text-xs font-semibold text-emerald-700 min-h-[1rem]" id="admNewTestStatus"></p>
+    <button class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-sm" id="admCreateTestBtn" type="button">🚀 टेस्ट सेव व पब्लिश करें</button>
+  </div>
 </div>
 <!-- Merged: HTML File Upload & Uploaded HTML List -->
 <div class="hidden bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3" data-subtab-panel="tests" id="admSubPanelHtml">
@@ -12038,34 +12103,54 @@ window.__rpScrollResultTop = function () {
 </div>
 <!-- Merged: Test / Topic List -->
 <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3" data-subtab-panel="manage" id="admSubPanelTests">
-<div class="flex items-center justify-between gap-2 flex-wrap">
-<div>
-<h4 class="font-bold text-slate-800 text-xs sm:text-sm">📚 टेस्ट / टॉपिक लिस्ट, क्रम बदलें व Move करें</h4>
-<p class="text-[11px] text-slate-500">किसी भी एक टॉपिक/टेस्ट को ✏️ Edit से दूसरी श्रेणी या विषय में ले जाएँ, या फ़िल्टर करके एक साथ Move करें।</p>
-</div>
-<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200" id="admAllTestsCount">0 टेस्ट</span>
-</div>
-<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-<select class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium" id="admManageCatFilter"><option value="all">सभी श्रेणियाँ</option><option value="sm">🧪 Science Magnet Test</option><option value="pyq">📚 PYQ</option><option value="notes">📖 Class Notes Test</option><option value="ntpc">🚆 NTPC PYQ</option><option value="RRB ALP 2026 CBT-1">📁 ALP PYQ</option></select>
-<select class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium" id="admManageSubjFilter"><option value="all">सभी फ़ोल्डर / विषय</option></select>
-<input class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admManageSearch" placeholder="टॉपिक / टेस्ट खोजें..." type="search"/>
-</div>
-<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-<div class="flex flex-wrap items-center gap-1.5">
-<span class="text-[11px] font-bold text-slate-600 w-full sm:w-auto">📦 एक साथ Move:</span>
-<select class="flex-1 sm:flex-none px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium" id="admBulkMoveCat"><option value="sm">🧪 Science Magnet Test</option><option value="pyq">📚 PYQ</option><option value="notes">📖 Class Notes Test</option><option value="ntpc">🚆 NTPC PYQ</option><option value="RRB ALP 2026 CBT-1">📁 ALP PYQ</option></select>
-<select class="flex-1 sm:flex-none px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium" id="admBulkMoveSubj"><option value="Physics">भौतिक विज्ञान</option><option value="Chemistry">रसायन विज्ञान</option><option value="Biology">जीव विज्ञान</option></select>
-<button class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer" id="admBulkMoveBtn" type="button">📦 Move</button>
-</div>
-<div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-200/70">
-<span class="text-[11px] font-bold text-slate-600 w-full sm:w-auto">⚡ एक साथ अपडेट:</span>
-<input class="w-28 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs" id="admBulkDateInput" placeholder="DD/MM/YYYY" title="Exam Date (जैसे: 19/12/2026)" type="text"/>
-<button class="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer" id="admBulkApplyDateBtn" type="button">📅 तिथि</button>
-<input class="w-16 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs" id="admBulkTimeInput" min="1" placeholder="मिनट" type="number"/>
-<button class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer" id="admBulkApplyTimeBtn" type="button">⏱️ समय</button>
-</div>
-</div>
-<div class="divide-y divide-slate-100 text-xs max-h-80 overflow-y-auto" id="admCustomTestsList"><div class="py-4 text-center text-slate-400">इस फ़िल्टर में कोई टेस्ट नहीं मिला।</div></div>
+  <div class="flex items-center justify-between gap-2">
+    <h4 class="font-bold text-slate-800 text-sm">📚 टेस्ट लिस्ट</h4>
+    <span class="shrink-0 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200" id="admAllTestsCount">0 टेस्ट</span>
+  </div>
+
+  <!-- Simple Filters -->
+  <div class="space-y-2">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div class="space-y-1">
+        <label for="admManageCatFilter" class="block text-[11px] font-semibold text-slate-600">Exam Category</label>
+        <select class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium" id="admManageCatFilter"><option value="all">सभी श्रेणियाँ</option><option value="sm">🧪 Science Magnet Test</option><option value="pyq">📚 PYQ</option><option value="notes">📖 Class Notes Test</option><option value="ntpc">🚆 NTPC PYQ</option><option value="RRB ALP 2026 CBT-1">📁 ALP PYQ</option></select>
+      </div>
+      <div class="space-y-1">
+        <label for="admManageSubjFilter" class="block text-[11px] font-semibold text-slate-600">Sub-category / विषय</label>
+        <select class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium" id="admManageSubjFilter"><option value="all">सभी फ़ोल्डर / विषय</option></select>
+      </div>
+    </div>
+    <input class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admManageSearch" placeholder="🔍 टेस्ट या टॉपिक के नाम से खोजें..." type="search"/>
+  </div>
+
+  <!-- Collapsible Bulk Actions (keeps list immediately visible on mobile!) -->
+  <details class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
+    <summary class="text-xs font-bold text-slate-700 cursor-pointer select-none flex items-center justify-between gap-2">
+      <span>⚡ फ़िल्टर किए गए सभी टेस्ट एक साथ Move / अपडेट करें</span>
+      <span class="text-[10px] text-slate-400">खोलें ▾</span>
+    </summary>
+    <div class="space-y-2.5 pt-2.5 mt-2 border-t border-slate-200/70">
+      <div class="space-y-1.5">
+        <div class="text-[11px] font-bold text-slate-600">📦 दूसरी श्रेणी / विषय में भेजें (Move):</div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+          <select class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium" id="admBulkMoveCat"><option value="sm">🧪 Science Magnet Test</option><option value="pyq">📚 PYQ</option><option value="notes">📖 Class Notes Test</option><option value="ntpc">🚆 NTPC PYQ</option><option value="RRB ALP 2026 CBT-1">📁 ALP PYQ</option></select>
+          <select class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium" id="admBulkMoveSubj"><option value="Physics">भौतिक विज्ञान</option><option value="Chemistry">रसायन विज्ञान</option><option value="Biology">जीव विज्ञान</option></select>
+          <button class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer" id="admBulkMoveBtn" type="button">📦 Move करें</button>
+        </div>
+      </div>
+      <div class="space-y-1.5 pt-2 border-t border-slate-200/70">
+        <div class="text-[11px] font-bold text-slate-600">⏱️ तारीख़ या समय एक साथ बदलें:</div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <input class="flex-1 min-w-[110px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs" id="admBulkDateInput" placeholder="DD/MM/YYYY" title="Exam Date" type="text"/>
+          <button class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap" id="admBulkApplyDateBtn" type="button">📅 तिथि</button>
+          <input class="w-20 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs" id="admBulkTimeInput" min="1" placeholder="मिनट" type="number"/>
+          <button class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap" id="admBulkApplyTimeBtn" type="button">⏱️ समय</button>
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <div class="divide-y divide-slate-100 text-xs max-h-96 overflow-y-auto" id="admCustomTestsList"><div class="py-4 text-center text-slate-400">इस फ़िल्टर में कोई टेस्ट नहीं मिला।</div></div>
 </div>
 </section>
 <!-- Tab: Study Material & Video Links -->
@@ -14526,11 +14611,18 @@ window.__rpScrollResultTop = function () {
           return targetLabels[catId] || catId || 'Custom';
         };
 
-        const nativeRows = customTests.slice().reverse().map(ct => {
+        window.__rpExpandedUploadBatches = window.__rpExpandedUploadBatches || new Set();
+        const getBatchKey = (ct) => {
+          if (ct && ct.uploadBatchId) return String(ct.uploadBatchId);
+          const idStr = String((ct && ct.id) || '');
+          const m = idStr.match(/^(custom-\d+)-\d+$/);
+          return m ? m[1] : idStr;
+        };
+        const renderSingleNativeCard = (ct, isNested) => {
           const mins = Math.max(1, Math.round((ct.timeSec || 900) / 60));
           const qCount = (ct.questions || []).length;
           return `
-          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 flex flex-col justify-between gap-2.5" data-adm-native-id="${escHtml(ct.id)}">
+          <div class="rounded-xl border ${isNested ? 'border-slate-200/80 bg-white/70 p-2.5' : 'border-slate-200 bg-slate-50/70 p-3'} flex flex-col justify-between gap-2" data-adm-native-id="${escHtml(ct.id)}">
             <div class="min-w-0 space-y-1">
               <div class="font-bold text-slate-900 truncate">📝 ${escHtml(ct.titleHi || ct.titleEn || 'Test')}</div>
               <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
@@ -14538,12 +14630,64 @@ window.__rpScrollResultTop = function () {
                 <span>${escHtml(ct.subjectHi || ct.subject || 'Mixed')} • ${mins}m • ${qCount} प्रश्न</span>
               </div>
             </div>
-            <div class="flex items-center gap-1.5 pt-1 border-t border-slate-200/70">
-              <button type="button" data-adm-native-act="open" class="flex-1 px-2 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold cursor-pointer text-center">▶️ खोलें</button>
-              <button type="button" data-adm-native-act="edit" class="flex-1 px-2 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold cursor-pointer text-center">✏️ Edit</button>
-              <button type="button" data-adm-native-act="replace" class="flex-1 px-2 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold cursor-pointer text-center" title="सुधारी हुई नई फ़ाइल से इस टेस्ट को Replace करें">🔄 Replace</button>
-              <button type="button" data-adm-native-act="del" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">🗑️</button>
+            <div class="flex items-center gap-1 pt-1 border-t border-slate-200/70">
+              <button type="button" data-adm-native-act="open" class="flex-1 whitespace-nowrap px-1.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold cursor-pointer text-center">▶️ खोलें</button>
+              <button type="button" data-adm-native-act="edit" class="flex-1 whitespace-nowrap px-1.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold cursor-pointer text-center">✏️ Edit</button>
+              <button type="button" data-adm-native-act="replace" class="flex-1 whitespace-nowrap px-1.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold cursor-pointer text-center" title="सुधारी हुई नई फ़ाइल से इस टेस्ट को Replace करें">🔄 Replace</button>
+              <button type="button" data-adm-native-act="del" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer">🗑️</button>
             </div>
+          </div>`;
+        };
+
+        const batchMap = new Map();
+        const batchOrder = [];
+        customTests.slice().reverse().forEach(ct => {
+          if (!ct) return;
+          const bKey = getBatchKey(ct);
+          if (!batchMap.has(bKey)) {
+            batchMap.set(bKey, []);
+            batchOrder.push(bKey);
+          }
+          batchMap.get(bKey).push(ct);
+        });
+
+        const nativeRows = batchOrder.map(bKey => {
+          const items = batchMap.get(bKey) || [];
+          if (items.length <= 1) return renderSingleNativeCard(items[0], false);
+          // Show in original upload order inside the group
+          const ordered = items.slice().sort((a, b) => {
+            const na = parseInt((String(a.id || '').match(/-(\d+)$/) || [])[1] || '0', 10);
+            const nb = parseInt((String(b.id || '').match(/-(\d+)$/) || [])[1] || '0', 10);
+            return na - nb;
+          });
+          const first = ordered[0];
+          const totalQ = ordered.reduce((s, x) => s + ((x.questions || []).length), 0);
+          const uniqueCats = Array.from(new Set(ordered.map(x => getCatLabel(x.category)).filter(Boolean)));
+          const fileTitle = ordered.find(x => x.uploadFileName)?.uploadFileName
+            || String(first.titleHi || first.titleEn || 'Multi-Test File').replace(/\s*\{\d+\}.*$/, '').replace(/\s*Shift\s*\d+.*$/i, '').trim()
+            || 'Multi-Test File';
+          const isExp = window.__rpExpandedUploadBatches.has(bKey);
+          const previewTitles = ordered.slice(0, 3).map(x => escHtml(x.titleHi || x.titleEn || 'Test')).join(' • ')
+            + (ordered.length > 3 ? ` • +${ordered.length - 3} और` : '');
+          const idsAttr = escHtml(ordered.map(x => x.id).join(','));
+          return `
+          <div class="rounded-xl border border-indigo-200/80 bg-indigo-50/40 p-3 flex flex-col gap-2.5 md:col-span-2 lg:col-span-3" data-adm-batch-key="${escHtml(bKey)}" data-adm-batch-ids="${idsAttr}" data-adm-batch-cat="${escHtml(first.category || '')}" data-adm-batch-subj="${escHtml(first.subject || '')}">
+            <div class="min-w-0 space-y-1">
+              <div class="flex items-start justify-between gap-2">
+                <div class="font-bold text-slate-900 truncate">📦 ${escHtml(fileTitle)}</div>
+                <span class="shrink-0 text-[10px] px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold whitespace-nowrap">${ordered.length} टेस्ट • ${totalQ} प्रश्न</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-semibold">${escHtml(uniqueCats.join(', ') || 'Custom')}</span>
+                <span class="truncate">${previewTitles}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 pt-1 border-t border-indigo-200/60">
+              <button type="button" data-adm-batch-act="toggle" class="flex-1 whitespace-nowrap px-2 py-1.5 rounded-lg bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-bold cursor-pointer text-center">${isExp ? '🔼 छुपाएँ' : `📂 सभी देखें (${ordered.length})`}</button>
+              <button type="button" data-adm-batch-act="replace" class="flex-1 whitespace-nowrap px-2 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold cursor-pointer text-center">🔄 Replace</button>
+              <button type="button" data-adm-batch-act="del" class="shrink-0 whitespace-nowrap px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer">🗑️</button>
+            </div>
+            ${isExp ? `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 pt-1.5 border-t border-indigo-200/50">${ordered.map(ct => renderSingleNativeCard(ct, true)).join('')}</div>` : ''}
           </div>`;
         }).join('');
 
@@ -14939,6 +15083,80 @@ window.__rpScrollResultTop = function () {
       });
 
       admHtmlList?.addEventListener('click', async (e) => {
+        const batchBtn = e.target.closest('button[data-adm-batch-act]');
+        if (batchBtn) {
+          const card = batchBtn.closest('[data-adm-batch-key]');
+          if (!card) return;
+          const bKey = card.getAttribute('data-adm-batch-key') || '';
+          const bAct = batchBtn.getAttribute('data-adm-batch-act') || '';
+          const ids = (card.getAttribute('data-adm-batch-ids') || '').split(',').map(s => s.trim()).filter(Boolean);
+          const bCat = card.getAttribute('data-adm-batch-cat') || '';
+          const bSubj = card.getAttribute('data-adm-batch-subj') || '';
+          if (bAct === 'toggle') {
+            window.__rpExpandedUploadBatches = window.__rpExpandedUploadBatches || new Set();
+            if (window.__rpExpandedUploadBatches.has(bKey)) window.__rpExpandedUploadBatches.delete(bKey);
+            else window.__rpExpandedUploadBatches.add(bKey);
+            if (typeof renderAdminHtmlList === 'function') renderAdminHtmlList();
+          } else if (bAct === 'replace') {
+            const jsonTabBtn = document.querySelector('.adm-subtab-btn[data-subtab-group="tests"][data-subtab-target="admSubPanelJson"]');
+            if (jsonTabBtn) jsonTabBtn.click();
+            const catEl = document.getElementById('admNewTestCat');
+            const subjEl = document.getElementById('admNewTestSubj');
+            if (catEl && bCat && Array.from(catEl.options).some(o => o.value === bCat)) catEl.value = bCat;
+            if (subjEl && bSubj && Array.from(subjEl.options).some(o => o.value === bSubj)) subjEl.value = bSubj;
+            const rRep = document.querySelector('input[name="admUploadMode"][value="replace"]');
+            if (rRep) { rRep.checked = true; rRep.dispatchEvent(new Event('change', { bubbles: true })); }
+            const stEl = document.getElementById('admNewTestStatus');
+            if (stEl) stEl.textContent = `🔄 ${ids.length} टेस्ट वाली फ़ाइल Replace करने के लिए तैयार है — अब सुधारी हुई फ़ाइल चुनें या पेस्ट करें।`;
+            const panel = document.getElementById('admSubPanelJson');
+            if (panel && panel.scrollIntoView) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          } else if (bAct === 'del') {
+            if (!window.confirm(`क्या आप इस फ़ाइल के सभी ${ids.length} टेस्ट एक साथ हटाना चाहते हैं?`)) return;
+            const idSet = new Set(ids);
+            let cts = [];
+            try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (err) {}
+            const _uBatchSnaps = JSON.parse(JSON.stringify(cts.filter(x => x && idSet.has(x.id))));
+            cts = cts.filter(x => !x || !idSet.has(x.id));
+            let delIds = [];
+            try { delIds = JSON.parse(localStorage.getItem('rp_custom_tests_deleted_v1') || '[]') || []; } catch (err) {}
+            ids.forEach(x => { if (!delIds.includes(x)) delIds.push(x); });
+            try {
+              if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(cts);
+              else localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts));
+              localStorage.setItem('rp_custom_tests_deleted_v1', JSON.stringify(delIds));
+            } catch (err) {}
+            if (typeof TESTS_DATA !== 'undefined') {
+              for (let k = TESTS_DATA.length - 1; k >= 0; k--) {
+                if (TESTS_DATA[k] && idSet.has(TESTS_DATA[k].id)) TESTS_DATA.splice(k, 1);
+              }
+            }
+            if (_uBatchSnaps.length && typeof window.rpPushUndo === 'function') {
+              window.rpPushUndo(`🗑️ फ़ाइल के ${_uBatchSnaps.length} टेस्ट हटाए गए`, async () => {
+                let rCts = [];
+                try { rCts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (err) {}
+                _uBatchSnaps.forEach(sn => {
+                  if (!rCts.some(x => x && x.id === sn.id)) rCts.push(JSON.parse(JSON.stringify(sn)));
+                  if (typeof TESTS_DATA !== 'undefined' && !TESTS_DATA.some(x => x && x.id === sn.id)) TESTS_DATA.push(JSON.parse(JSON.stringify(sn)));
+                });
+                let rDel = [];
+                try { rDel = JSON.parse(localStorage.getItem('rp_custom_tests_deleted_v1') || '[]') || []; } catch (err) {}
+                rDel = rDel.filter(x => !idSet.has(x));
+                try {
+                  if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(rCts);
+                  else localStorage.setItem('rp_custom_tests_v1', JSON.stringify(rCts));
+                  localStorage.setItem('rp_custom_tests_deleted_v1', JSON.stringify(rDel));
+                } catch (err) {}
+                if (window.rpSyncCustomTestsToCloud) await window.rpSyncCustomTestsToCloud(rCts, rDel);
+                if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
+                if (typeof renderAdminHtmlList === 'function') renderAdminHtmlList();
+              });
+            }
+            if (window.rpSyncCustomTestsToCloud) await window.rpSyncCustomTestsToCloud(cts, delIds);
+            if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
+            if (typeof renderAdminHtmlList === 'function') renderAdminHtmlList();
+          }
+          return;
+        }
         const nativeBtn = e.target.closest('button[data-adm-native-act]');
         if (nativeBtn) {
           const id = nativeBtn.closest('[data-adm-native-id]')?.getAttribute('data-adm-native-id');
@@ -15982,6 +16200,8 @@ window.__rpScrollResultTop = function () {
           document.getElementById('adminTabNotice').classList.toggle('hidden', tab !== 'notice');
           document.getElementById('adminTabReports').classList.toggle('hidden', tab !== 'reports');
           document.getElementById('adminTabTests')?.classList.toggle('hidden', tab !== 'tests');
+          document.getElementById('adminTabUndo')?.classList.toggle('hidden', tab !== 'undo');
+          if (tab === 'undo' && typeof window.rpRenderUndoTab === 'function') window.rpRenderUndoTab();
           document.getElementById('adminTabCategories')?.classList.toggle('hidden', tab !== 'categories');
           document.getElementById('adminTabFolders')?.classList.toggle('hidden', tab !== 'folders');
           document.getElementById('adminTabTestList')?.classList.toggle('hidden', tab !== 'testlist');
@@ -18028,20 +18248,44 @@ window.__rpScrollResultTop = function () {
           return;
         }
         const activeCat = (admNewTestCatSel && admNewTestCatSel.value && admNewTestCatSel.value !== '__new__') ? admNewTestCatSel.value : 'sm';
+        const normSubjKey = (s) => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+        const valNorm = normSubjKey(val);
         const subjs = loadCustomSubjects();
-        const existingObj = subjs.find(s =>
-          (typeof s === 'string' && s.toLowerCase() === val.toLowerCase()) ||
-          (s && typeof s === 'object' && s.cat === activeCat && String(s.name || '').toLowerCase() === val.toLowerCase())
+        const memSubjs = Array.isArray(window.__rpMemCustomSubjs) ? window.__rpMemCustomSubjs : [];
+        const allPool = subjs.concat(memSubjs);
+        const existingObj = allPool.find(s =>
+          (typeof s === 'string' && normSubjKey(s) === valNorm) ||
+          (s && typeof s === 'object' && (!s.cat || s.cat === activeCat) && normSubjKey(s.name) === valNorm)
         );
-        const chosenVal = existingObj ? (typeof existingObj === 'string' ? existingObj : String(existingObj.name || val)) : val;
-        let lsOk = true;
-        if (!existingObj) {
-          const entry = { cat: activeCat, name: chosenVal };
-          subjs.push(entry);
-          if (!Array.isArray(window.__rpMemCustomSubjs)) window.__rpMemCustomSubjs = [];
-          window.__rpMemCustomSubjs.push(entry);
-          try { localStorage.setItem('rp_custom_subjects_v1', JSON.stringify(subjs)); } catch (e) { lsOk = false; }
+        const existingTestSubj = (!existingObj && typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA))
+          ? TESTS_DATA.find(t => t && !t._isDynamicMini && t.category === activeCat && normSubjKey(t.subject) === valNorm)
+          : null;
+        const existingOpt = (!existingObj && !existingTestSubj && admNewTestSubjSel)
+          ? [...admNewTestSubjSel.options].find(o => o.value && o.value !== '__new_subj__' && normSubjKey(o.value) === valNorm)
+          : null;
+        if (existingObj || existingTestSubj || existingOpt) {
+          const dupName = existingObj
+            ? (typeof existingObj === 'string' ? existingObj : String(existingObj.name || val))
+            : (existingTestSubj ? existingTestSubj.subject : existingOpt.value);
+          if (stEl) {
+            stEl.className = 'text-xs font-semibold text-rose-600';
+            stEl.textContent = `⚠️ "${dupName}" सब-कैटेगरी इस श्रेणी में पहले से मौजूद है — एक ही नाम से दूसरी नहीं बन सकती।`;
+          }
+          if (window.showToast) window.showToast(`⚠️ "${dupName}" पहले से मौजूद है!`);
+          if (admNewTestSubjSel) {
+            const matchOpt = [...admNewTestSubjSel.options].find(o => normSubjKey(o.value) === valNorm);
+            if (matchOpt) admNewTestSubjSel.value = matchOpt.value;
+          }
+          inp?.focus();
+          return;
         }
+        const chosenVal = val.replace(/\s+/g, ' ').trim();
+        let lsOk = true;
+        const entry = { cat: activeCat, name: chosenVal };
+        subjs.push(entry);
+        if (!Array.isArray(window.__rpMemCustomSubjs)) window.__rpMemCustomSubjs = [];
+        window.__rpMemCustomSubjs.push(entry);
+        try { localStorage.setItem('rp_custom_subjects_v1', JSON.stringify(subjs)); } catch (e) { lsOk = false; }
         try { refreshSubjectDropdown(); } catch (e) {}
         if (admNewTestSubjSel) {
           const matchOpt = [...admNewTestSubjSel.options].find(o => o.value.toLowerCase() === chosenVal.toLowerCase());
@@ -18396,6 +18640,8 @@ window.__rpScrollResultTop = function () {
                   titleEn: tEn,
                   timeSec: tMins * 60,
                   negMode: negVal,
+                  uploadBatchId: groups.length > 1 ? `custom-${baseTs}` : undefined,
+                  uploadFileName: (groups.length > 1 && effTitleHi) ? effTitleHi : undefined,
                   questions: g.questions
                 };
                 _undoAddedIds.push(newCt.id);
@@ -18423,6 +18669,8 @@ window.__rpScrollResultTop = function () {
               titleEn: tEn,
               timeSec: tMins * 60,
               negMode: negVal,
+              uploadBatchId: groups.length > 1 ? `custom-${baseTs}` : undefined,
+              uploadFileName: (groups.length > 1 && effTitleHi) ? effTitleHi : undefined,
               questions: g.questions
             };
           });
@@ -20879,6 +21127,20 @@ window.__rpScrollResultTop = function () {
     const catNormKey = normTabKey(catTabLabel);
     const matchedCatCustomTab = customModeTabs.find(x => x.toLowerCase() === catTabLabel.toLowerCase() || (catNormKey && normTabKey(x) === catNormKey));
     const showCatTab = (activeCat !== 'all_mini_20q') && !matchedCatCustomTab && (fullShifts.length > 0 || customModeTabs.length === 0);
+    // Push empty sub-categories (0 tests) to the very END of the horizontal scroll pills
+    try {
+      const _hasTestsForTab = (nm) => {
+        const nl = String(nm || '').toLowerCase();
+        const ownCnt = allNtpc.filter(t => t && !t._isDynamicMini && String(t.subject || '').toLowerCase() === nl).length;
+        if (ownCnt > 0) return true;
+        if (matchedCatCustomTab && nl === matchedCatCustomTab.toLowerCase() && fullShifts.length > 0) return true;
+        return false;
+      };
+      const _nonEmptyTabs = customModeTabs.filter(nm => _hasTestsForTab(nm));
+      const _emptyTabs = customModeTabs.filter(nm => !_hasTestsForTab(nm));
+      customModeTabs.length = 0;
+      _nonEmptyTabs.concat(_emptyTabs).forEach(nm => customModeTabs.push(nm));
+    } catch (e) {}
     const catModeKey = matchedCatCustomTab ? ('custom:' + matchedCatCustomTab) : (showCatTab ? ('cat:' + catTabLabel) : (customModeTabs.length > 0 ? ('custom:' + customModeTabs[0]) : 'mini'));
     if (activeCat !== 'all_mini_20q') {
       if (!ui.mode || ui.mode === 'full' || ui.mode === 'cat_default' || (typeof ui.mode === 'string' && ui.mode.startsWith('cat:') && (!showCatTab || ui.mode !== catModeKey))) {
@@ -20931,10 +21193,10 @@ window.__rpScrollResultTop = function () {
     try { boxTitlesMap = JSON.parse(localStorage.getItem('rp_box_titles_v1') || '{}') || {}; } catch (e) {}
     const escRen = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const rpBoxTitle = (key, defLabel) => (boxTitlesMap[key] && String(boxTitlesMap[key]).trim()) ? String(boxTitlesMap[key]).trim() : String(defLabel || '');
-    const rpRenBtn = (key, defLabel, extraCls = '') => window.__rpIsAdminUnlocked
+    const rpRenBtn = (key, defLabel, extraCls = '') => false
       ? `<button type="button" data-rp-rename-box="${escRen(key)}" data-rp-default-label="${escRen(defLabel)}" title="नाम बदलें (Rename)" class="shrink-0 px-1.5 py-0.5 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer ${extraCls}">✏️</button>`
       : '';
-    const rpAddBtn = (catId, subjName = '', examDate = '') => window.__rpIsAdminUnlocked
+    const rpAddBtn = (catId, subjName = '', examDate = '') => false
       ? `<button type="button" data-rp-quick-add="1" data-cat="${escRen(catId)}" data-subj="${escRen(subjName)}" data-date="${escRen(examDate)}" title="यहाँ नया टेस्ट जोड़ें" class="shrink-0 px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold transition cursor-pointer">➕ टेस्ट जोड़ें</button>`
       : '';
     let rpOrderList = [];
@@ -21009,7 +21271,7 @@ window.__rpScrollResultTop = function () {
                   <span>📊</span><span>परिणाम देखें</span>
                 </button>
               ` : ''}
-              ${window.__rpIsAdminUnlocked ? `
+              ${false ? `
                 <div class="flex items-center justify-between gap-1 pt-1.5 border-t border-slate-200/70">
                   <div class="flex items-center gap-1">
                     <button type="button" data-rp-order-move="-1" data-tid="${escG(t.id)}" title="आगे ले जाएँ (Move Left)" class="px-1.5 py-0.5 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 text-slate-600 text-[10px] font-bold cursor-pointer">◀</button>
@@ -21057,7 +21319,7 @@ window.__rpScrollResultTop = function () {
               <div class="flex items-center gap-2 font-bold text-slate-900 text-sm sm:text-base min-w-0">
                 <span class="shrink-0">${isActualDate ? '📅' : '📂'}</span>
                 <span class="truncate">${escG(shownBoxTitle)}</span>
-                ${window.__rpIsAdminUnlocked ? `<button type="button" data-rp-rename-box="${escG(boxKey)}" data-rp-default-label="${escG(defaultBoxTitle)}" title="नाम बदलें (Rename)" class="shrink-0 px-1.5 py-0.5 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer">✏️</button>` : ''}
+                ${false ? `<button type="button" data-rp-rename-box="${escG(boxKey)}" data-rp-default-label="${escG(defaultBoxTitle)}" title="नाम बदलें (Rename)" class="shrink-0 px-1.5 py-0.5 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer">✏️</button>` : ''}
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 ${rpAddBtn(activeCat, (typeof ui.mode === 'string' && ui.mode.startsWith('custom:')) ? ui.mode.slice(7) : '', isActualDate ? dg.dateStr : '')}
@@ -21086,7 +21348,7 @@ window.__rpScrollResultTop = function () {
               <div class="flex items-center gap-2 font-bold text-slate-900 text-sm sm:text-base min-w-0">
                 <span class="shrink-0">📂</span>
                 <span class="truncate">${escG(looseShownTitle)}</span>
-                ${window.__rpIsAdminUnlocked ? `<button type="button" data-rp-rename-box="${escG(looseBoxKey)}" data-rp-default-label="${escG(looseDefaultTitle)}" title="नाम बदलें (Rename)" class="shrink-0 px-1.5 py-0.5 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer">✏️</button>` : ''}
+                ${false ? `<button type="button" data-rp-rename-box="${escG(looseBoxKey)}" data-rp-default-label="${escG(looseDefaultTitle)}" title="नाम बदलें (Rename)" class="shrink-0 px-1.5 py-0.5 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer">✏️</button>` : ''}
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 ${rpAddBtn(activeCat, (typeof ui.mode === 'string' && ui.mode.startsWith('custom:')) ? ui.mode.slice(7) : '', '')}
@@ -21409,7 +21671,7 @@ window.__rpScrollResultTop = function () {
               fullShifts.forEach(ft => { if (ft && ft.id && !seenIds.has(ft.id)) { cCnt++; seenIds.add(ft.id); } });
             }
             const active = ui.mode === cModeKey;
-            const admSubcatCtrl = window.__rpIsAdminUnlocked
+            const admSubcatCtrl = false
               ? `<button type="button" data-rp-subcat-move="-1" data-rp-subcat-name="${cEsc}" title="पीछे / बाएँ ले जाएँ" class="shrink-0 px-1 py-0.5 rounded-md text-[10px] font-bold text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 cursor-pointer ${cIdx === 0 ? 'opacity-30 pointer-events-none' : ''}">◀</button><button type="button" data-rp-subcat-move="1" data-rp-subcat-name="${cEsc}" title="आगे / दाएँ ले जाएँ" class="shrink-0 px-1 py-0.5 rounded-md text-[10px] font-bold text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 cursor-pointer ${cIdx === customModeTabs.length - 1 ? 'opacity-30 pointer-events-none' : ''}">▶</button><button type="button" data-rp-subcat-del="${cEsc}" title="सब-कैटेगरी हटाएँ" class="shrink-0 px-1 py-0.5 rounded-md text-[10px] font-bold text-rose-500 hover:text-rose-700 hover:bg-rose-50 cursor-pointer">🗑️</button>`
               : '';
             return `<div class="flex items-center gap-1 shrink-0"><button type="button" data-ntpc-mode="${cEsc ? 'custom:' + cEsc : ''}" class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 ${active ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}"><span>📂</span><span>${cShownEsc}${cCnt > 0 ? ` (${cCnt})` : ''}</span></button>${rpRenBtn(`${activeCat}::tab::${cModeKey}`, cName)}${admSubcatCtrl}</div>`;
@@ -25761,23 +26023,13 @@ document.documentElement.classList.remove('overflow-hidden');
 })();
 </script>
 
-<!-- RailPath 5-Minute Undo Bar -->
-<div id="rpUndoBar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[9999] max-w-[94vw] sm:max-w-lg w-auto rounded-2xl border border-amber-400/70 bg-slate-900/95 text-white shadow-2xl px-3.5 py-2.5 flex items-center gap-3 text-xs backdrop-blur-sm">
-  <div class="min-w-0 flex-1">
-    <div id="rpUndoMsg" class="font-bold truncate">बदलाव सेव हो गया</div>
-    <div class="text-[10px] text-amber-300 font-semibold flex items-center gap-2">
-      <span id="rpUndoTimer">⏳ 05:00 शेष</span>
-      <span id="rpUndoCount" class="hidden px-1.5 py-0.5 rounded bg-white/15 text-white">1</span>
-    </div>
-  </div>
-  <button type="button" id="rpUndoActionBtn" class="shrink-0 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold cursor-pointer transition">↩️ वापस लाएँ</button>
-  <button type="button" id="rpUndoCloseBtn" class="shrink-0 w-6 h-6 rounded-lg hover:bg-white/15 text-slate-300 hover:text-white font-bold cursor-pointer flex items-center justify-center" title="बंद करें">✕</button>
-</div>
+
 <script>
 (function() {
   const UNDO_TTL_MS = 5 * 60 * 1000;
-  const MAX_STACK = 10;
+  const MAX_STACK = 20;
   window.__rpUndoStack = window.__rpUndoStack || [];
+  let _undoSeq = 1;
   let _undoTimerHandle = null;
 
   function purgeExpired() {
@@ -25785,42 +26037,72 @@ document.documentElement.classList.remove('overflow-hidden');
     window.__rpUndoStack = (window.__rpUndoStack || []).filter(item => item && item.expiresAt > now);
   }
 
-  function renderUndoBar() {
+  function escU(s) {
+    return String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  }
+
+  function fmtTime(ts) {
+    try {
+      const d = new Date(ts);
+      return d.toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    } catch (e) { return ''; }
+  }
+
+  function updateUndoBadgeAndTimer() {
     purgeExpired();
-    const bar = document.getElementById('rpUndoBar');
-    if (!bar) return;
-    if (!window.__rpUndoStack.length) {
-      bar.classList.add('hidden');
-      if (_undoTimerHandle) { clearInterval(_undoTimerHandle); _undoTimerHandle = null; }
-      return;
+    const count = window.__rpUndoStack.length;
+    const badge = document.getElementById('admUndoTabBadge');
+    if (badge) badge.textContent = String(count);
+
+    const tabSec = document.getElementById('adminTabUndo');
+    const isTabOpen = tabSec && !tabSec.classList.contains('hidden');
+    if (isTabOpen) {
+      window.rpRenderUndoTab();
     }
-    const top = window.__rpUndoStack[window.__rpUndoStack.length - 1];
-    const remSec = Math.max(0, Math.ceil((top.expiresAt - Date.now()) / 1000));
-    const mm = String(Math.floor(remSec / 60)).padStart(2, '0');
-    const ss = String(remSec % 60).padStart(2, '0');
-    const msgEl = document.getElementById('rpUndoMsg');
-    const tEl = document.getElementById('rpUndoTimer');
-    const cEl = document.getElementById('rpUndoCount');
-    if (msgEl) msgEl.textContent = top.label || 'बदलाव किया गया';
-    if (tEl) tEl.textContent = `⏳ ${mm}:${ss} शेष`;
-    if (cEl) {
-      if (window.__rpUndoStack.length > 1) {
-        cEl.textContent = `${window.__rpUndoStack.length} इतिहास`;
-        cEl.classList.remove('hidden');
-      } else {
-        cEl.classList.add('hidden');
-      }
-    }
-    bar.classList.remove('hidden');
-    if (!_undoTimerHandle) {
-      _undoTimerHandle = setInterval(renderUndoBar, 1000);
+
+    if (!count && _undoTimerHandle) {
+      clearInterval(_undoTimerHandle);
+      _undoTimerHandle = null;
+    } else if (count && !_undoTimerHandle) {
+      _undoTimerHandle = setInterval(updateUndoBadgeAndTimer, 1000);
     }
   }
+
+  window.rpRenderUndoTab = function() {
+    purgeExpired();
+    const listEl = document.getElementById('admUndoList');
+    const badge = document.getElementById('admUndoTabBadge');
+    if (badge) badge.textContent = String(window.__rpUndoStack.length);
+    if (!listEl) return;
+    if (!window.__rpUndoStack.length) {
+      listEl.innerHTML = '<div class="py-6 text-center text-slate-400">अभी पिछले 5 मिनट में कोई बदलाव नहीं हुआ है।</div>';
+      return;
+    }
+    const items = window.__rpUndoStack.slice().reverse();
+    listEl.innerHTML = items.map(item => {
+      const remSec = Math.max(0, Math.ceil((item.expiresAt - Date.now()) / 1000));
+      const mm = String(Math.floor(remSec / 60)).padStart(2, '0');
+      const ss = String(remSec % 60).padStart(2, '0');
+      return `
+        <div class="rounded-xl border border-amber-200/80 bg-amber-50/40 p-3 flex items-center justify-between gap-3 flex-wrap">
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="font-bold text-slate-900 break-words">${escU(item.label || 'बदलाव')}</div>
+            <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
+              <span>🕒 ${escU(fmtTime(item.createdAt))}</span>
+              <span class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 font-bold">⏳ ${mm}:${ss} शेष</span>
+            </div>
+          </div>
+          <button type="button" data-adm-undo-id="${escU(item.id)}" class="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold cursor-pointer transition">↩️ Undo करें</button>
+        </div>`;
+    }).join('');
+  };
 
   window.rpPushUndo = function(label, undoFn) {
     if (typeof undoFn !== 'function') return;
     purgeExpired();
+    const id = 'undo-' + Date.now() + '-' + (_undoSeq++);
     window.__rpUndoStack.push({
+      id,
       label: String(label || 'बदलाव'),
       undoFn,
       createdAt: Date.now(),
@@ -25829,38 +26111,161 @@ document.documentElement.classList.remove('overflow-hidden');
     if (window.__rpUndoStack.length > MAX_STACK) {
       window.__rpUndoStack = window.__rpUndoStack.slice(-MAX_STACK);
     }
-    renderUndoBar();
+    updateUndoBadgeAndTimer();
   };
 
-  window.rpRunLastUndo = async function() {
+  window.rpRunUndoById = async function(undoId) {
     purgeExpired();
-    if (!window.__rpUndoStack.length) {
-      renderUndoBar();
+    const idx = window.__rpUndoStack.findIndex(x => x && x.id === undoId);
+    if (idx < 0) {
+      window.rpRenderUndoTab();
       return;
     }
-    const item = window.__rpUndoStack.pop();
-    const btn = document.getElementById('rpUndoActionBtn');
+    const [item] = window.__rpUndoStack.splice(idx, 1);
+    const btn = document.querySelector(`button[data-adm-undo-id="${undoId}"]`);
     if (btn) { btn.disabled = true; btn.textContent = '⏳ हो रहा है...'; }
+    const stEl = document.getElementById('admUndoStatus');
     try {
       await item.undoFn();
-      const stEl = document.getElementById('admNewTestStatus');
-      if (stEl) stEl.textContent = `↩️ वापस लाया गया: ${item.label}`;
+      if (stEl) {
+        stEl.textContent = `✅ वापस लाया गया: ${item.label}`;
+        stEl.className = 'text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2';
+        stEl.classList.remove('hidden');
+      }
+      if (window.showToast) window.showToast(`↩️ वापस लाया गया: ${item.label}`);
     } catch (e) {
       console.warn('Undo failed:', e);
+      if (stEl) {
+        stEl.textContent = `⚠️ Undo करने में समस्या आई: ${item.label}`;
+        stEl.className = 'text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2';
+        stEl.classList.remove('hidden');
+      }
     } finally {
-      if (btn) { btn.disabled = false; btn.textContent = '↩️ वापस लाएँ'; }
-      renderUndoBar();
+      updateUndoBadgeAndTimer();
+      window.rpRenderUndoTab();
     }
   };
 
   document.addEventListener('click', (ev) => {
-    if (ev.target && ev.target.closest && ev.target.closest('#rpUndoActionBtn')) {
-      window.rpRunLastUndo();
-    } else if (ev.target && ev.target.closest && ev.target.closest('#rpUndoCloseBtn')) {
-      const bar = document.getElementById('rpUndoBar');
-      if (bar) bar.classList.add('hidden');
+    const uBtn = ev.target && ev.target.closest ? ev.target.closest('button[data-adm-undo-id]') : null;
+    if (uBtn) {
+      const uid = uBtn.getAttribute('data-adm-undo-id');
+      if (uid) window.rpRunUndoById(uid);
+      return;
+    }
+    if (ev.target && ev.target.closest && ev.target.closest('#admUndoClearAllBtn')) {
+      if (!window.__rpUndoStack.length) return;
+      if (!window.confirm('क्या आप Undo इतिहास की सभी एंट्री हटाना चाहते हैं?')) return;
+      window.__rpUndoStack = [];
+      const stEl = document.getElementById('admUndoStatus');
+      if (stEl) stEl.classList.add('hidden');
+      updateUndoBadgeAndTimer();
+      window.rpRenderUndoTab();
     }
   });
+})();
+</script>
+
+<script>
+(function() {
+  window.__rpUnifiedHtmlFile = null;
+  function isHtmlFile(f) {
+    if (!f) return false;
+    const nm = String(f.name || '').toLowerCase();
+    return nm.endsWith('.html') || nm.endsWith('.htm') || String(f.type || '').toLowerCase() === 'text/html';
+  }
+  document.addEventListener('change', (ev) => {
+    const t = ev.target;
+    if (!t) return;
+    if (t.id === 'admUnifiedHtmlModeSel') {
+      const m = t.value || 'native_test';
+      const origSel = document.getElementById('admHtmlModeSelect');
+      if (origSel) { origSel.value = m; origSel.dispatchEvent(new Event('change', { bubbles: true })); }
+      const meta = document.getElementById('admUnifiedHtmlIframeMeta');
+      if (meta) meta.classList.toggle('hidden', m !== 'iframe_page');
+      return;
+    }
+    if (t.id === 'admBulkQFileInput') {
+      const file = t.files && t.files[0];
+      const wrap = document.getElementById('admUnifiedHtmlModeWrap');
+      const ta = document.getElementById('admBulkQText');
+      const prevEl = document.getElementById('admBulkPreview');
+      const stEl = document.getElementById('admNewTestStatus');
+      if (isHtmlFile(file)) {
+        ev.stopImmediatePropagation();
+        window.__rpUnifiedHtmlFile = file;
+        if (wrap) wrap.classList.remove('hidden');
+        if (ta) ta.value = '';
+        const tHiEl = document.getElementById('admNewTestTitleHi');
+        if (tHiEl && !tHiEl.value.trim()) {
+          tHiEl.value = String(file.name || '').replace(/\.(html|htm)$/i, '').replace(/[_-]+/g, ' ').trim();
+        }
+        if (prevEl) {
+          prevEl.className = 'rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs text-indigo-900';
+          prevEl.innerHTML = `🌐 HTML फ़ाइल तैयार है: <b>${String(file.name || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))}</b>`;
+          prevEl.classList.remove('hidden');
+        }
+        if (stEl) stEl.textContent = '🌐 अब नीचे पब्लिश बटन दबाएँ।';
+      } else {
+        window.__rpUnifiedHtmlFile = null;
+        if (wrap) wrap.classList.add('hidden');
+      }
+    }
+  }, true);
+
+  document.addEventListener('click', (ev) => {
+    const btn = ev.target && ev.target.closest ? ev.target.closest('#admCreateTestBtn') : null;
+    if (!btn || !window.__rpUnifiedHtmlFile) return;
+    ev.stopImmediatePropagation();
+    ev.preventDefault();
+    const f = window.__rpUnifiedHtmlFile;
+    const origInp = document.getElementById('admHtmlFileInput');
+    const origBtn = document.getElementById('admHtmlUploadBtn');
+    const stEl = document.getElementById('admNewTestStatus');
+    const origSt = document.getElementById('admHtmlStatus');
+    if (!origInp || !origBtn) return;
+    try {
+      const dt = new DataTransfer();
+      dt.items.add(f);
+      origInp.files = dt.files;
+    } catch (e) {}
+    const tHi = (document.getElementById('admNewTestTitleHi')?.value || '').trim();
+    const cat = document.getElementById('admNewTestCat')?.value || 'sm';
+    const subj = document.getElementById('admNewTestSubj')?.value || 'Mixed';
+    const mins = document.getElementById('admNewTestMins')?.value || '15';
+    const mode = document.getElementById('admUnifiedHtmlModeSel')?.value || 'native_test';
+    const hTitle = document.getElementById('admHtmlTitle');
+    const hSubj = document.getElementById('admHtmlSubj');
+    const hMins = document.getElementById('admHtmlMins');
+    const hTarget = document.getElementById('admHtmlTargetSelect');
+    const hMode = document.getElementById('admHtmlModeSelect');
+    const hSub = document.getElementById('admHtmlSub');
+    const hIcon = document.getElementById('admHtmlIcon');
+    if (hTitle) hTitle.value = tHi;
+    if (hSubj) hSubj.value = subj;
+    if (hMins) hMins.value = mins;
+    if (hTarget && Array.from(hTarget.options).some(o => o.value === cat)) hTarget.value = cat;
+    if (hMode) hMode.value = mode;
+    if (hSub) hSub.value = document.getElementById('admUnifiedHtmlSub')?.value || '';
+    if (hIcon) hIcon.value = document.getElementById('admUnifiedHtmlIcon')?.value || '🌐';
+
+    if (stEl) stEl.textContent = '⏳ HTML फ़ाइल अपलोड व पब्लिश हो रही है...';
+    origBtn.click();
+    const syncSt = () => {
+      if (stEl && origSt && origSt.textContent.trim()) {
+        stEl.textContent = origSt.textContent;
+      }
+    };
+    setTimeout(syncSt, 400);
+    setTimeout(() => {
+      syncSt();
+      window.__rpUnifiedHtmlFile = null;
+      const wrap = document.getElementById('admUnifiedHtmlModeWrap');
+      if (wrap) wrap.classList.add('hidden');
+      const bi = document.getElementById('admBulkQFileInput');
+      if (bi) bi.value = '';
+    }, 1500);
+  }, true);
 })();
 </script>
 </body></html>
