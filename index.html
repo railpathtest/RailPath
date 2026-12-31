@@ -11820,6 +11820,25 @@ window.__rpScrollResultTop = function () {
 </div>
 <textarea class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono" id="admBulkQText" placeholder="JSON या CSV प्रश्न यहाँ पेस्ट करें (या ऊपर फ़ाइल चुनें)..." rows="5"></textarea>
 <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs text-indigo-900" id="admBulkPreview"><div>📦 <b>9 अलग-अलग टेस्ट</b> पहचाने गए (कुल <b>675 प्रश्न</b>):</div><div class="mt-1 text-[11px]">1. <b>RRB ALP 2026 CBT-1 Shift 1 (03/11/2026, 9:00 AM - 10:00 AM)</b> (75 प्रश्न) • 2. <b>RRB ALP 2026 CBT-1 Shift 2 (03/11/2026, 12:30 PM - 1:30 PM)</b> (75 प्रश्न) • 3. <b>RRB ALP 2026 CBT-1 Shift 3 (03/11/2026, 4:00 PM - 5:00 PM)</b> (75 प्रश्न) • 4. <b>RRB ALP 2026 CBT-1 Shift 4 (04/11/2026, 9:00 AM - 10:00 AM)</b> (75 प्रश्न) • 5. <b>RRB ALP 2026 CBT-1 Shift 5 (04/11/2026, 12:30 PM - 1:30 PM)</b> (75 प्रश्न) • 6. <b>RRB ALP 2026 CBT-1 Shift 6 (04/11/2026, 4:00 PM - 5:00 PM)</b> (75 प्रश्न) • <i>+3 और</i></div></div>
+<div class="rounded-xl border border-amber-200 bg-amber-50/60 p-2.5 space-y-2" id="admUploadModeBar">
+  <div class="flex flex-wrap items-center gap-3 text-xs font-bold text-slate-800">
+    <span class="text-amber-800">⚙️ अपलोड मोड:</span>
+    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+      <input type="radio" name="admUploadMode" value="create" checked class="accent-indigo-600 cursor-pointer">
+      <span>➕ नया टेस्ट जोड़ें</span>
+    </label>
+    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+      <input type="radio" name="admUploadMode" value="replace" class="accent-amber-600 cursor-pointer">
+      <span>🔄 पुराने टेस्ट को Replace करें</span>
+    </label>
+  </div>
+  <div class="hidden space-y-1.5" id="admReplaceTargetWrap">
+    <select id="admReplaceTargetTestSel" class="w-full px-2.5 py-2 rounded-xl border border-amber-300 bg-white text-xs font-semibold text-slate-800 cursor-pointer">
+      <option value="">-- Replace करने के लिए पुराना टेस्ट चुनें --</option>
+    </select>
+    <p class="text-[11px] text-amber-900/80">ℹ️ पुराने टेस्ट का <b>ID, श्रेणी, विषय और सेव स्कोर/प्रोग्रेस</b> सुरक्षित रहेगा — केवल प्रश्न व विवरण अपडेट होंगे।</p>
+  </div>
+</div>
 <div class="flex items-center justify-between gap-2 flex-wrap">
 <p class="text-xs font-semibold text-emerald-700" id="admNewTestStatus">⏳ टेस्ट सेव व क्लाउड सिंक हो रहा है...</p>
 <button class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold cursor-pointer" id="admCreateTestBtn" type="button">🚀 टेस्ट सेव व पब्लिश करें</button>
@@ -11866,18 +11885,6 @@ window.__rpScrollResultTop = function () {
 <button class="adm-subtab-btn px-3 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 text-xs font-bold cursor-pointer" data-subtab-group="manage" data-subtab-target="admCatManagerCard" type="button">🗂️ कैटेगरी</button>
 </div>
 <!-- Merged: Exam Categories -->
-<div class="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 space-y-2" id="admMini20qCatsCard">
-  <div class="flex flex-wrap items-center justify-between gap-2">
-    <div class="text-xs font-bold text-indigo-800">🧩 विषयवार मिनी टेस्ट (20Q) — कैटेगरी / फ़ोल्डर / टेस्ट चुनें</div>
-    <div class="flex items-center gap-1.5">
-      <button type="button" id="admMiniCatsAllBtn" class="px-2 py-0.5 rounded-lg bg-white border border-indigo-200 text-indigo-700 text-[11px] font-bold cursor-pointer hover:bg-indigo-100">सभी चुनें</button>
-      <button type="button" id="admMiniCatsNoneBtn" class="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-slate-600 text-[11px] font-bold cursor-pointer hover:bg-slate-100">सभी हटाएँ</button>
-      <button type="button" id="admMiniCatsApplyBtn" class="px-2.5 py-0.5 rounded-lg bg-indigo-600 text-white text-[11px] font-bold cursor-pointer hover:bg-indigo-700">💾 लागू करें</button>
-    </div>
-  </div>
-  <div id="admMini20qCatsGrid" class="flex flex-wrap gap-2"></div>
-  <p id="admMini20qCatsHint" class="text-[11px] text-slate-600">जिन कैटेगरी पर टिक रहेगा, केवल उन्हीं से <b>विषयवार मिनी टेस्ट (20Q)</b> बनेंगे। कोई भी टिक न होने पर सभी डिफ़ॉल्ट कैटेगरी शामिल होंगी।</p>
-</div>
 <div class="hidden bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3" data-subtab-panel="manage" id="admCatManagerCard">
 <div class="flex items-center justify-between gap-2 flex-wrap">
 <div>
@@ -11944,6 +11951,20 @@ window.__rpScrollResultTop = function () {
 </div>
 </div>
 </div>
+
+<div class="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 space-y-2 mt-3" id="admMini20qCatsCard">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="text-xs font-bold text-indigo-800">🧩 विषयवार मिनी टेस्ट (20Q) — कैटेगरी / फ़ोल्डर / टेस्ट चुनें</div>
+    <div class="flex items-center gap-1.5">
+      <button type="button" id="admMiniCatsAllBtn" class="px-2 py-0.5 rounded-lg bg-white border border-indigo-200 text-indigo-700 text-[11px] font-bold cursor-pointer hover:bg-indigo-100">सभी चुनें</button>
+      <button type="button" id="admMiniCatsNoneBtn" class="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-slate-600 text-[11px] font-bold cursor-pointer hover:bg-slate-100">सभी हटाएँ</button>
+      <button type="button" id="admMiniCatsApplyBtn" class="px-2.5 py-0.5 rounded-lg bg-indigo-600 text-white text-[11px] font-bold cursor-pointer hover:bg-indigo-700">💾 लागू करें</button>
+    </div>
+  </div>
+  <div id="admMini20qCatsGrid" class="flex flex-wrap gap-2"></div>
+  <p id="admMini20qCatsHint" class="text-[11px] text-slate-600">जिन कैटेगरी पर टिक रहेगा, केवल उन्हीं से <b>विषयवार मिनी टेस्ट (20Q)</b> बनेंगे। कोई भी टिक न होने पर सभी डिफ़ॉल्ट कैटेगरी शामिल होंगी।</p>
+</div>
+
 </div>
 <!-- Merged: Subjects / Folders -->
 <div class="hidden bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3" data-subtab-panel="manage" id="admSubPanelFolders">
@@ -14513,6 +14534,7 @@ window.__rpScrollResultTop = function () {
             <div class="flex items-center gap-1.5 pt-1 border-t border-slate-200/70">
               <button type="button" data-adm-native-act="open" class="flex-1 px-2 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold cursor-pointer text-center">▶️ खोलें</button>
               <button type="button" data-adm-native-act="edit" class="flex-1 px-2 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold cursor-pointer text-center">✏️ Edit</button>
+              <button type="button" data-adm-native-act="replace" class="flex-1 px-2 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold cursor-pointer text-center" title="सुधारी हुई नई फ़ाइल से इस टेस्ट को Replace करें">🔄 Replace</button>
               <button type="button" data-adm-native-act="del" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">🗑️</button>
             </div>
           </div>`;
@@ -14923,6 +14945,8 @@ window.__rpScrollResultTop = function () {
             }
           } else if (act === 'edit') {
             if (typeof openEditTestModal === 'function') openEditTestModal(id);
+          } else if (act === 'replace') {
+            if (typeof window.rpOpenReplaceTestFlow === 'function') window.rpOpenReplaceTestFlow(id);
           } else if (act === 'del') {
             if (!window.confirm('क्या आप इस अपलोड किए गए टेस्ट को हटाना चाहते हैं?')) return;
             let cts = [];
@@ -17959,6 +17983,80 @@ window.__rpScrollResultTop = function () {
         }
       });
 
+
+      window.rpPopulateReplaceTargetSelect = function(preselectId) {
+        const sel = document.getElementById('admReplaceTargetTestSel');
+        if (!sel) return;
+        const prevVal = preselectId !== undefined ? String(preselectId || '') : sel.value;
+        let cts = [];
+        try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
+        const ctIds = new Set(cts.map(x => x && x.id).filter(Boolean));
+        const allTests = (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) ? TESTS_DATA.filter(t => t && !t._isDynamicMini) : [];
+        const customList = allTests.filter(t => ctIds.has(t.id));
+        const otherList = allTests.filter(t => !ctIds.has(t.id));
+        const escOpt = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const mkOpt = (t) => {
+          const catLbl = (typeof window.rpGetCategoryShortTitle === 'function') ? (window.rpGetCategoryShortTitle(t.category) || t.category) : (t.category || '');
+          const qn = Array.isArray(t.questions) ? t.questions.length : 0;
+          return `<option value="${escOpt(t.id)}">[${escOpt(catLbl)}] ${escOpt(t.titleHi || t.titleEn || t.id)} (${qn}Q)</option>`;
+        };
+        let out = '<option value="">-- Replace करने के लिए पुराना टेस्ट चुनें --</option>';
+        if (customList.length) {
+          out += `<optgroup label="📤 अपलोड किए गए टेस्ट (${customList.length})">${customList.map(mkOpt).join('')}</optgroup>`;
+        }
+        if (otherList.length) {
+          out += `<optgroup label="📚 अन्य उपलब्ध टेस्ट (${otherList.length})">${otherList.map(mkOpt).join('')}</optgroup>`;
+        }
+        sel.innerHTML = out;
+        if (prevVal && Array.from(sel.options).some(o => o.value === prevVal)) sel.value = prevVal;
+      };
+
+      const syncUploadModeUi = () => {
+        const mode = document.querySelector('input[name="admUploadMode"]:checked')?.value || 'create';
+        const wrap = document.getElementById('admReplaceTargetWrap');
+        const btn = document.getElementById('admCreateTestBtn');
+        if (wrap) wrap.classList.toggle('hidden', mode !== 'replace');
+        if (btn) btn.textContent = mode === 'replace' ? '🔄 पुराना टेस्ट Replace करें' : '🚀 टेस्ट सेव व पब्लिश करें';
+        if (mode === 'replace') window.rpPopulateReplaceTargetSelect();
+      };
+      document.querySelectorAll('input[name="admUploadMode"]').forEach(r => r.addEventListener('change', syncUploadModeUi));
+      document.getElementById('admReplaceTargetTestSel')?.addEventListener('change', (ev) => {
+        const tid = ev.target.value;
+        if (!tid) return;
+        const t = (typeof TESTS_DATA !== 'undefined' ? TESTS_DATA : []).find(x => x && x.id === tid);
+        if (!t) return;
+        const tHiEl = document.getElementById('admNewTestTitleHi');
+        const tEnEl = document.getElementById('admNewTestTitleEn');
+        const catEl = document.getElementById('admNewTestCat');
+        const subjEl = document.getElementById('admNewTestSubj');
+        const minsEl = document.getElementById('admNewTestMins');
+        const negEl = document.getElementById('admNewTestNeg');
+        if (tHiEl) tHiEl.value = t.titleHi || '';
+        if (tEnEl) tEnEl.value = t.titleEn || t.titleHi || '';
+        if (catEl && t.category && Array.from(catEl.options).some(o => o.value === t.category)) catEl.value = t.category;
+        if (subjEl && t.subject && Array.from(subjEl.options).some(o => o.value === t.subject)) subjEl.value = t.subject;
+        if (minsEl && t.timeSec) minsEl.value = String(Math.max(1, Math.round(t.timeSec / 60)));
+        if (negEl && t.negMode) negEl.value = t.negMode;
+        const stEl = document.getElementById('admNewTestStatus');
+        if (stEl) stEl.textContent = `🔄 "${t.titleHi}" चुना गया — अब सुधारी हुई JSON/CSV फ़ाइल चुनें या पेस्ट करें।`;
+      });
+
+      window.rpOpenReplaceTestFlow = function(testId) {
+        const jsonTabBtn = document.querySelector('.adm-subtab-btn[data-subtab-group="tests"][data-subtab-target="admSubPanelJson"]');
+        if (jsonTabBtn) jsonTabBtn.click();
+        const rRep = document.querySelector('input[name="admUploadMode"][value="replace"]');
+        if (rRep) rRep.checked = true;
+        window.rpPopulateReplaceTargetSelect(testId);
+        syncUploadModeUi();
+        const sel = document.getElementById('admReplaceTargetTestSel');
+        if (sel && testId) {
+          sel.value = testId;
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        const panel = document.getElementById('admSubPanelJson');
+        if (panel && panel.scrollIntoView) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+
       document.getElementById('admCreateTestBtn')?.addEventListener('click', async () => {
         const titleHi = (document.getElementById('admNewTestTitleHi')?.value || '').trim();
         const titleEn = (document.getElementById('admNewTestTitleEn')?.value || '').trim() || titleHi;
@@ -18012,32 +18110,152 @@ window.__rpScrollResultTop = function () {
         let cts = [];
         try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
 
-        const baseTs = Date.now();
-        const createdTests = groups.map((g, idx) => {
-          const tHi = (g.titleHi || effTitleHi || `Test ${idx + 1}`).trim();
-          const tEn = (g.titleEn || tHi).trim();
-          const tSubj = (subj || g.subject || 'Mixed').trim();
-          const tCat = cat || resolveValidCategory(g.category, 'sm');
-          const tMins = Math.max(1, parseInt(g.mins || mins, 10) || mins);
-          const negVal = document.getElementById('admNewTestNeg')?.value || 'default';
-          return {
-            id: `custom-${baseTs}-${idx}`,
-            num: groups.length > 1 ? String(idx + 1) : 'New',
-            category: tCat,
-            subject: tSubj,
-            subjectHi: subjHiMap[tSubj] || tSubj,
-            titleHi: tHi,
-            titleEn: tEn,
-            timeSec: tMins * 60,
-            negMode: negVal,
-            questions: g.questions
-          };
-        });
+        const uploadMode = document.querySelector('input[name="admUploadMode"]:checked')?.value || 'create';
+        const replaceTargetId = (document.getElementById('admReplaceTargetTestSel')?.value || '').trim();
+        const negVal = document.getElementById('admNewTestNeg')?.value || 'default';
+        const clearStaleQEdits = (testId) => {
+          try {
+            const qe = JSON.parse(localStorage.getItem('rp_question_edits_v1') || '{}') || {};
+            let changed = false;
+            if (qe[testId] !== undefined) { delete qe[testId]; changed = true; }
+            Object.keys(qe).forEach(k => {
+              if (k.startsWith(testId + '::') || k.startsWith(testId + '__')) { delete qe[k]; changed = true; }
+            });
+            if (changed) localStorage.setItem('rp_question_edits_v1', JSON.stringify(qe));
+          } catch (e) {}
+        };
+        const normTitleKey = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
 
-        createdTests.forEach(ct => {
-          cts.push(ct);
-          if (typeof TESTS_DATA !== 'undefined') TESTS_DATA.push(ct);
-        });
+        const baseTs = Date.now();
+        let createdTests = [];
+        let replacedCount = 0;
+        let addedCount = 0;
+
+        if (uploadMode === 'replace') {
+          if (groups.length === 1) {
+            if (!replaceTargetId) {
+              if (stEl) stEl.textContent = '⚠️ कृपया Replace करने के लिए पुराना टेस्ट चुनें।';
+              return;
+            }
+            const g = groups[0];
+            const tdIdx = (typeof TESTS_DATA !== 'undefined') ? TESTS_DATA.findIndex(x => x && x.id === replaceTargetId) : -1;
+            const ctIdx = cts.findIndex(x => x && x.id === replaceTargetId);
+            const existing = (tdIdx >= 0 ? TESTS_DATA[tdIdx] : (ctIdx >= 0 ? cts[ctIdx] : null));
+            if (!existing) {
+              if (stEl) stEl.textContent = '⚠️ चुना गया पुराना टेस्ट नहीं मिला। कृपया दोबारा चुनें।';
+              return;
+            }
+            const tHi = (titleHi || g.titleHi || existing.titleHi || 'Updated Test').trim();
+            const tEn = (titleEn || g.titleEn || existing.titleEn || tHi).trim();
+            const tSubj = (subj || existing.subject || g.subject || 'Mixed').trim();
+            const tCat = cat || existing.category || resolveValidCategory(g.category, 'sm');
+            const tMins = Math.max(1, parseInt(mins || g.mins || Math.round((existing.timeSec || 900) / 60), 10) || 15);
+            const updatedObj = Object.assign({}, existing, {
+              id: existing.id,
+              num: existing.num || 'New',
+              category: tCat,
+              subject: tSubj,
+              subjectHi: subjHiMap[tSubj] || tSubj,
+              titleHi: tHi,
+              titleEn: tEn,
+              timeSec: tMins * 60,
+              negMode: negVal,
+              questions: g.questions,
+              _replacedAt: Date.now()
+            });
+            if (ctIdx >= 0) cts[ctIdx] = updatedObj;
+            else cts.push(updatedObj);
+            if (typeof TESTS_DATA !== 'undefined') {
+              if (tdIdx >= 0) TESTS_DATA[tdIdx] = updatedObj;
+              else TESTS_DATA.push(updatedObj);
+            }
+            clearStaleQEdits(existing.id);
+            createdTests.push(updatedObj);
+            replacedCount = 1;
+          } else {
+            groups.forEach((g, idx) => {
+              const tHi = (g.titleHi || effTitleHi || `Test ${idx + 1}`).trim();
+              const tEn = (g.titleEn || tHi).trim();
+              const tSubj = (subj || g.subject || 'Mixed').trim();
+              const tCat = cat || resolveValidCategory(g.category, 'sm');
+              const tMins = Math.max(1, parseInt(g.mins || mins, 10) || mins);
+              const gNorm = normTitleKey(tHi);
+              const matchInPool = (arr) => arr.findIndex(x => x && (
+                (g.id && x.id === g.id) ||
+                (normTitleKey(x.titleHi) === gNorm && (!tCat || x.category === tCat))
+              ));
+              const ctIdx = matchInPool(cts);
+              const tdIdx = (typeof TESTS_DATA !== 'undefined') ? matchInPool(TESTS_DATA) : -1;
+              const existing = (ctIdx >= 0 ? cts[ctIdx] : (tdIdx >= 0 ? TESTS_DATA[tdIdx] : null));
+              if (existing) {
+                const updatedObj = Object.assign({}, existing, {
+                  id: existing.id,
+                  num: existing.num || String(idx + 1),
+                  category: existing.category || tCat,
+                  subject: existing.subject || tSubj,
+                  subjectHi: subjHiMap[existing.subject || tSubj] || (existing.subject || tSubj),
+                  titleHi: tHi,
+                  titleEn: tEn,
+                  timeSec: tMins * 60,
+                  negMode: negVal,
+                  questions: g.questions,
+                  _replacedAt: Date.now()
+                });
+                if (ctIdx >= 0) cts[ctIdx] = updatedObj;
+                else cts.push(updatedObj);
+                if (typeof TESTS_DATA !== 'undefined') {
+                  if (tdIdx >= 0) TESTS_DATA[tdIdx] = updatedObj;
+                  else TESTS_DATA.push(updatedObj);
+                }
+                clearStaleQEdits(existing.id);
+                createdTests.push(updatedObj);
+                replacedCount++;
+              } else {
+                const newCt = {
+                  id: `custom-${baseTs}-${idx}`,
+                  num: String(idx + 1),
+                  category: tCat,
+                  subject: tSubj,
+                  subjectHi: subjHiMap[tSubj] || tSubj,
+                  titleHi: tHi,
+                  titleEn: tEn,
+                  timeSec: tMins * 60,
+                  negMode: negVal,
+                  questions: g.questions
+                };
+                cts.push(newCt);
+                if (typeof TESTS_DATA !== 'undefined') TESTS_DATA.push(newCt);
+                createdTests.push(newCt);
+                addedCount++;
+              }
+            });
+          }
+        } else {
+          createdTests = groups.map((g, idx) => {
+            const tHi = (g.titleHi || effTitleHi || `Test ${idx + 1}`).trim();
+            const tEn = (g.titleEn || tHi).trim();
+            const tSubj = (subj || g.subject || 'Mixed').trim();
+            const tCat = cat || resolveValidCategory(g.category, 'sm');
+            const tMins = Math.max(1, parseInt(g.mins || mins, 10) || mins);
+            return {
+              id: `custom-${baseTs}-${idx}`,
+              num: groups.length > 1 ? String(idx + 1) : 'New',
+              category: tCat,
+              subject: tSubj,
+              subjectHi: subjHiMap[tSubj] || tSubj,
+              titleHi: tHi,
+              titleEn: tEn,
+              timeSec: tMins * 60,
+              negMode: negVal,
+              questions: g.questions
+            };
+          });
+          createdTests.forEach(ct => {
+            cts.push(ct);
+            if (typeof TESTS_DATA !== 'undefined') TESTS_DATA.push(ct);
+          });
+          addedCount = createdTests.length;
+        }
 
         window.__rpLastUploadedBulkFileName = '';
         let lsSavedOk = true;
@@ -18060,10 +18278,17 @@ window.__rpScrollResultTop = function () {
           ? window.rpGetCategoryShortTitle(createdTests[0].category)
           : (createdTests[0]?.category || '');
         if (stEl) {
-          stEl.textContent = createdTests.length > 1
-            ? `✅ ${createdTests.length} अलग-अलग टेस्ट (${totalQs} प्रश्न) [${catShort}] में जुड़ गए! • ${ctSyncLbl}`
-            : `✅ "${createdTests[0].titleHi}" (${totalQs} प्रश्न) [${catShort} • ${createdTests[0].subject}] में जुड़ गया! • ${ctSyncLbl}`;
+          if (uploadMode === 'replace') {
+            stEl.textContent = (replacedCount === 1 && addedCount === 0)
+              ? `✅ "${createdTests[0].titleHi}" (${totalQs} प्रश्न) Replace हो गया — पुराना प्रोग्रेस सुरक्षित है! • ${ctSyncLbl}`
+              : `✅ ${replacedCount} टेस्ट Replace व ${addedCount} नए टेस्ट जोड़े गए (${totalQs} प्रश्न) • ${ctSyncLbl}`;
+          } else {
+            stEl.textContent = createdTests.length > 1
+              ? `✅ ${createdTests.length} अलग-अलग टेस्ट (${totalQs} प्रश्न) [${catShort}] में जुड़ गए! • ${ctSyncLbl}`
+              : `✅ "${createdTests[0].titleHi}" (${totalQs} प्रश्न) [${catShort} • ${createdTests[0].subject}] में जुड़ गया! • ${ctSyncLbl}`;
+          }
         }
+        if (typeof window.rpPopulateReplaceTargetSelect === 'function') window.rpPopulateReplaceTargetSelect(uploadMode === 'replace' ? replaceTargetId : '');
         document.getElementById('admNewTestTitleHi').value = '';
         document.getElementById('admNewTestTitleEn').value = '';
         document.getElementById('admBulkQText').value = '';
@@ -20421,6 +20646,19 @@ window.__rpScrollResultTop = function () {
     allNtpc.forEach(t => {
       if (t && !t._isDynamicMini && t.subject && !builtInNtpcSubjs.has(t.subject)) addCustomModeTab(t.subject);
     });
+    try {
+      const _rpSubOrdMap = (typeof window.rpLoadSubjectOrder === 'function') ? (window.rpLoadSubjectOrder() || {}) : {};
+      const _rpCatSubOrd = Array.isArray(_rpSubOrdMap[activeCat]) ? _rpSubOrdMap[activeCat] : [];
+      if (_rpCatSubOrd.length) {
+        const _ordIdx = new Map();
+        _rpCatSubOrd.forEach((nm, i) => _ordIdx.set(String(nm || '').toLowerCase(), i));
+        customModeTabs.sort((a, b) => {
+          const ia = _ordIdx.has(a.toLowerCase()) ? _ordIdx.get(a.toLowerCase()) : 9999;
+          const ib = _ordIdx.has(b.toLowerCase()) ? _ordIdx.get(b.toLowerCase()) : 9999;
+          return ia - ib;
+        });
+      }
+    } catch (e) {}
     const customModeTestSet = new Set(customModeTabs.map(x => x.toLowerCase()));
     const fullShifts = allNtpc.filter(t => !t._isDynamicMini && !customModeTestSet.has(String(t.subject || '').toLowerCase()) && (t.subject === 'NTPC CBT I' || t.subject === 'Mixed' || (t.questions && t.questions.length >= 60)));
     const miniTests = allNtpc.filter(t => t._isDynamicMini || (!customModeTestSet.has(String(t.subject || '').toLowerCase()) && t.subject !== 'NTPC CBT I' && t.subject !== 'Mixed' && !(t.questions && t.questions.length >= 60)));
@@ -20947,7 +21185,7 @@ window.__rpScrollResultTop = function () {
             ${rpRenBtn(`${activeCat}::tab::cat`, catTabLabel)}
           </div>
           ` : ''}
-          ${customModeTabs.map(cName => {
+          ${customModeTabs.map((cName, cIdx) => {
             const cEsc = String(cName).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
             const cModeKey = 'custom:' + cName;
             const cShown = rpBoxTitle(`${activeCat}::tab::${cModeKey}`, cName);
@@ -20960,7 +21198,10 @@ window.__rpScrollResultTop = function () {
               fullShifts.forEach(ft => { if (ft && ft.id && !seenIds.has(ft.id)) { cCnt++; seenIds.add(ft.id); } });
             }
             const active = ui.mode === cModeKey;
-            return `<div class="flex items-center gap-1 shrink-0"><button type="button" data-ntpc-mode="${cEsc ? 'custom:' + cEsc : ''}" class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 ${active ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}"><span>📂</span><span>${cShownEsc}${cCnt > 0 ? ` (${cCnt})` : ''}</span></button>${rpRenBtn(`${activeCat}::tab::${cModeKey}`, cName)}</div>`;
+            const admSubcatCtrl = window.__rpIsAdminUnlocked
+              ? `<button type="button" data-rp-subcat-move="-1" data-rp-subcat-name="${cEsc}" title="पीछे / बाएँ ले जाएँ" class="shrink-0 px-1 py-0.5 rounded-md text-[10px] font-bold text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 cursor-pointer ${cIdx === 0 ? 'opacity-30 pointer-events-none' : ''}">◀</button><button type="button" data-rp-subcat-move="1" data-rp-subcat-name="${cEsc}" title="आगे / दाएँ ले जाएँ" class="shrink-0 px-1 py-0.5 rounded-md text-[10px] font-bold text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 cursor-pointer ${cIdx === customModeTabs.length - 1 ? 'opacity-30 pointer-events-none' : ''}">▶</button><button type="button" data-rp-subcat-del="${cEsc}" title="सब-कैटेगरी हटाएँ" class="shrink-0 px-1 py-0.5 rounded-md text-[10px] font-bold text-rose-500 hover:text-rose-700 hover:bg-rose-50 cursor-pointer">🗑️</button>`
+              : '';
+            return `<div class="flex items-center gap-1 shrink-0"><button type="button" data-ntpc-mode="${cEsc ? 'custom:' + cEsc : ''}" class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 ${active ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}"><span>📂</span><span>${cShownEsc}${cCnt > 0 ? ` (${cCnt})` : ''}</span></button>${rpRenBtn(`${activeCat}::tab::${cModeKey}`, cName)}${admSubcatCtrl}</div>`;
           }).join('')}
           ${(miniTests.length > 0 || activeCat === 'all_mini_20q') ? `<div class="flex items-center gap-1 shrink-0">
             <button type="button" data-ntpc-mode="mini" class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 ${ui.mode === 'mini' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}">
@@ -21061,6 +21302,106 @@ window.__rpScrollResultTop = function () {
       btn.addEventListener('click', () => {
         ui.mode = btn.getAttribute('data-ntpc-mode');
         window.renderNtpcSection();
+      });
+    });
+
+    cont.querySelectorAll('[data-rp-subcat-move]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        if (e) { e.stopPropagation(); e.preventDefault(); }
+        if (!window.__rpIsAdminUnlocked) return;
+        const name = btn.getAttribute('data-rp-subcat-name') || '';
+        const dir = parseInt(btn.getAttribute('data-rp-subcat-move') || '0', 10);
+        if (!name || !dir) return;
+        const orderArr = customModeTabs.slice();
+        const idx = orderArr.findIndex(x => x.toLowerCase() === name.toLowerCase());
+        const targetIdx = idx + dir;
+        if (idx < 0 || targetIdx < 0 || targetIdx >= orderArr.length) return;
+        const tmp = orderArr[idx];
+        orderArr[idx] = orderArr[targetIdx];
+        orderArr[targetIdx] = tmp;
+        try {
+          const ordMap = (typeof window.rpLoadSubjectOrder === 'function') ? (window.rpLoadSubjectOrder() || {}) : {};
+          ordMap[activeCat] = orderArr;
+          if (typeof window.rpSaveSubjectOrder === 'function') window.rpSaveSubjectOrder(ordMap);
+          else localStorage.setItem('rp_subject_order_v1', JSON.stringify(ordMap));
+        } catch (err) {}
+        if (window.rpSyncCustomTestsToCloud) {
+          window.rpSyncCustomTestsToCloud(undefined, undefined, undefined, undefined, { silent: true, metaOnly: true });
+        }
+        window.renderNtpcSection();
+      });
+    });
+
+    cont.querySelectorAll('[data-rp-subcat-del]').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        if (e) { e.stopPropagation(); e.preventDefault(); }
+        if (!window.__rpIsAdminUnlocked) return;
+        const delName = btn.getAttribute('data-rp-subcat-del') || '';
+        if (!delName) return;
+        const delLower = delName.toLowerCase();
+        const affectedTests = allNtpc.filter(t => t && !t._isDynamicMini && String(t.subject || '').toLowerCase() === delLower);
+        const msg = affectedTests.length > 0
+          ? `"${delName}" सब-कैटेगरी हटाएँ? इसके ${affectedTests.length} टेस्ट सुरक्षित रूप से "Mixed" में शिफ़्ट हो जाएँगे।`
+          : `"${delName}" सब-कैटेगरी को हटाएँ?`;
+        if (!window.confirm(msg)) return;
+        try {
+          const rawCS = JSON.parse(localStorage.getItem('rp_custom_subjects_v1') || '[]') || [];
+          const filtCS = rawCS.filter(s => {
+            if (typeof s === 'string') return s.trim().toLowerCase() !== delLower;
+            if (s && typeof s === 'object') {
+              const nm = String(s.name || '').trim().toLowerCase();
+              const sameCat = !s.cat || s.cat === activeCat;
+              return !(nm === delLower && sameCat);
+            }
+            return true;
+          });
+          localStorage.setItem('rp_custom_subjects_v1', JSON.stringify(filtCS));
+          if (Array.isArray(window.__rpMemCustomSubjs)) {
+            window.__rpMemCustomSubjs = window.__rpMemCustomSubjs.filter(s => {
+              if (typeof s === 'string') return s.trim().toLowerCase() !== delLower;
+              if (s && typeof s === 'object') {
+                const nm = String(s.name || '').trim().toLowerCase();
+                const sameCat = !s.cat || s.cat === activeCat;
+                return !(nm === delLower && sameCat);
+              }
+              return true;
+            });
+          }
+        } catch (err) {}
+        try {
+          const ordMap = (typeof window.rpLoadSubjectOrder === 'function') ? (window.rpLoadSubjectOrder() || {}) : {};
+          if (Array.isArray(ordMap[activeCat])) {
+            ordMap[activeCat] = ordMap[activeCat].filter(x => String(x || '').toLowerCase() !== delLower);
+            if (typeof window.rpSaveSubjectOrder === 'function') window.rpSaveSubjectOrder(ordMap);
+            else localStorage.setItem('rp_subject_order_v1', JSON.stringify(ordMap));
+          }
+        } catch (err) {}
+        if (affectedTests.length > 0) {
+          let cts = [];
+          try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (err) {}
+          const affectedIds = new Set(affectedTests.map(t => t.id));
+          affectedTests.forEach(t => {
+            t.subject = 'Mixed';
+            t.subjectHi = 'फुल टेस्ट';
+            const ci = cts.findIndex(x => x && x.id === t.id);
+            if (ci >= 0) {
+              cts[ci].subject = 'Mixed';
+              cts[ci].subjectHi = 'फुल टेस्ट';
+            } else {
+              cts.push(Object.assign({}, t, { subject: 'Mixed', subjectHi: 'फुल टेस्ट' }));
+            }
+          });
+          try {
+            if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(cts);
+            else localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts));
+          } catch (err) {}
+          if (window.rpSyncCustomTestsToCloud) await window.rpSyncCustomTestsToCloud(cts);
+        } else if (window.rpSyncCustomTestsToCloud) {
+          window.rpSyncCustomTestsToCloud(undefined, undefined, undefined, undefined, { silent: true, metaOnly: true });
+        }
+        if (ui.mode === 'custom:' + delName) ui.mode = catModeKey;
+        if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
+        else window.renderNtpcSection();
       });
     });
 
