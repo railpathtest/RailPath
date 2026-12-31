@@ -14958,6 +14958,8 @@ window.__rpScrollResultTop = function () {
             if (!window.confirm('क्या आप इस अपलोड किए गए टेस्ट को हटाना चाहते हैं?')) return;
             let cts = [];
             try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (err) {}
+            const _undoDelObj = cts.find(x => x && x.id === id) || (typeof TESTS_DATA !== 'undefined' ? TESTS_DATA.find(x => x && x.id === id) : null);
+            const _undoDelSnap = _undoDelObj ? JSON.parse(JSON.stringify(_undoDelObj)) : null;
             cts = cts.filter(x => x.id !== id);
             let delIds = [];
             try { delIds = JSON.parse(localStorage.getItem('rp_custom_tests_deleted_v1') || '[]') || []; } catch (err) {}
@@ -14969,6 +14971,27 @@ window.__rpScrollResultTop = function () {
             if (typeof TESTS_DATA !== 'undefined') {
               const idx = TESTS_DATA.findIndex(x => x.id === id);
               if (idx >= 0) TESTS_DATA.splice(idx, 1);
+            }
+            if (_undoDelSnap && typeof window.rpPushUndo === 'function') {
+              window.rpPushUndo(`🗑️ "${_undoDelSnap.titleHi || _undoDelSnap.titleEn || id}" हटाया गया`, async () => {
+                let rCts = [];
+                try { rCts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (err) {}
+                if (!rCts.some(x => x && x.id === _undoDelSnap.id)) rCts.push(JSON.parse(JSON.stringify(_undoDelSnap)));
+                let rDel = [];
+                try { rDel = JSON.parse(localStorage.getItem('rp_custom_tests_deleted_v1') || '[]') || []; } catch (err) {}
+                rDel = rDel.filter(x => x !== _undoDelSnap.id);
+                try {
+                  if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(rCts);
+                  else localStorage.setItem('rp_custom_tests_v1', JSON.stringify(rCts));
+                  localStorage.setItem('rp_custom_tests_deleted_v1', JSON.stringify(rDel));
+                } catch (err) {}
+                if (typeof TESTS_DATA !== 'undefined' && !TESTS_DATA.some(x => x && x.id === _undoDelSnap.id)) {
+                  TESTS_DATA.push(JSON.parse(JSON.stringify(_undoDelSnap)));
+                }
+                if (window.rpSyncCustomTestsToCloud) await window.rpSyncCustomTestsToCloud(rCts, rDel);
+                if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
+                if (typeof renderAdminHtmlList === 'function') renderAdminHtmlList();
+              });
             }
             if (window.rpSyncCustomTestsToCloud) await window.rpSyncCustomTestsToCloud(cts, delIds);
             renderAdminHtmlList();
@@ -18272,6 +18295,14 @@ window.__rpScrollResultTop = function () {
         let createdTests = [];
         let replacedCount = 0;
         let addedCount = 0;
+        let _undoPrevCtsSnap = null;
+        let _undoPrevTestsMap = [];
+        let _undoAddedIds = [];
+        let _undoPrevQEdits = null;
+        if (uploadMode === 'replace') {
+          try { _undoPrevCtsSnap = JSON.parse(JSON.stringify(cts)); } catch (e) {}
+          try { _undoPrevQEdits = localStorage.getItem('rp_question_edits_v1'); } catch (e) {}
+        }
 
         if (uploadMode === 'replace') {
           if (groups.length === 1) {
@@ -18305,6 +18336,7 @@ window.__rpScrollResultTop = function () {
               questions: g.questions,
               _replacedAt: Date.now()
             });
+            _undoPrevTestsMap.push({ id: existing.id, prev: JSON.parse(JSON.stringify(existing)) });
             if (ctIdx >= 0) cts[ctIdx] = updatedObj;
             else cts.push(updatedObj);
             if (typeof TESTS_DATA !== 'undefined') {
@@ -18343,6 +18375,7 @@ window.__rpScrollResultTop = function () {
                   questions: g.questions,
                   _replacedAt: Date.now()
                 });
+                _undoPrevTestsMap.push({ id: existing.id, prev: JSON.parse(JSON.stringify(existing)) });
                 if (ctIdx >= 0) cts[ctIdx] = updatedObj;
                 else cts.push(updatedObj);
                 if (typeof TESTS_DATA !== 'undefined') {
@@ -18365,6 +18398,7 @@ window.__rpScrollResultTop = function () {
                   negMode: negVal,
                   questions: g.questions
                 };
+                _undoAddedIds.push(newCt.id);
                 cts.push(newCt);
                 if (typeof TESTS_DATA !== 'undefined') TESTS_DATA.push(newCt);
                 createdTests.push(newCt);
@@ -18429,6 +18463,41 @@ window.__rpScrollResultTop = function () {
               ? `✅ ${createdTests.length} अलग-अलग टेस्ट (${totalQs} प्रश्न) [${catShort}] में जुड़ गए! • ${ctSyncLbl}`
               : `✅ "${createdTests[0].titleHi}" (${totalQs} प्रश्न) [${catShort} • ${createdTests[0].subject}] में जुड़ गया! • ${ctSyncLbl}`;
           }
+        }
+        if (uploadMode === 'replace' && typeof window.rpPushUndo === 'function' && (_undoPrevTestsMap.length || _undoAddedIds.length)) {
+          const _uLbl = (replacedCount === 1 && addedCount === 0 && createdTests[0])
+            ? `🔄 "${createdTests[0].titleHi}" Replace हुआ`
+            : `🔄 ${replacedCount} Replace / ${addedCount} नए टेस्ट जुड़े`;
+          const _uCts = _undoPrevCtsSnap;
+          const _uMap = _undoPrevTestsMap;
+          const _uAdd = _undoAddedIds;
+          const _uQE = _undoPrevQEdits;
+          window.rpPushUndo(_uLbl, async () => {
+            try {
+              if (_uCts !== null) {
+                if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(_uCts);
+                else localStorage.setItem('rp_custom_tests_v1', JSON.stringify(_uCts));
+              }
+              if (_uQE !== null && _uQE !== undefined) localStorage.setItem('rp_question_edits_v1', _uQE);
+              else localStorage.removeItem('rp_question_edits_v1');
+            } catch (err) {}
+            if (typeof TESTS_DATA !== 'undefined') {
+              _uMap.forEach(item => {
+                const ti = TESTS_DATA.findIndex(x => x && x.id === item.id);
+                if (ti >= 0) TESTS_DATA[ti] = JSON.parse(JSON.stringify(item.prev));
+              });
+              if (_uAdd.length) {
+                const addSet = new Set(_uAdd);
+                for (let k = TESTS_DATA.length - 1; k >= 0; k--) {
+                  if (TESTS_DATA[k] && addSet.has(TESTS_DATA[k].id)) TESTS_DATA.splice(k, 1);
+                }
+              }
+            }
+            if (window.rpSyncCustomTestsToCloud && _uCts !== null) await window.rpSyncCustomTestsToCloud(_uCts);
+            if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
+            if (typeof renderAdminHtmlList === 'function') renderAdminHtmlList();
+            if (typeof window.rpPopulateReplaceTargetSelect === 'function') window.rpPopulateReplaceTargetSelect();
+          });
         }
         if (typeof window.rpPopulateReplaceTargetSelect === 'function') window.rpPopulateReplaceTargetSelect(uploadMode === 'replace' ? replaceTargetId : '');
         document.getElementById('admNewTestTitleHi').value = '';
@@ -21458,6 +21527,7 @@ window.__rpScrollResultTop = function () {
         const idx = orderArr.findIndex(x => x.toLowerCase() === name.toLowerCase());
         const targetIdx = idx + dir;
         if (idx < 0 || targetIdx < 0 || targetIdx >= orderArr.length) return;
+        const _prevOrdArr = orderArr.slice();
         const tmp = orderArr[idx];
         orderArr[idx] = orderArr[targetIdx];
         orderArr[targetIdx] = tmp;
@@ -21469,6 +21539,19 @@ window.__rpScrollResultTop = function () {
         } catch (err) {}
         if (window.rpSyncCustomTestsToCloud) {
           window.rpSyncCustomTestsToCloud(undefined, undefined, undefined, undefined, { silent: true, metaOnly: true });
+        }
+        if (typeof window.rpPushUndo === 'function') {
+          const _catKey = activeCat;
+          window.rpPushUndo(`↔️ "${name}" का क्रम बदला गया`, async () => {
+            try {
+              const oMap = (typeof window.rpLoadSubjectOrder === 'function') ? (window.rpLoadSubjectOrder() || {}) : {};
+              oMap[_catKey] = _prevOrdArr;
+              if (typeof window.rpSaveSubjectOrder === 'function') window.rpSaveSubjectOrder(oMap);
+              else localStorage.setItem('rp_subject_order_v1', JSON.stringify(oMap));
+            } catch (err) {}
+            if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(undefined, undefined, undefined, undefined, { silent: true, metaOnly: true });
+            window.renderNtpcSection();
+          });
         }
         window.renderNtpcSection();
       });
@@ -21486,6 +21569,11 @@ window.__rpScrollResultTop = function () {
           ? `"${delName}" सब-कैटेगरी हटाएँ? इसके ${affectedTests.length} टेस्ट सुरक्षित रूप से "Mixed" में शिफ़्ट हो जाएँगे।`
           : `"${delName}" सब-कैटेगरी को हटाएँ?`;
         if (!window.confirm(msg)) return;
+        let _uSubCS = null, _uSubMem = null, _uSubOrd = null, _uSubTests = [];
+        try { _uSubCS = localStorage.getItem('rp_custom_subjects_v1'); } catch (err) {}
+        try { _uSubMem = Array.isArray(window.__rpMemCustomSubjs) ? JSON.parse(JSON.stringify(window.__rpMemCustomSubjs)) : null; } catch (err) {}
+        try { _uSubOrd = localStorage.getItem('rp_subject_order_v1'); } catch (err) {}
+        affectedTests.forEach(t => _uSubTests.push({ id: t.id, subject: t.subject, subjectHi: t.subjectHi }));
         try {
           const rawCS = JSON.parse(localStorage.getItem('rp_custom_subjects_v1') || '[]') || [];
           const filtCS = rawCS.filter(s => {
@@ -21540,6 +21628,37 @@ window.__rpScrollResultTop = function () {
           if (window.rpSyncCustomTestsToCloud) await window.rpSyncCustomTestsToCloud(cts);
         } else if (window.rpSyncCustomTestsToCloud) {
           window.rpSyncCustomTestsToCloud(undefined, undefined, undefined, undefined, { silent: true, metaOnly: true });
+        }
+        if (typeof window.rpPushUndo === 'function') {
+          window.rpPushUndo(`🗑️ "${delName}" सब-कैटेगरी हटाई गई`, async () => {
+            try {
+              if (_uSubCS !== null) localStorage.setItem('rp_custom_subjects_v1', _uSubCS);
+              if (_uSubMem !== null) window.__rpMemCustomSubjs = JSON.parse(JSON.stringify(_uSubMem));
+              if (_uSubOrd !== null) localStorage.setItem('rp_subject_order_v1', _uSubOrd);
+            } catch (err) {}
+            if (_uSubTests.length) {
+              let rCts = [];
+              try { rCts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (err) {}
+              _uSubTests.forEach(st => {
+                if (typeof TESTS_DATA !== 'undefined') {
+                  const ti = TESTS_DATA.findIndex(x => x && x.id === st.id);
+                  if (ti >= 0) { TESTS_DATA[ti].subject = st.subject; TESTS_DATA[ti].subjectHi = st.subjectHi; }
+                }
+                const ci = rCts.findIndex(x => x && x.id === st.id);
+                if (ci >= 0) { rCts[ci].subject = st.subject; rCts[ci].subjectHi = st.subjectHi; }
+              });
+              try {
+                if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(rCts);
+                else localStorage.setItem('rp_custom_tests_v1', JSON.stringify(rCts));
+              } catch (err) {}
+              if (window.rpSyncCustomTestsToCloud) await window.rpSyncCustomTestsToCloud(rCts);
+            } else if (window.rpSyncCustomTestsToCloud) {
+              window.rpSyncCustomTestsToCloud(undefined, undefined, undefined, undefined, { silent: true, metaOnly: true });
+            }
+            ui.mode = 'custom:' + delName;
+            if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
+            else window.renderNtpcSection();
+          });
         }
         if (ui.mode === 'custom:' + delName) ui.mode = catModeKey;
         if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
@@ -25639,6 +25758,109 @@ document.documentElement.classList.remove('overflow-hidden');
     });
   }
 
+})();
+</script>
+
+<!-- RailPath 5-Minute Undo Bar -->
+<div id="rpUndoBar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[9999] max-w-[94vw] sm:max-w-lg w-auto rounded-2xl border border-amber-400/70 bg-slate-900/95 text-white shadow-2xl px-3.5 py-2.5 flex items-center gap-3 text-xs backdrop-blur-sm">
+  <div class="min-w-0 flex-1">
+    <div id="rpUndoMsg" class="font-bold truncate">बदलाव सेव हो गया</div>
+    <div class="text-[10px] text-amber-300 font-semibold flex items-center gap-2">
+      <span id="rpUndoTimer">⏳ 05:00 शेष</span>
+      <span id="rpUndoCount" class="hidden px-1.5 py-0.5 rounded bg-white/15 text-white">1</span>
+    </div>
+  </div>
+  <button type="button" id="rpUndoActionBtn" class="shrink-0 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold cursor-pointer transition">↩️ वापस लाएँ</button>
+  <button type="button" id="rpUndoCloseBtn" class="shrink-0 w-6 h-6 rounded-lg hover:bg-white/15 text-slate-300 hover:text-white font-bold cursor-pointer flex items-center justify-center" title="बंद करें">✕</button>
+</div>
+<script>
+(function() {
+  const UNDO_TTL_MS = 5 * 60 * 1000;
+  const MAX_STACK = 10;
+  window.__rpUndoStack = window.__rpUndoStack || [];
+  let _undoTimerHandle = null;
+
+  function purgeExpired() {
+    const now = Date.now();
+    window.__rpUndoStack = (window.__rpUndoStack || []).filter(item => item && item.expiresAt > now);
+  }
+
+  function renderUndoBar() {
+    purgeExpired();
+    const bar = document.getElementById('rpUndoBar');
+    if (!bar) return;
+    if (!window.__rpUndoStack.length) {
+      bar.classList.add('hidden');
+      if (_undoTimerHandle) { clearInterval(_undoTimerHandle); _undoTimerHandle = null; }
+      return;
+    }
+    const top = window.__rpUndoStack[window.__rpUndoStack.length - 1];
+    const remSec = Math.max(0, Math.ceil((top.expiresAt - Date.now()) / 1000));
+    const mm = String(Math.floor(remSec / 60)).padStart(2, '0');
+    const ss = String(remSec % 60).padStart(2, '0');
+    const msgEl = document.getElementById('rpUndoMsg');
+    const tEl = document.getElementById('rpUndoTimer');
+    const cEl = document.getElementById('rpUndoCount');
+    if (msgEl) msgEl.textContent = top.label || 'बदलाव किया गया';
+    if (tEl) tEl.textContent = `⏳ ${mm}:${ss} शेष`;
+    if (cEl) {
+      if (window.__rpUndoStack.length > 1) {
+        cEl.textContent = `${window.__rpUndoStack.length} इतिहास`;
+        cEl.classList.remove('hidden');
+      } else {
+        cEl.classList.add('hidden');
+      }
+    }
+    bar.classList.remove('hidden');
+    if (!_undoTimerHandle) {
+      _undoTimerHandle = setInterval(renderUndoBar, 1000);
+    }
+  }
+
+  window.rpPushUndo = function(label, undoFn) {
+    if (typeof undoFn !== 'function') return;
+    purgeExpired();
+    window.__rpUndoStack.push({
+      label: String(label || 'बदलाव'),
+      undoFn,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + UNDO_TTL_MS
+    });
+    if (window.__rpUndoStack.length > MAX_STACK) {
+      window.__rpUndoStack = window.__rpUndoStack.slice(-MAX_STACK);
+    }
+    renderUndoBar();
+  };
+
+  window.rpRunLastUndo = async function() {
+    purgeExpired();
+    if (!window.__rpUndoStack.length) {
+      renderUndoBar();
+      return;
+    }
+    const item = window.__rpUndoStack.pop();
+    const btn = document.getElementById('rpUndoActionBtn');
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ हो रहा है...'; }
+    try {
+      await item.undoFn();
+      const stEl = document.getElementById('admNewTestStatus');
+      if (stEl) stEl.textContent = `↩️ वापस लाया गया: ${item.label}`;
+    } catch (e) {
+      console.warn('Undo failed:', e);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '↩️ वापस लाएँ'; }
+      renderUndoBar();
+    }
+  };
+
+  document.addEventListener('click', (ev) => {
+    if (ev.target && ev.target.closest && ev.target.closest('#rpUndoActionBtn')) {
+      window.rpRunLastUndo();
+    } else if (ev.target && ev.target.closest && ev.target.closest('#rpUndoCloseBtn')) {
+      const bar = document.getElementById('rpUndoBar');
+      if (bar) bar.classList.add('hidden');
+    }
+  });
 })();
 </script>
 </body></html>
