@@ -21223,7 +21223,9 @@ window.__rpScrollResultTop = function () {
     const rpOrderMap = new Map();
     if (Array.isArray(rpOrderList)) rpOrderList.forEach((id, i) => rpOrderMap.set(String(id), i));
 
-    const renderDateGroupedTests = (list, emptyTitle, emptySub) => {
+    const renderDateGroupedTests = (list, emptyTitle, emptySub, subScope = '') => {
+      const _normScope = (s) => String(s || '').trim().toLowerCase();
+      const _scopePrefix = subScope ? `${activeCat}::sub::${_normScope(subScope)}` : `${activeCat}`;
       const escG = (s) => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
       const dateGroups = new Map();
       (list || []).forEach(t => {
@@ -21328,13 +21330,13 @@ window.__rpScrollResultTop = function () {
       window.__rpExpandedBoxes = window.__rpExpandedBoxes || new Set();
       try {
         const _boxOrdMap = JSON.parse(localStorage.getItem('rp_box_order_v1') || '{}') || {};
-        const _catBoxOrd = Array.isArray(_boxOrdMap[activeCat]) ? _boxOrdMap[activeCat] : [];
+        const _catBoxOrd = (subScope && Array.isArray(_boxOrdMap[_scopePrefix])) ? _boxOrdMap[_scopePrefix] : (Array.isArray(_boxOrdMap[activeCat]) ? _boxOrdMap[activeCat] : []);
         if (_catBoxOrd.length) {
           const _bIdx = new Map();
           _catBoxOrd.forEach((k, i) => _bIdx.set(String(k || ''), i));
           boxGroups.sort((a, b) => {
-            const ka = `${activeCat}::${a.dateStr}`;
-            const kb = `${activeCat}::${b.dateStr}`;
+            const ka = `${_scopePrefix}::${a.dateStr}`;
+            const kb = `${_scopePrefix}::${b.dateStr}`;
             const ia = _bIdx.has(ka) ? _bIdx.get(ka) : 9999;
             const ib = _bIdx.has(kb) ? _bIdx.get(kb) : 9999;
             return ia - ib;
@@ -21345,7 +21347,7 @@ window.__rpScrollResultTop = function () {
         const totalQs = dg.items.reduce((s, x) => s + (x.test.questions || []).length, 0);
         const doneInDate = dg.items.filter(x => !!getTestProg(x.test)).length;
         const isActualDate = isDateStr(dg.dateStr);
-        const boxKey = `${activeCat}::${dg.dateStr}`;
+        const boxKey = `${_scopePrefix}::${dg.dateStr}`;
         const defaultBoxTitle = isActualDate ? `परीक्षा तिथि: ${dg.dateStr}` : String(dg.dateStr || '');
         const shownBoxTitle = (boxTitlesMap[boxKey] && String(boxTitlesMap[boxKey]).trim()) ? String(boxTitlesMap[boxKey]).trim() : defaultBoxTitle;
         const isBoxExpanded = window.__rpExpandedBoxes.has(boxKey);
@@ -21381,7 +21383,7 @@ window.__rpScrollResultTop = function () {
       if (singleLooseItems.length > 0) {
         const totalQs = singleLooseItems.reduce((s, x) => s + (x.test.questions || []).length, 0);
         const doneLoose = singleLooseItems.filter(x => !!getTestProg(x.test)).length;
-        const looseBoxKey = `${activeCat}::__other__`;
+        const looseBoxKey = `${_scopePrefix}::__other__`;
         const looseDefaultTitle = 'अन्य टेस्ट';
         const looseShownTitle = (boxTitlesMap[looseBoxKey] && String(boxTitlesMap[looseBoxKey]).trim()) ? String(boxTitlesMap[looseBoxKey]).trim() : looseDefaultTitle;
         const isLooseExpanded = window.__rpExpandedBoxes.has(looseBoxKey);
@@ -21427,13 +21429,15 @@ window.__rpScrollResultTop = function () {
       contentHtml = renderDateGroupedTests(
         cTests,
         `${cName} टैब में अभी कोई टेस्ट नहीं है`,
-        `Admin पैनल से इस विषय (${cName}) में JSON/CSV टेस्ट अपलोड करें।`
+        `Admin पैनल से इस विषय (${cName}) में JSON/CSV टेस्ट अपलोड करें।`,
+        cName
       );
     } else if (typeof ui.mode === 'string' && ui.mode.startsWith('cat:')) {
       contentHtml = renderDateGroupedTests(
         fullShifts,
         `${catTabLabel} में अभी कोई टेस्ट नहीं है`,
-        'Admin पैनल से इस कैटेगरी में टेस्ट अपलोड करें।'
+        'Admin पैनल से इस कैटेगरी में टेस्ट अपलोड करें।',
+        '__cat__'
       );
     } else {
       // Mini Test Mode (20Q)
@@ -26384,10 +26388,11 @@ document.documentElement.classList.remove('overflow-hidden');
     const filteredTests = allTd.filter(t => {
       if (!t || t._isDynamicMini) return false;
       if (catVal !== 'all' && String(t.category || '') !== catVal) return false;
-      if (subjVal !== 'all' && String(t.subject || '').toLowerCase() !== subjVal.toLowerCase()) return false;
+      if (subjVal !== 'all' && String(t.subject || '').trim().toLowerCase() !== subjVal.trim().toLowerCase()) return false;
       if (qVal) {
         const dStr = String(t.examDate || '').trim() || '__other__';
-        const bKey = `${t.category}::${dStr}`;
+        const sNorm = String(t.subject || '').trim().toLowerCase();
+        const bKey = sNorm ? `${t.category}::sub::${sNorm}::${dStr}` : `${t.category}::${dStr}`;
         const defTitle = dStr === '__other__' ? 'अन्य टेस्ट' : (isDateStr(dStr) ? `परीक्षा तिथि: ${dStr}` : dStr);
         const shownTitle = (titlesMap[bKey] && String(titlesMap[bKey]).trim()) ? String(titlesMap[bKey]).trim() : defTitle;
         const hay = `${t.titleHi || ''} ${t.titleEn || ''} ${t.subjectHi || ''} ${t.subject || ''} ${t.examDate || ''} ${shownTitle}`.toLowerCase();
@@ -26399,10 +26404,13 @@ document.documentElement.classList.remove('overflow-hidden');
     const groupsMap = new Map();
     filteredTests.forEach(t => {
       const cat = String(t.category || '');
+      const subjRaw = String(t.subject || '').trim();
+      const sNorm = subjRaw.toLowerCase();
       const d = String(t.examDate || '').trim() || '__other__';
-      const boxKey = `${cat}::${d}`;
+      const ordScope = sNorm ? `${cat}::sub::${sNorm}` : cat;
+      const boxKey = `${ordScope}::${d}`;
       if (!groupsMap.has(boxKey)) {
-        groupsMap.set(boxKey, { cat, dateStr: d, boxKey, count: 0 });
+        groupsMap.set(boxKey, { cat, subjLabel: t.subjectHi || subjRaw || '', ordScope, dateStr: d, boxKey, count: 0 });
       }
       groupsMap.get(boxKey).count += 1;
     });
@@ -26413,9 +26421,11 @@ document.documentElement.classList.remove('overflow-hidden');
       return;
     }
 
+    const canReorder = (catVal !== 'all' && subjVal !== 'all');
     let ordMap = {};
     try { ordMap = JSON.parse(localStorage.getItem('rp_box_order_v1') || '{}') || {}; } catch (e) {}
-    const catOrd = (catVal !== 'all' && Array.isArray(ordMap[catVal])) ? ordMap[catVal] : [];
+    const singleOrdScope = canReorder ? `${catVal}::sub::${subjVal.trim().toLowerCase()}` : '';
+    const catOrd = (canReorder && Array.isArray(ordMap[singleOrdScope])) ? ordMap[singleOrdScope] : [];
     if (catOrd.length) {
       const idxMap = new Map();
       catOrd.forEach((k, i) => idxMap.set(String(k || ''), i));
@@ -26433,16 +26443,17 @@ document.documentElement.classList.remove('overflow-hidden');
       const defTitle = item.dateStr === '__other__' ? 'अन्य टेस्ट' : (isDateStr(item.dateStr) ? `परीक्षा तिथि: ${item.dateStr}` : item.dateStr);
       const shown = (titlesMap[item.boxKey] && String(titlesMap[item.boxKey]).trim()) ? String(titlesMap[item.boxKey]).trim() : defTitle;
       const icon = item.dateStr === '__other__' ? '📂' : (isDateStr(item.dateStr) ? '📅' : '📂');
+      const subjBadge = item.subjLabel ? ` • ${escB(item.subjLabel)}` : '';
       const catBadge = catVal === 'all' ? ` • ${escB(item.cat)}` : '';
       return `
-        <div class="py-2 flex items-center justify-between gap-2 flex-wrap" data-adm-box-order-keys="${orderKeysStr}">
+        <div class="py-2 flex items-center justify-between gap-2 flex-wrap" data-adm-box-order-keys="${orderKeysStr}" data-adm-box-order-scope="${escB(item.ordScope)}">
           <div class="min-w-0">
             <div class="font-bold text-slate-900 truncate">${icon} ${escB(shown)}</div>
-            <div class="text-[11px] text-slate-500">${item.count} टेस्ट${catBadge}</div>
+            <div class="text-[11px] text-slate-500">${item.count} टेस्ट${subjBadge}${catBadge}</div>
           </div>
           <div class="flex items-center gap-1.5 w-full sm:w-auto flex-wrap">
-            <button type="button" data-adm-box-move="-1" data-adm-box-key="${escB(item.boxKey)}" ${idx === 0 || catVal === 'all' ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 font-bold cursor-pointer" title="ऊपर ले जाएँ">⬆️</button>
-            <button type="button" data-adm-box-move="1" data-adm-box-key="${escB(item.boxKey)}" ${idx === keys.length - 1 || catVal === 'all' ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 font-bold cursor-pointer" title="नीचे ले जाएँ">⬇️</button>
+            <button type="button" data-adm-box-move="-1" data-adm-box-key="${escB(item.boxKey)}" ${idx === 0 || !canReorder ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 font-bold cursor-pointer" title="ऊपर ले जाएँ">⬆️</button>
+            <button type="button" data-adm-box-move="1" data-adm-box-key="${escB(item.boxKey)}" ${idx === keys.length - 1 || !canReorder ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 font-bold cursor-pointer" title="नीचे ले जाएँ">⬇️</button>
             <button type="button" data-adm-box-rename="${escB(item.boxKey)}" data-adm-box-def="${escB(defTitle)}" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold whitespace-nowrap cursor-pointer" title="नाम बदलें">✏️ Rename</button>
           </div>
         </div>`;
@@ -26464,7 +26475,7 @@ document.documentElement.classList.remove('overflow-hidden');
       const bKey = mBtn.getAttribute('data-adm-box-key') || '';
       const dir = parseInt(mBtn.getAttribute('data-adm-box-move') || '0', 10);
       const row = mBtn.closest('[data-adm-box-order-keys]');
-      const activeCat = (bKey.includes('::') ? bKey.split('::')[0] : '') || document.getElementById('admManageCatFilter')?.value || 'sm';
+      const activeCat = row.getAttribute('data-adm-box-order-scope') || (bKey.includes('::') ? bKey.split('::')[0] : '') || document.getElementById('admManageCatFilter')?.value || 'sm';
       if (!row || !bKey || !dir) return;
       const arr = (row.getAttribute('data-adm-box-order-keys') || '').split('||').filter(Boolean);
       const idx = arr.indexOf(bKey);
