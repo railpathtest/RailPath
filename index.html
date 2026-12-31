@@ -11833,6 +11833,13 @@ window.__rpScrollResultTop = function () {
     </label>
   </div>
   <div class="hidden space-y-1.5" id="admReplaceTargetWrap">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-900 cursor-pointer">
+        <input type="checkbox" id="admReplaceFilterToggle" checked class="accent-amber-600 cursor-pointer">
+        <span>ऊपर चुनी गई Exam Category / Sub-category से फ़िल्टर करें</span>
+      </label>
+      <span id="admReplaceFilterBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">सभी टेस्ट</span>
+    </div>
     <select id="admReplaceTargetTestSel" class="w-full px-2.5 py-2 rounded-xl border border-amber-300 bg-white text-xs font-semibold text-slate-800 cursor-pointer">
       <option value="">-- Replace करने के लिए पुराना टेस्ट चुनें --</option>
     </select>
@@ -16566,15 +16573,95 @@ window.__rpScrollResultTop = function () {
             return;
           }
           const totalQ = groups.reduce((s, g) => s + g.questions.length, 0);
+          const uploadMode = document.querySelector('input[name="admUploadMode"]:checked')?.value || 'create';
+          if (uploadMode === 'replace') {
+            let cts = [];
+            try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
+            const allTd = (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) ? TESTS_DATA : [];
+            const selCat = (document.getElementById('admNewTestCat')?.value || '').trim();
+            const catFilter = (selCat && selCat !== '__new__') ? selCat : '';
+            const normKey = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+            const deltaBadge = (oldQ, newQ) => {
+              const d = newQ - oldQ;
+              if (d === 0) return `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-bold">समान</span>`;
+              if (d > 0) return `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">+${d}Q</span>`;
+              return `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-bold">${d}Q</span>`;
+            };
+            const replaceTargetId = (document.getElementById('admReplaceTargetTestSel')?.value || '').trim();
+
+            if (groups.length === 1) {
+              const g = groups[0];
+              const existing = replaceTargetId
+                ? (allTd.find(x => x && x.id === replaceTargetId) || cts.find(x => x && x.id === replaceTargetId) || null)
+                : null;
+              if (!existing) {
+                prevEl.innerHTML = `<div class="text-amber-800 font-semibold">⚠️ 1 टेस्ट पहचाना गया (<b>${g.questions.length} प्रश्न</b>) — कृपया ऊपर ड्रॉपडाउन से पुराना टेस्ट चुनें जिसे Replace करना है।</div>`;
+                prevEl.className = 'rounded-xl border border-amber-300 bg-amber-50/80 px-3 py-2 text-xs text-amber-900';
+              } else {
+                const oldQ = Array.isArray(existing.questions) ? existing.questions.length : 0;
+                const newQ = g.questions.length;
+                prevEl.innerHTML = `<div class="font-bold text-amber-900">🔄 Replace प्रीव्यू — <span class="text-emerald-700">1 टेस्ट अपडेट होगा</span></div>`
+                  + `<div class="mt-1.5 flex items-center justify-between gap-2 text-[11px] bg-white/80 border border-amber-200 rounded-lg px-2 py-1">`
+                  + `<span class="truncate font-semibold text-slate-800">🔄 ${escHtml(existing.titleHi || existing.titleEn || existing.id)}</span>`
+                  + `<span class="shrink-0 flex items-center gap-1.5"><b>${oldQ}Q → ${newQ}Q</b> ${deltaBadge(oldQ, newQ)}</span></div>`
+                  + `<div class="mt-1 text-[10px] text-amber-800/80">ID व पुराना सेव स्कोर/प्रोग्रेस सुरक्षित रहेगा।</div>`;
+                prevEl.className = 'rounded-xl border border-amber-300 bg-amber-50/80 px-3 py-2 text-xs text-amber-900';
+              }
+              prevEl.classList.remove('hidden');
+              return;
+            }
+
+            // Multi-test Replace Diff Preview
+            const matchedRows = [];
+            const newRows = [];
+            groups.forEach((g, idx) => {
+              const tHi = (g.titleHi || window.__rpLastUploadedBulkFileName || `Test ${idx + 1}`).trim();
+              const gNorm = normKey(tHi);
+              const findMatch = (arr) => arr.find(x => x && (
+                (g.id && x.id === g.id) ||
+                (normKey(x.titleHi) === gNorm && (!catFilter || x.category === catFilter))
+              ));
+              const existing = findMatch(cts) || findMatch(allTd) || null;
+              if (existing) {
+                matchedRows.push({
+                  title: existing.titleHi || tHi,
+                  oldQ: Array.isArray(existing.questions) ? existing.questions.length : 0,
+                  newQ: g.questions.length
+                });
+              } else {
+                newRows.push({ title: tHi, newQ: g.questions.length });
+              }
+            });
+            const rowsHtml = matchedRows.slice(0, 15).map(r =>
+              `<div class="flex items-center justify-between gap-2 text-[11px] bg-white/80 border border-amber-200 rounded-lg px-2 py-1">`
+              + `<span class="truncate font-semibold text-slate-800">🔄 ${escHtml(r.title)}</span>`
+              + `<span class="shrink-0 flex items-center gap-1.5"><b>${r.oldQ}Q → ${r.newQ}Q</b> ${deltaBadge(r.oldQ, r.newQ)}</span></div>`
+            ).join('')
+            + newRows.slice(0, 10).map(r =>
+              `<div class="flex items-center justify-between gap-2 text-[11px] bg-emerald-50/80 border border-emerald-200 rounded-lg px-2 py-1">`
+              + `<span class="truncate font-semibold text-emerald-900">➕ नया: ${escHtml(r.title)}</span>`
+              + `<span class="shrink-0 font-bold text-emerald-700">${r.newQ}Q</span></div>`
+            ).join('');
+            const moreCnt = Math.max(0, matchedRows.length - 15) + Math.max(0, newRows.length - 10);
+            const moreNote = moreCnt > 0 ? `<div class="text-[10px] text-slate-500 pt-0.5">+${moreCnt} और टेस्ट...</div>` : '';
+            prevEl.innerHTML = `<div class="font-bold text-amber-900">🔄 Replace प्रीव्यू: <span class="text-indigo-700">${matchedRows.length} मैच (Replace)</span> • <span class="text-emerald-700">${newRows.length} नए जुड़ेंगे</span> (कुल <b>${totalQ} प्रश्न</b>)</div>`
+              + `<div class="mt-1.5 space-y-1 max-h-40 overflow-y-auto">${rowsHtml}${moreNote}</div>`;
+            prevEl.className = 'rounded-xl border border-amber-300 bg-amber-50/80 px-3 py-2 text-xs text-amber-900';
+            prevEl.classList.remove('hidden');
+            return;
+          }
+
           const listTxt = groups.slice(0, 6).map((g, i) => `${i + 1}. <b>${escHtml(g.titleHi || 'नया टेस्ट')}</b> (${g.questions.length} प्रश्न)`).join(' • ');
           const moreTxt = groups.length > 6 ? ` • <i>+${groups.length - 6} और</i>` : '';
           prevEl.innerHTML = `<div>📦 <b>${groups.length} अलग-अलग टेस्ट</b> पहचाने गए (कुल <b>${totalQ} प्रश्न</b>):</div><div class="mt-1 text-[11px]">${listTxt}${moreTxt}</div>`;
+          prevEl.className = 'rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs text-indigo-900';
           prevEl.classList.remove('hidden');
         } catch (e) {
           prevEl.innerHTML = `<div class="text-rose-700 font-semibold">⚠️ JSON/CSV पार्स त्रुटि: ${escHtml(e && e.message ? e.message : 'अमान्य फॉर्मेट')}</div>`;
           prevEl.classList.remove('hidden');
         }
       }
+      window.rpUpdateBulkPreview = updateBulkPreview;
 
       document.getElementById('admBulkQText')?.addEventListener('input', updateBulkPreview);
       document.getElementById('admNewTestTitleHi')?.addEventListener('input', updateBulkPreview);
@@ -17987,20 +18074,58 @@ window.__rpScrollResultTop = function () {
       window.rpPopulateReplaceTargetSelect = function(preselectId) {
         const sel = document.getElementById('admReplaceTargetTestSel');
         if (!sel) return;
+        const badge = document.getElementById('admReplaceFilterBadge');
+        const filterChk = document.getElementById('admReplaceFilterToggle');
+        const useFilter = filterChk ? filterChk.checked : true;
         const prevVal = preselectId !== undefined ? String(preselectId || '') : sel.value;
+
+        const rawCat = (document.getElementById('admNewTestCat')?.value || '').trim();
+        const rawSubj = (document.getElementById('admNewTestSubj')?.value || '').trim();
+        const selCat = (rawCat && rawCat !== '__new__') ? rawCat : '';
+        const selSubj = (rawSubj && rawSubj !== '__new_subj__') ? rawSubj : '';
+        const catShortLbl = selCat
+          ? ((typeof window.rpGetCategoryShortTitle === 'function') ? (window.rpGetCategoryShortTitle(selCat) || selCat) : selCat)
+          : '';
+
         let cts = [];
         try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
         const ctIds = new Set(cts.map(x => x && x.id).filter(Boolean));
         const allTests = (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) ? TESTS_DATA.filter(t => t && !t._isDynamicMini) : [];
-        const customList = allTests.filter(t => ctIds.has(t.id));
-        const otherList = allTests.filter(t => !ctIds.has(t.id));
+
+        let pool = allTests;
+        let badgeText = `सभी टेस्ट (${allTests.length})`;
+        if (useFilter && (selCat || selSubj)) {
+          const byCat = selCat ? allTests.filter(t => String(t.category || '').toLowerCase() === selCat.toLowerCase()) : allTests;
+          const byCatAndSubj = selSubj
+            ? byCat.filter(t => String(t.subject || '').toLowerCase() === selSubj.toLowerCase())
+            : byCat;
+
+          if (byCatAndSubj.length > 0) {
+            pool = byCatAndSubj;
+            badgeText = `${[catShortLbl, selSubj].filter(Boolean).join(' • ')} (${pool.length})`;
+          } else if (selSubj && byCat.length > 0) {
+            pool = byCat;
+            badgeText = `${catShortLbl || 'चयनित श्रेणी'} में "${selSubj}" नहीं — सभी ${byCat.length} दिख रहे हैं`;
+          } else {
+            pool = [];
+            badgeText = `${[catShortLbl, selSubj].filter(Boolean).join(' • ')} (0 टेस्ट)`;
+          }
+        }
+
+        if (badge) badge.textContent = badgeText;
+
+        const customList = pool.filter(t => ctIds.has(t.id));
+        const otherList = pool.filter(t => !ctIds.has(t.id));
         const escOpt = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
         const mkOpt = (t) => {
           const catLbl = (typeof window.rpGetCategoryShortTitle === 'function') ? (window.rpGetCategoryShortTitle(t.category) || t.category) : (t.category || '');
+          const subjLbl = t.subject ? ` • ${t.subject}` : '';
           const qn = Array.isArray(t.questions) ? t.questions.length : 0;
-          return `<option value="${escOpt(t.id)}">[${escOpt(catLbl)}] ${escOpt(t.titleHi || t.titleEn || t.id)} (${qn}Q)</option>`;
+          return `<option value="${escOpt(t.id)}">[${escOpt(catLbl + subjLbl)}] ${escOpt(t.titleHi || t.titleEn || t.id)} (${qn}Q)</option>`;
         };
-        let out = '<option value="">-- Replace करने के लिए पुराना टेस्ट चुनें --</option>';
+        let out = pool.length
+          ? '<option value="">-- Replace करने के लिए पुराना टेस्ट चुनें --</option>'
+          : '<option value="">-- इस श्रेणी / विषय में कोई टेस्ट नहीं मिला --</option>';
         if (customList.length) {
           out += `<optgroup label="📤 अपलोड किए गए टेस्ट (${customList.length})">${customList.map(mkOpt).join('')}</optgroup>`;
         }
@@ -18018,8 +18143,21 @@ window.__rpScrollResultTop = function () {
         if (wrap) wrap.classList.toggle('hidden', mode !== 'replace');
         if (btn) btn.textContent = mode === 'replace' ? '🔄 पुराना टेस्ट Replace करें' : '🚀 टेस्ट सेव व पब्लिश करें';
         if (mode === 'replace') window.rpPopulateReplaceTargetSelect();
+        if (typeof window.rpUpdateBulkPreview === 'function') window.rpUpdateBulkPreview();
       };
       document.querySelectorAll('input[name="admUploadMode"]').forEach(r => r.addEventListener('change', syncUploadModeUi));
+      document.getElementById('admReplaceFilterToggle')?.addEventListener('change', () => { window.rpPopulateReplaceTargetSelect(); if (typeof window.rpUpdateBulkPreview === 'function') window.rpUpdateBulkPreview(); });
+      document.getElementById('admNewTestCat')?.addEventListener('change', () => {
+        if ((document.querySelector('input[name="admUploadMode"]:checked')?.value || 'create') === 'replace') {
+          window.rpPopulateReplaceTargetSelect();
+          if (typeof window.rpUpdateBulkPreview === 'function') window.rpUpdateBulkPreview();
+        }
+      });
+      document.getElementById('admNewTestSubj')?.addEventListener('change', () => {
+        if ((document.querySelector('input[name="admUploadMode"]:checked')?.value || 'create') === 'replace') {
+          window.rpPopulateReplaceTargetSelect();
+        }
+      });
       document.getElementById('admReplaceTargetTestSel')?.addEventListener('change', (ev) => {
         const tid = ev.target.value;
         if (!tid) return;
@@ -18027,23 +18165,27 @@ window.__rpScrollResultTop = function () {
         if (!t) return;
         const tHiEl = document.getElementById('admNewTestTitleHi');
         const tEnEl = document.getElementById('admNewTestTitleEn');
-        const catEl = document.getElementById('admNewTestCat');
-        const subjEl = document.getElementById('admNewTestSubj');
         const minsEl = document.getElementById('admNewTestMins');
         const negEl = document.getElementById('admNewTestNeg');
         if (tHiEl) tHiEl.value = t.titleHi || '';
         if (tEnEl) tEnEl.value = t.titleEn || t.titleHi || '';
-        if (catEl && t.category && Array.from(catEl.options).some(o => o.value === t.category)) catEl.value = t.category;
-        if (subjEl && t.subject && Array.from(subjEl.options).some(o => o.value === t.subject)) subjEl.value = t.subject;
         if (minsEl && t.timeSec) minsEl.value = String(Math.max(1, Math.round(t.timeSec / 60)));
         if (negEl && t.negMode) negEl.value = t.negMode;
         const stEl = document.getElementById('admNewTestStatus');
         if (stEl) stEl.textContent = `🔄 "${t.titleHi}" चुना गया — अब सुधारी हुई JSON/CSV फ़ाइल चुनें या पेस्ट करें।`;
+        if (typeof window.rpUpdateBulkPreview === 'function') window.rpUpdateBulkPreview();
       });
 
       window.rpOpenReplaceTestFlow = function(testId) {
         const jsonTabBtn = document.querySelector('.adm-subtab-btn[data-subtab-group="tests"][data-subtab-target="admSubPanelJson"]');
         if (jsonTabBtn) jsonTabBtn.click();
+        const t = (typeof TESTS_DATA !== 'undefined' ? TESTS_DATA : []).find(x => x && x.id === testId);
+        if (t) {
+          const catEl = document.getElementById('admNewTestCat');
+          const subjEl = document.getElementById('admNewTestSubj');
+          if (catEl && t.category && Array.from(catEl.options).some(o => o.value === t.category)) catEl.value = t.category;
+          if (subjEl && t.subject && Array.from(subjEl.options).some(o => o.value === t.subject)) subjEl.value = t.subject;
+        }
         const rRep = document.querySelector('input[name="admUploadMode"][value="replace"]');
         if (rRep) rRep.checked = true;
         window.rpPopulateReplaceTargetSelect(testId);
