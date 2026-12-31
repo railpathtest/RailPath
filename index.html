@@ -11885,6 +11885,11 @@ window.__rpScrollResultTop = function () {
         </select>
       </div>
     </div>
+    <div class="space-y-1">
+      <label for="admNewTestDate" class="block text-[11px] font-semibold text-slate-600">परीक्षा तिथि / टॉपिक ग्रुप बॉक्स <span class="font-normal text-slate-400">(वैकल्पिक — चुनें या नया नाम लिखें)</span></label>
+      <input class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admNewTestDate" list="rpExistingBoxDatalist" placeholder="जैसे: 03/11/2026 या Resistance (खाली छोड़ें = ऑटो)" type="text"/>
+      <datalist id="rpExistingBoxDatalist"></datalist>
+    </div>
   </div>
 
   <!-- Step 4: File or Paste -->
@@ -12141,7 +12146,7 @@ window.__rpScrollResultTop = function () {
       <div class="space-y-1.5 pt-2 border-t border-slate-200/70">
         <div class="text-[11px] font-bold text-slate-600">⏱️ तारीख़ या समय एक साथ बदलें:</div>
         <div class="flex flex-wrap items-center gap-1.5">
-          <input class="flex-1 min-w-[110px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs" id="admBulkDateInput" placeholder="DD/MM/YYYY" title="Exam Date" type="text"/>
+          <input class="flex-1 min-w-[110px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs" id="admBulkDateInput" list="rpExistingBoxDatalist" placeholder="तिथि / ग्रुप बॉक्स चुनें" title="Exam Date / Topic Group" type="text"/>
           <button class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap" id="admBulkApplyDateBtn" type="button">📅 तिथि</button>
           <input class="w-20 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs" id="admBulkTimeInput" min="1" placeholder="मिनट" type="number"/>
           <button class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap" id="admBulkApplyTimeBtn" type="button">⏱️ समय</button>
@@ -12151,6 +12156,16 @@ window.__rpScrollResultTop = function () {
   </details>
 
   <div class="divide-y divide-slate-100 text-xs max-h-96 overflow-y-auto" id="admCustomTestsList"><div class="py-4 text-center text-slate-400">इस फ़िल्टर में कोई टेस्ट नहीं मिला।</div></div>
+
+<div class="pt-3 mt-2 border-t border-slate-200 space-y-2" id="admBoxGroupsManager">
+  <div class="flex items-center justify-between gap-2 flex-wrap">
+    <h5 class="font-bold text-slate-800 text-xs">📅 परीक्षा तिथि / टॉपिक ग्रुप (ऊपर / नीचे व Rename)</h5>
+    <span class="text-[10px] text-slate-500">होम पेज के ग्रुप बॉक्स का नाम व क्रम बदलें</span>
+  </div>
+  <div id="admBoxGroupsList" class="divide-y divide-slate-100 text-xs max-h-60 overflow-y-auto">
+    <div class="py-2 text-center text-slate-400">इस श्रेणी में कोई ग्रुप बॉक्स नहीं है।</div>
+  </div>
+</div>
 </div>
 </section>
 <!-- Tab: Study Material & Video Links -->
@@ -18669,6 +18684,7 @@ window.__rpScrollResultTop = function () {
               titleEn: tEn,
               timeSec: tMins * 60,
               negMode: negVal,
+              examDate: (document.getElementById('admNewTestDate')?.value || '').trim() || g.examDate || undefined,
               uploadBatchId: groups.length > 1 ? `custom-${baseTs}` : undefined,
               uploadFileName: (groups.length > 1 && effTitleHi) ? effTitleHi : undefined,
               questions: g.questions
@@ -21306,6 +21322,22 @@ window.__rpScrollResultTop = function () {
         }
       });
 
+      window.__rpCollapsedBoxes = window.__rpCollapsedBoxes || new Set();
+      try {
+        const _boxOrdMap = JSON.parse(localStorage.getItem('rp_box_order_v1') || '{}') || {};
+        const _catBoxOrd = Array.isArray(_boxOrdMap[activeCat]) ? _boxOrdMap[activeCat] : [];
+        if (_catBoxOrd.length) {
+          const _bIdx = new Map();
+          _catBoxOrd.forEach((k, i) => _bIdx.set(String(k || ''), i));
+          boxGroups.sort((a, b) => {
+            const ka = `${activeCat}::${a.dateStr}`;
+            const kb = `${activeCat}::${b.dateStr}`;
+            const ia = _bIdx.has(ka) ? _bIdx.get(ka) : 9999;
+            const ib = _bIdx.has(kb) ? _bIdx.get(kb) : 9999;
+            return ia - ib;
+          });
+        }
+      } catch (e) {}
       let outHtml = boxGroups.map(dg => {
         const totalQs = dg.items.reduce((s, x) => s + (x.test.questions || []).length, 0);
         const doneInDate = dg.items.filter(x => !!getTestProg(x.test)).length;
@@ -21313,10 +21345,12 @@ window.__rpScrollResultTop = function () {
         const boxKey = `${activeCat}::${dg.dateStr}`;
         const defaultBoxTitle = isActualDate ? `परीक्षा तिथि: ${dg.dateStr}` : String(dg.dateStr || '');
         const shownBoxTitle = (boxTitlesMap[boxKey] && String(boxTitlesMap[boxKey]).trim()) ? String(boxTitlesMap[boxKey]).trim() : defaultBoxTitle;
+        const isBoxCollapsed = window.__rpCollapsedBoxes.has(boxKey);
         return `
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3" data-rp-box-card="${escG(boxKey)}">
+            <div class="flex flex-wrap items-center justify-between gap-2 cursor-pointer select-none" data-rp-toggle-box="${escG(boxKey)}" title="क्लिक करके इस ग्रुप के सभी टेस्ट देखें / छुपाएँ">
               <div class="flex items-center gap-2 font-bold text-slate-900 text-sm sm:text-base min-w-0">
+                <span class="shrink-0 text-xs text-slate-400" data-rp-box-arrow="${escG(boxKey)}">${isBoxCollapsed ? '▸' : '▾'}</span>
                 <span class="shrink-0">${isActualDate ? '📅' : '📂'}</span>
                 <span class="truncate">${escG(shownBoxTitle)}</span>
                 ${false ? `<button type="button" data-rp-rename-box="${escG(boxKey)}" data-rp-default-label="${escG(defaultBoxTitle)}" title="नाम बदलें (Rename)" class="shrink-0 px-1.5 py-0.5 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer">✏️</button>` : ''}
@@ -21329,7 +21363,7 @@ window.__rpScrollResultTop = function () {
             <div>
               <span class="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold">पूर्ण: ${doneInDate} / ${dg.items.length}</span>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-1 ${isBoxCollapsed ? 'hidden' : ''}" data-rp-box-body="${escG(boxKey)}">
               ${dg.items.map(renderCard).join('')}
             </div>
           </div>
@@ -21342,10 +21376,12 @@ window.__rpScrollResultTop = function () {
         const looseBoxKey = `${activeCat}::__other__`;
         const looseDefaultTitle = 'अन्य टेस्ट';
         const looseShownTitle = (boxTitlesMap[looseBoxKey] && String(boxTitlesMap[looseBoxKey]).trim()) ? String(boxTitlesMap[looseBoxKey]).trim() : looseDefaultTitle;
+        const isLooseCollapsed = window.__rpCollapsedBoxes.has(looseBoxKey);
         outHtml += `
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3" data-rp-box-card="${escG(looseBoxKey)}">
+            <div class="flex flex-wrap items-center justify-between gap-2 cursor-pointer select-none" data-rp-toggle-box="${escG(looseBoxKey)}" title="क्लिक करके इस ग्रुप के सभी टेस्ट देखें / छुपाएँ">
               <div class="flex items-center gap-2 font-bold text-slate-900 text-sm sm:text-base min-w-0">
+                <span class="shrink-0 text-xs text-slate-400" data-rp-box-arrow="${escG(looseBoxKey)}">${isLooseCollapsed ? '▸' : '▾'}</span>
                 <span class="shrink-0">📂</span>
                 <span class="truncate">${escG(looseShownTitle)}</span>
                 ${false ? `<button type="button" data-rp-rename-box="${escG(looseBoxKey)}" data-rp-default-label="${escG(looseDefaultTitle)}" title="नाम बदलें (Rename)" class="shrink-0 px-1.5 py-0.5 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer">✏️</button>` : ''}
@@ -21358,7 +21394,7 @@ window.__rpScrollResultTop = function () {
             <div>
               <span class="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold">पूर्ण: ${doneLoose} / ${singleLooseItems.length}</span>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-1 ${isLooseCollapsed ? 'hidden' : ''}" data-rp-box-body="${escG(looseBoxKey)}">
               ${singleLooseItems.map(renderCard).join('')}
             </div>
           </div>
@@ -26266,6 +26302,184 @@ document.documentElement.classList.remove('overflow-hidden');
       if (bi) bi.value = '';
     }, 1500);
   }, true);
+})();
+</script>
+
+<script>
+(function() {
+  // 1. Toggle expand/collapse on home page Date/Topic box headers
+  document.addEventListener('click', (ev) => {
+    const hdr = ev.target && ev.target.closest ? ev.target.closest('[data-rp-toggle-box]') : null;
+    if (!hdr) return;
+    if (ev.target.closest('button, a, input, select')) return;
+    const key = hdr.getAttribute('data-rp-toggle-box');
+    if (!key) return;
+    window.__rpCollapsedBoxes = window.__rpCollapsedBoxes || new Set();
+    const isNowCollapsed = !window.__rpCollapsedBoxes.has(key);
+    if (isNowCollapsed) window.__rpCollapsedBoxes.add(key);
+    else window.__rpCollapsedBoxes.delete(key);
+    const body = document.querySelector(`[data-rp-box-body="${CSS.escape(key)}"]`);
+    const arrow = document.querySelector(`[data-rp-box-arrow="${CSS.escape(key)}"]`);
+    if (body) body.classList.toggle('hidden', isNowCollapsed);
+    if (arrow) arrow.textContent = isNowCollapsed ? '▸' : '▾';
+  });
+
+  // 2. Populate <datalist id="rpExistingBoxDatalist"> for Upload & Bulk Move
+  window.rpRefreshBoxDatalist = function(catFilter) {
+    const dl = document.getElementById('rpExistingBoxDatalist');
+    if (!dl) return;
+    const allTd = (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) ? TESTS_DATA : [];
+    const seen = new Set();
+    const opts = [];
+    const escD = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    allTd.forEach(t => {
+      if (!t || t._isDynamicMini) return;
+      if (catFilter && catFilter !== 'all' && t.category !== catFilter) return;
+      const d = String(t.examDate || '').trim();
+      if (d && !seen.has(d.toLowerCase())) {
+        seen.add(d.toLowerCase());
+        opts.push(`<option value="${escD(d)}"></option>`);
+      }
+    });
+    dl.innerHTML = opts.join('');
+  };
+
+  // 3. Render Admin Date/Topic Box Manager inside 📂 विषय / फ़ोल्डर
+  window.rpRenderAdminBoxGroups = function() {
+    const catSel = document.getElementById('admFolderMgrCat');
+    const listEl = document.getElementById('admBoxGroupsList');
+    if (!catSel || !listEl) return;
+    const activeCat = catSel.value || 'sm';
+    window.rpRefreshBoxDatalist(activeCat);
+    const allTd = (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) ? TESTS_DATA : [];
+    const catTests = allTd.filter(t => t && !t._isDynamicMini && t.category === activeCat);
+    const counts = new Map();
+    catTests.forEach(t => {
+      const d = String(t.examDate || '').trim() || '__other__';
+      counts.set(d, (counts.get(d) || 0) + 1);
+    });
+    const keys = Array.from(counts.keys()).map(d => ({ dateStr: d, boxKey: `${activeCat}::${d}`, count: counts.get(d) }));
+    if (!keys.length) {
+      listEl.innerHTML = '<div class="py-2 text-center text-slate-400">इस श्रेणी में कोई ग्रुप बॉक्स नहीं है।</div>';
+      return;
+    }
+    let ordMap = {};
+    try { ordMap = JSON.parse(localStorage.getItem('rp_box_order_v1') || '{}') || {}; } catch (e) {}
+    const catOrd = Array.isArray(ordMap[activeCat]) ? ordMap[activeCat] : [];
+    if (catOrd.length) {
+      const idxMap = new Map();
+      catOrd.forEach((k, i) => idxMap.set(String(k || ''), i));
+      keys.sort((a, b) => {
+        const ia = idxMap.has(a.boxKey) ? idxMap.get(a.boxKey) : 9999;
+        const ib = idxMap.has(b.boxKey) ? idxMap.get(b.boxKey) : 9999;
+        return ia - ib;
+      });
+    }
+    let titlesMap = {};
+    try { titlesMap = JSON.parse(localStorage.getItem('rp_box_titles_v1') || '{}') || {}; } catch (e) {}
+    const isDateStr = (s) => /^\d{2}\/\d{2}\/\d{4}$/.test(String(s || '').trim());
+    const escB = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+    listEl.innerHTML = keys.map((item, idx) => {
+      const defTitle = item.dateStr === '__other__' ? 'अन्य टेस्ट' : (isDateStr(item.dateStr) ? `परीक्षा तिथि: ${item.dateStr}` : item.dateStr);
+      const shown = (titlesMap[item.boxKey] && String(titlesMap[item.boxKey]).trim()) ? String(titlesMap[item.boxKey]).trim() : defTitle;
+      const icon = item.dateStr === '__other__' ? '📂' : (isDateStr(item.dateStr) ? '📅' : '📂');
+      return `
+        <div class="py-2 flex items-center justify-between gap-2 flex-wrap" data-adm-box-order-keys="${escB(keys.map(k => k.boxKey).join('||'))}">
+          <div class="min-w-0">
+            <div class="font-bold text-slate-900 truncate">${icon} ${escB(shown)}</div>
+            <div class="text-[11px] text-slate-500">${item.count} टेस्ट</div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-adm-box-move="-1" data-adm-box-key="${escB(item.boxKey)}" ${idx === 0 ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 font-bold cursor-pointer" title="ऊपर ले जाएँ">⬆️</button>
+            <button type="button" data-adm-box-move="1" data-adm-box-key="${escB(item.boxKey)}" ${idx === keys.length - 1 ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 font-bold cursor-pointer" title="नीचे ले जाएँ">⬇️</button>
+            <button type="button" data-adm-box-rename="${escB(item.boxKey)}" data-adm-box-def="${escB(defTitle)}" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold cursor-pointer" title="नाम बदलें">✏️ Rename</button>
+          </div>
+        </div>`;
+    }).join('');
+  };
+
+  // Auto-refresh datalist & box manager on relevant UI events
+  document.addEventListener('change', (ev) => {
+    const id = ev.target && ev.target.id;
+    if (id === 'admFolderMgrCat') window.rpRenderAdminBoxGroups();
+    if (id === 'admNewTestCat' || id === 'admManageCatFilter') window.rpRefreshBoxDatalist(ev.target.value);
+  });
+  document.addEventListener('click', (ev) => {
+    const mBtn = ev.target && ev.target.closest ? ev.target.closest('button[data-adm-box-move]') : null;
+    if (mBtn) {
+      const bKey = mBtn.getAttribute('data-adm-box-key') || '';
+      const dir = parseInt(mBtn.getAttribute('data-adm-box-move') || '0', 10);
+      const row = mBtn.closest('[data-adm-box-order-keys]');
+      const activeCat = document.getElementById('admFolderMgrCat')?.value || 'sm';
+      if (!row || !bKey || !dir) return;
+      const arr = (row.getAttribute('data-adm-box-order-keys') || '').split('||').filter(Boolean);
+      const idx = arr.indexOf(bKey);
+      const tIdx = idx + dir;
+      if (idx < 0 || tIdx < 0 || tIdx >= arr.length) return;
+      const prevArr = arr.slice();
+      const tmp = arr[idx]; arr[idx] = arr[tIdx]; arr[tIdx] = tmp;
+      try {
+        const om = JSON.parse(localStorage.getItem('rp_box_order_v1') || '{}') || {};
+        om[activeCat] = arr;
+        localStorage.setItem('rp_box_order_v1', JSON.stringify(om));
+      } catch (e) {}
+      if (typeof window.rpPushUndo === 'function') {
+        window.rpPushUndo(`📅 ग्रुप क्रम बदला गया`, async () => {
+          try {
+            const om = JSON.parse(localStorage.getItem('rp_box_order_v1') || '{}') || {};
+            om[activeCat] = prevArr;
+            localStorage.setItem('rp_box_order_v1', JSON.stringify(om));
+          } catch (e) {}
+          window.rpRenderAdminBoxGroups();
+          if (typeof window.renderNtpcSection === 'function') window.renderNtpcSection();
+        });
+      }
+      if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(undefined, undefined, undefined, undefined, { silent: true, metaOnly: true });
+      window.rpRenderAdminBoxGroups();
+      if (typeof window.renderNtpcSection === 'function') window.renderNtpcSection();
+      return;
+    }
+
+    const rBtn = ev.target && ev.target.closest ? ev.target.closest('button[data-adm-box-rename]') : null;
+    if (rBtn) {
+      const bKey = rBtn.getAttribute('data-adm-box-rename') || '';
+      const defTitle = rBtn.getAttribute('data-adm-box-def') || '';
+      let tm = {};
+      try { tm = JSON.parse(localStorage.getItem('rp_box_titles_v1') || '{}') || {}; } catch (e) {}
+      const prevTitle = tm[bKey];
+      const current = prevTitle ? String(prevTitle) : defTitle;
+      const next = window.prompt('इस ग्रुप बॉक्स का नया नाम लिखें (खाली छोड़ने पर डिफ़ॉल्ट नाम वापस आएगा):', current);
+      if (next === null) return;
+      const clean = next.trim();
+      if (clean && clean !== defTitle) tm[bKey] = clean;
+      else delete tm[bKey];
+      try { localStorage.setItem('rp_box_titles_v1', JSON.stringify(tm)); } catch (e) {}
+      if (typeof window.rpPushUndo === 'function') {
+        window.rpPushUndo(`✏️ "${current}" → "${clean || defTitle}"`, async () => {
+          try {
+            const tm2 = JSON.parse(localStorage.getItem('rp_box_titles_v1') || '{}') || {};
+            if (prevTitle) tm2[bKey] = prevTitle; else delete tm2[bKey];
+            localStorage.setItem('rp_box_titles_v1', JSON.stringify(tm2));
+          } catch (e) {}
+          if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(undefined, undefined, undefined, undefined, { silent: true, metaOnly: true });
+          window.rpRenderAdminBoxGroups();
+          if (typeof window.renderNtpcSection === 'function') window.renderNtpcSection();
+        });
+      }
+      if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(undefined, undefined, undefined, undefined, { silent: true, metaOnly: true });
+      window.rpRenderAdminBoxGroups();
+      if (typeof window.renderNtpcSection === 'function') window.renderNtpcSection();
+      return;
+    }
+
+    if (ev.target && ev.target.closest && ev.target.closest('[data-subtab-target="admSubPanelFolders"], [data-admin-tab="testlist"], [data-admin-tab="tests"]')) {
+      setTimeout(() => {
+        window.rpRenderAdminBoxGroups();
+        window.rpRefreshBoxDatalist();
+      }, 120);
+    }
+  });
 })();
 </script>
 </body></html>
