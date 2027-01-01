@@ -9416,12 +9416,25 @@ window.__rpScrollResultTop = function () {
           localStorage.removeItem('rrb-prep-v2');
           localStorage.removeItem('rrb_sci_mock_20_35_v1');
           localStorage.removeItem('rrb_ntpc_2026_prog_v1');
+          localStorage.removeItem('rp_groupd_70d_plan_v2');
+          localStorage.removeItem('rp_daily_routine_v1');
+          localStorage.removeItem('rp_custom_mix_history_v1');
+          localStorage.removeItem('rp_offline_dirty');
+          localStorage.removeItem('rp_linked_mobile_phone_v1');
+          localStorage.removeItem('rp_pending_link_phone_v1');
         } catch (e) {}
         if (typeof state !== 'undefined' && state) {
           state.progress = {};
           state.practiceProgress = {};
+          state.pausedTest = null;
+          state.pausedTests = {};
+          state.submittedPausedAt = {};
         }
         if (typeof window.resetSyllabusTrackerLocal === 'function') window.resetSyllabusTrackerLocal();
+        if (typeof window.updatePausedBannerUI === 'function') window.updatePausedBannerUI();
+        if (typeof window.renderGroupDPlan === 'function') window.renderGroupDPlan();
+        if (typeof window.renderNtpcSection === 'function') window.renderNtpcSection();
+        window.__rpLinkedMobilePhone = null;
         if (typeof renderHome === 'function') renderHome();
         if (typeof window.renderNtpcSection === 'function') window.renderNtpcSection();
       } catch (err) {
@@ -9574,7 +9587,10 @@ window.__rpScrollResultTop = function () {
           }
           if (!currentUser || !db || !doc || !getDoc) return;
           try {
-            if (!silent) setSyncStatus("⏳ सिंक हो रहा है...");
+            if (!silent) {
+              setSyncStatus("⏳ सिंक हो रहा है...");
+              if (window.rpUpdateSyncProgress) window.rpUpdateSyncProgress(15, 'क्लाउड से डेटा पढ़ रहे हैं...', 'run', '');
+            }
             let hasDirtyLocal = false;
             try { hasDirtyLocal = Boolean(localStorage.getItem('rp_offline_dirty') || localStorage.getItem('rp_reports_dirty_at')); } catch (e) {}
             const sRef = doc(db, "users", currentUser.uid, "data", "rrb_sci_mock_1_35_progress");
@@ -9595,6 +9611,7 @@ window.__rpScrollResultTop = function () {
               }
               return;
             }
+            if (!silent && window.rpUpdateSyncProgress) window.rpUpdateSyncProgress(38, 'टेस्ट व अभ्यास परिणाम मिला रहे हैं...', 'run', '');
             let needsUp = window.applyCloudSnapshotData(sData) || hasDirtyLocal;
             // Also check linked mobile backup doc in case results were written there
             if (window.__rpLinkedMobilePhone && typeof window.rpLoadMobileProgress === 'function') {
@@ -9605,24 +9622,32 @@ window.__rpScrollResultTop = function () {
             }
             let savedOk = true;
             if (needsUp) {
+              if (!silent && window.rpUpdateSyncProgress) window.rpUpdateSyncProgress(65, 'क्लाउड पर सेव हो रहा है...', 'run', '');
               savedOk = (await window.saveProgressToCloud()) !== false;
             }
             if (!skipMedia && window.syncAllMediaWithCloud) {
+              if (!silent && window.rpUpdateSyncProgress) window.rpUpdateSyncProgress(88, 'अपलोड टेस्ट व मीडिया मिला रहे हैं...', 'run', '');
               await window.syncAllMediaWithCloud({ force: !silent }).catch(() => {});
             }
             if (savedOk) {
               window.__rpLastSyncErr = '';
               setSyncStatus("☁️ सिंक्ड");
-              if (!silent && typeof window.showToast === 'function') {
+              if (!silent) {
                 const _tCnt = Object.keys(state.progress || {}).length;
                 const _pCnt = Object.keys(state.practiceProgress || {}).length;
-                const _kbTxt = window.__rpLastSyncKb ? ` • ${window.__rpLastSyncKb}KB` : '';
-                window.showToast(`✅ सिंक पूरा: ${_tCnt} टेस्ट • ${_pCnt} अभ्यास${_kbTxt}`);
+                const _kbTxt = window.__rpLastSyncKb ? ` • ${window.__rpLastSyncKb} KB` : '';
+                const _msg = `✅ सिंक पूरा: ${_tCnt} टेस्ट • ${_pCnt} अभ्यास${_kbTxt}`;
+                if (window.rpUpdateSyncProgress) window.rpUpdateSyncProgress(100, '✅ सिंक पूरा हो गया!', 'ok', `${_tCnt} टेस्ट • ${_pCnt} अभ्यास${_kbTxt}`);
+                if (typeof window.showToast === 'function') window.showToast(_msg);
               }
             }
           } catch (e) {
             console.error("syncFromCloud error:", e);
-            if (!silent) setSyncStatus("⚠️ सिंक त्रुटि: " + (e && e.code ? e.code : "Error"));
+            if (!silent) {
+              const _em = (e && e.code ? e.code : "Error");
+              setSyncStatus("⚠️ सिंक त्रुटि: " + _em);
+              if (window.rpUpdateSyncProgress) window.rpUpdateSyncProgress(100, '❌ सिंक त्रुटि', 'err', `${_em}${window.__rpLastSyncKb ? ' • ' + window.__rpLastSyncKb + ' KB' : ''}`);
+            }
           }
         };
 
@@ -21428,7 +21453,7 @@ window.__rpScrollResultTop = function () {
       } catch (e) {}
       let outHtml = boxGroups.map(dg => {
         const totalQs = dg.items.reduce((s, x) => s + (x.test.questions || []).length, 0);
-        const doneInDate = dg.items.filter(x => !!getTestProg(x.test)).length;
+        const doneInDate = dg.items.filter(x => !!(getTestProg(x.test) || (typeof state !== 'undefined' && state.practiceProgress && state.practiceProgress[x.test.id]))).length;
         const isActualDate = isDateStr(dg.dateStr);
         const boxKey = `${_scopePrefix}::${dg.dateStr}`;
         const defaultBoxTitle = isActualDate ? `परीक्षा तिथि: ${dg.dateStr}` : String(dg.dateStr || '');
@@ -21465,7 +21490,7 @@ window.__rpScrollResultTop = function () {
 
       if (singleLooseItems.length > 0) {
         const totalQs = singleLooseItems.reduce((s, x) => s + (x.test.questions || []).length, 0);
-        const doneLoose = singleLooseItems.filter(x => !!getTestProg(x.test)).length;
+        const doneLoose = singleLooseItems.filter(x => !!(getTestProg(x.test) || (typeof state !== 'undefined' && state.practiceProgress && state.practiceProgress[x.test.id]))).length;
         const looseBoxKey = `${_scopePrefix}::__other__`;
         const looseDefaultTitle = 'अन्य टेस्ट';
         const looseShownTitle = (boxTitlesMap[looseBoxKey] && String(boxTitlesMap[looseBoxKey]).trim()) ? String(boxTitlesMap[looseBoxKey]).trim() : looseDefaultTitle;
@@ -24908,6 +24933,16 @@ document.documentElement.classList.remove('overflow-hidden');
     <button class="rp-sheet-btn-outline" id="rpSheetSyncBtn" type="button">
       <span>🔄</span><span>अभी सिंक करें</span>
     </button>
+    <div id="rpSheetSyncProgressBox" style="display:none;margin:-4px 0 12px 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(99,102,241,0.35);background:rgba(99,102,241,0.08);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:11px;font-weight:700;">
+        <span id="rpSheetSyncProgText" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">⏳ सिंक शुरू हो रहा है...</span>
+        <span id="rpSheetSyncProgPct" style="flex-shrink:0;color:#6366f1;">0%</span>
+      </div>
+      <div style="width:100%;height:7px;border-radius:999px;background:rgba(148,163,184,0.28);overflow:hidden;">
+        <div id="rpSheetSyncProgBar" style="width:0%;height:100%;border-radius:999px;background:#6366f1;transition:width 0.25s ease,background 0.25s ease;"></div>
+      </div>
+      <div id="rpSheetSyncProgDetail" style="margin-top:5px;font-size:10px;opacity:0.85;"></div>
+    </div>
 
     <button class="rp-sheet-btn-outline" id="rpSheetShareBtn" type="button">
       <span>📤</span><span>ऐप शेयर करें</span>
@@ -26074,10 +26109,54 @@ document.documentElement.classList.remove('overflow-hidden');
   if (profileSheet) profileSheet.addEventListener('click', (e) => {
     if (e.target === profileSheet) closeProfileSheet();
   });
-  if (sheetSyncBtn) sheetSyncBtn.addEventListener('click', () => {
-    closeProfileSheet();
-    const realSync = document.getElementById('btn-cloud-sync-now');
-    if (realSync) realSync.click();
+  window.rpUpdateSyncProgress = function(pct, text, stateKind, detail) {
+    const box = document.getElementById('rpSheetSyncProgressBox');
+    const txtEl = document.getElementById('rpSheetSyncProgText');
+    const pctEl = document.getElementById('rpSheetSyncProgPct');
+    const barEl = document.getElementById('rpSheetSyncProgBar');
+    const detEl = document.getElementById('rpSheetSyncProgDetail');
+    if (!box || !txtEl || !pctEl || !barEl) return;
+    const p = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+    box.style.display = 'block';
+    txtEl.textContent = String(text || '');
+    pctEl.textContent = p + '%';
+    barEl.style.width = p + '%';
+    if (detEl && detail !== undefined) detEl.textContent = String(detail || '');
+    if (stateKind === 'ok') {
+      box.style.borderColor = 'rgba(16,185,129,0.5)';
+      box.style.background = 'rgba(16,185,129,0.10)';
+      barEl.style.background = '#10b981';
+      pctEl.style.color = '#10b981';
+    } else if (stateKind === 'err') {
+      box.style.borderColor = 'rgba(244,63,94,0.5)';
+      box.style.background = 'rgba(244,63,94,0.10)';
+      barEl.style.background = '#f43f5e';
+      pctEl.style.color = '#f43f5e';
+    } else {
+      box.style.borderColor = 'rgba(99,102,241,0.35)';
+      box.style.background = 'rgba(99,102,241,0.08)';
+      barEl.style.background = '#6366f1';
+      pctEl.style.color = '#6366f1';
+    }
+    if (sheetTestCount) sheetTestCount.textContent = String(countAttemptedTests());
+    if (sheetPracticeCount) sheetPracticeCount.textContent = String(countPracticeTests());
+  };
+
+  if (sheetSyncBtn) sheetSyncBtn.addEventListener('click', async () => {
+    sheetSyncBtn.disabled = true;
+    window.rpUpdateSyncProgress(5, '⏳ सिंक शुरू हो रहा है...', 'run', '');
+    try {
+      if (typeof window.syncFromCloud === 'function') {
+        await window.syncFromCloud(false);
+      } else {
+        const realSync = document.getElementById('btn-cloud-sync-now');
+        if (realSync) realSync.click();
+      }
+    } catch (e) {
+      window.rpUpdateSyncProgress(100, '❌ सिंक त्रुटि', 'err', String((e && (e.code || e.message)) || 'Error'));
+    } finally {
+      sheetSyncBtn.disabled = false;
+    }
   });
   if (sheetLinkBtn) sheetLinkBtn.addEventListener('click', () => {
     const act = sheetLinkBtn.dataset.action;
