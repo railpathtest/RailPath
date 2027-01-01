@@ -9582,10 +9582,20 @@ window.__rpScrollResultTop = function () {
         window.syncFromCloud = async function(silent, opts) {
           const skipMedia = Boolean(opts && opts.skipMedia);
           if (navigator.onLine === false) {
-            if (!silent) setSyncStatus("📴 ऑफलाइन (लोकल सेव)");
+            if (!silent) {
+              setSyncStatus("📴 ऑफलाइन (लोकल सेव)");
+              if (window.rpUpdateSyncProgress) window.rpUpdateSyncProgress(100, '📴 इंटरनेट बंद है (ऑफलाइन)', 'err', 'डेटा लोकल सेव है — नेट चालू कर फिर सिंक करें');
+            }
             return;
           }
-          if (!currentUser || !db || !doc || !getDoc) return;
+          if (!currentUser || !db || !doc || !getDoc) {
+            if (!silent) {
+              const _miss = !currentUser ? 'Google लॉग-इन सक्रिय नहीं है' : 'Firebase कनेक्शन लोड नहीं हुआ';
+              setSyncStatus("⚠️ " + _miss);
+              if (window.rpUpdateSyncProgress) window.rpUpdateSyncProgress(100, '❌ सिंक शुरू नहीं हुआ', 'err', _miss + ' — पेज रिफ्रेश या फिर से लॉग-इन करें');
+            }
+            return;
+          }
           try {
             if (!silent) {
               setSyncStatus("⏳ सिंक हो रहा है...");
@@ -9604,10 +9614,19 @@ window.__rpScrollResultTop = function () {
             }
             if ((!sSnap || !sSnap.exists()) && (!nSnap || !nSnap.exists())) {
               const np = (typeof window.getNtpcProg === 'function') ? window.getNtpcProg() : {};
-              if (Object.keys(state.progress || {}).length > 0 || Object.keys(np.completedShifts || {}).length > 0 || Object.keys(np.completedMiniSets || {}).length > 0) {
-                await window.saveProgressToCloud();
+              const hasAnyLocal = Object.keys(state.progress || {}).length > 0 || Object.keys(state.practiceProgress || {}).length > 0 || Object.keys(np.completedShifts || {}).length > 0 || Object.keys(np.completedMiniSets || {}).length > 0;
+              if (hasAnyLocal) {
+                if (!silent && window.rpUpdateSyncProgress) window.rpUpdateSyncProgress(65, 'लोकल डेटा क्लाउड पर भेज रहे हैं...', 'run', '');
+                const _ok0 = (await window.saveProgressToCloud()) !== false;
+                if (!silent && window.rpUpdateSyncProgress) {
+                  const _t0 = Object.keys(state.progress || {}).length;
+                  const _p0 = Object.keys(state.practiceProgress || {}).length;
+                  if (_ok0) window.rpUpdateSyncProgress(100, '✅ सिंक पूरा हो गया!', 'ok', `${_t0} टेस्ट • ${_p0} अभ्यास${window.__rpLastSyncKb ? ' • ' + window.__rpLastSyncKb + ' KB' : ''}`);
+                  else window.rpUpdateSyncProgress(100, '❌ क्लाउड सेव विफल', 'err', String(window.__rpLastSyncErr || 'save_failed'));
+                }
               } else {
                 setSyncStatus("☁️ सिंक्ड");
+                if (!silent && window.rpUpdateSyncProgress) window.rpUpdateSyncProgress(100, '✅ सिंक पूरा (कोई डेटा नहीं मिला)', 'ok', '0 टेस्ट • 0 अभ्यास');
               }
               return;
             }
@@ -9640,6 +9659,10 @@ window.__rpScrollResultTop = function () {
                 if (window.rpUpdateSyncProgress) window.rpUpdateSyncProgress(100, '✅ सिंक पूरा हो गया!', 'ok', `${_tCnt} टेस्ट • ${_pCnt} अभ्यास${_kbTxt}`);
                 if (typeof window.showToast === 'function') window.showToast(_msg);
               }
+            } else if (!silent) {
+              const _sErr = String(window.__rpLastSyncErr || 'क्लाउड सेव विफल');
+              setSyncStatus("⚠️ सिंक त्रुटि: " + _sErr);
+              if (window.rpUpdateSyncProgress) window.rpUpdateSyncProgress(100, '❌ क्लाउड सेव विफल', 'err', `${_sErr}${window.__rpLastSyncKb ? ' • ' + window.__rpLastSyncKb + ' KB' : ''}`);
             }
           } catch (e) {
             console.error("syncFromCloud error:", e);
@@ -26146,12 +26169,27 @@ document.documentElement.classList.remove('overflow-hidden');
     sheetSyncBtn.disabled = true;
     window.rpUpdateSyncProgress(5, '⏳ सिंक शुरू हो रहा है...', 'run', '');
     try {
-      if (typeof window.syncFromCloud === 'function') {
+      const hasGoogle = Boolean(window.__rpIsGoogleSignedIn && window.__rpIsGoogleSignedIn());
+      const mSess = (typeof getMobileSession === 'function') ? getMobileSession() : null;
+      if (typeof window.syncFromCloud === 'function' && hasGoogle) {
         await window.syncFromCloud(false);
+      } else if (mSess && mSess.phone && typeof window.rpLoadMobileProgress === 'function') {
+        window.rpUpdateSyncProgress(30, 'मोबाइल बैकअप से डेटा पढ़ रहे हैं...', 'run', '');
+        await window.rpLoadMobileProgress(mSess.phone, true);
+        if (typeof window.rpSaveMobileProgress === 'function') {
+          window.rpUpdateSyncProgress(72, 'मोबाइल बैकअप में सेव कर रहे हैं...', 'run', '');
+          await window.rpSaveMobileProgress(true, mSess.phone);
+        }
+        const _tCnt = countAttemptedTests();
+        const _pCnt = countPracticeTests();
+        window.rpUpdateSyncProgress(100, '✅ मोबाइल सिंक पूरा!', 'ok', `${_tCnt} टेस्ट • ${_pCnt} अभ्यास${window.__rpLastSyncKb ? ' • ' + window.__rpLastSyncKb + ' KB' : ''}`);
       } else {
-        const realSync = document.getElementById('btn-cloud-sync-now');
-        if (realSync) realSync.click();
+        const _why = navigator.onLine === false
+          ? 'इंटरनेट बंद है (ऑफलाइन)'
+          : (!hasGoogle ? 'Google लॉग-इन सत्र सक्रिय नहीं है — कृपया लॉग-इन करें' : 'Firebase कनेक्शन तैयार नहीं है — पेज रिफ्रेश करें');
+        window.rpUpdateSyncProgress(100, '❌ सिंक नहीं हो सका', 'err', _why);
       }
+      if (typeof populateProfileSheet === 'function') populateProfileSheet();
     } catch (e) {
       window.rpUpdateSyncProgress(100, '❌ सिंक त्रुटि', 'err', String((e && (e.code || e.message)) || 'Error'));
     } finally {
