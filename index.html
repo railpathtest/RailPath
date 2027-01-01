@@ -8114,6 +8114,9 @@ window.__rpScrollResultTop = function () {
         let subjOrd = {}; try { subjOrd = JSON.parse(localStorage.getItem('rp_subject_order_v1') || '{}') || {}; } catch (e) {}
         let customSubjs = []; try { customSubjs = JSON.parse(localStorage.getItem('rp_custom_subjects_v1') || '[]') || []; } catch (e) {}
         let boxTitles = {}; try { boxTitles = JSON.parse(localStorage.getItem('rp_box_titles_v1') || '{}') || {}; } catch (e) {}
+        let boxTitlesUpdatedAt = 0; try { boxTitlesUpdatedAt = Number(localStorage.getItem('rp_box_titles_ts_v1') || 0) || 0; } catch (e) {}
+        let boxOrder = {}; try { boxOrder = JSON.parse(localStorage.getItem('rp_box_order_v1') || '{}') || {}; } catch (e) {}
+        let boxOrderUpdatedAt = 0; try { boxOrderUpdatedAt = Number(localStorage.getItem('rp_box_order_ts_v1') || 0) || 0; } catch (e) {}
         if (Array.isArray(window.__rpMemCustomSubjs)) {
           window.__rpMemCustomSubjs.forEach(ms => {
             if (!ms || typeof ms !== 'object' || !ms.name) return;
@@ -8124,7 +8127,7 @@ window.__rpScrollResultTop = function () {
         const rawTests = Array.isArray(customTests) ? customTests : [];
         const cleanTests = metaOnly ? [] : JSON.parse(JSON.stringify(rawTests)).map(t => (typeof window.__rpNormalizeCustomTest === 'function' ? window.__rpNormalizeCustomTest(t) : t));
         const nowTs = Date.now();
-        const baseMeta = { categories: cats, deletedCatIds: delCats, categoryOverrides: catOv, categoryOrder: catOrd, testOverrides: testOv, testOrder: testOrd, subjectOrder: subjOrd, customSubjects: customSubjs, boxTitles: boxTitles, updatedAt: nowTs };
+        const baseMeta = { categories: cats, deletedCatIds: delCats, categoryOverrides: catOv, categoryOrder: catOrd, testOverrides: testOv, testOrder: testOrd, subjectOrder: subjOrd, customSubjects: customSubjs, boxTitles: boxTitles, boxTitlesUpdatedAt: boxTitlesUpdatedAt, boxOrder: boxOrder, boxOrderUpdatedAt: boxOrderUpdatedAt, updatedAt: nowTs };
         if (Array.isArray(deletedIds)) baseMeta.deletedIds = deletedIds;
         const cleanMeta = JSON.parse(JSON.stringify(baseMeta));
         const _rpWriteWithRetry = async (writeFn, timeoutMs, label) => {
@@ -8736,8 +8739,29 @@ window.__rpScrollResultTop = function () {
               }
               if (ctData.boxTitles && typeof ctData.boxTitles === 'object') {
                 let localBT = {};
+                let localBTts = 0;
                 try { localBT = JSON.parse(localStorage.getItem('rp_box_titles_v1') || '{}') || {}; } catch (e) {}
-                localStorage.setItem('rp_box_titles_v1', JSON.stringify(Object.assign({}, ctData.boxTitles, localBT)));
+                try { localBTts = Number(localStorage.getItem('rp_box_titles_ts_v1') || 0) || 0; } catch (e) {}
+                const cloudBTts = Number(ctData.boxTitlesUpdatedAt || ctData.updatedAt || 0) || 0;
+                if (cloudBTts > localBTts) {
+                  localStorage.setItem('rp_box_titles_v1', JSON.stringify(Object.assign({}, localBT, ctData.boxTitles)));
+                  localStorage.setItem('rp_box_titles_ts_v1', String(cloudBTts));
+                } else {
+                  localStorage.setItem('rp_box_titles_v1', JSON.stringify(Object.assign({}, ctData.boxTitles, localBT)));
+                }
+              }
+              if (ctData.boxOrder && typeof ctData.boxOrder === 'object') {
+                let localBO = {};
+                let localBOts = 0;
+                try { localBO = JSON.parse(localStorage.getItem('rp_box_order_v1') || '{}') || {}; } catch (e) {}
+                try { localBOts = Number(localStorage.getItem('rp_box_order_ts_v1') || 0) || 0; } catch (e) {}
+                const cloudBOts = Number(ctData.boxOrderUpdatedAt || ctData.updatedAt || 0) || 0;
+                if (cloudBOts > localBOts) {
+                  localStorage.setItem('rp_box_order_v1', JSON.stringify(Object.assign({}, localBO, ctData.boxOrder)));
+                  localStorage.setItem('rp_box_order_ts_v1', String(cloudBOts));
+                } else {
+                  localStorage.setItem('rp_box_order_v1', JSON.stringify(Object.assign({}, ctData.boxOrder, localBO)));
+                }
               }
               if (localMetaDirty && window.rpSyncCustomTestsToCloud) {
                 let curCts = [];
@@ -12138,6 +12162,28 @@ window.__rpScrollResultTop = function () {
         <label for="admNewTestSubj" class="block text-[11px] font-semibold text-slate-600">Sub-category / विषय</label>
         <select class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium" id="admNewTestSubj"><option value="Mixed">Mixed / Full Test (फुल टेस्ट)</option><option value="__new_subj__">➕ नया फ़ोल्डर / विषय जोड़ें...</option></select>
       </div>
+      <div class="space-y-1">
+        <label for="admNewTestSubFolderSel" class="block text-[11px] font-semibold text-slate-600">फ़ोल्डर (Sub-category के अंदर)</label>
+        <div class="flex items-center gap-1.5">
+          <select class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium" id="admNewTestSubFolderSel">
+            <option value="">-- कोई अलग फ़ोल्डर नहीं --</option>
+            <option value="__new_subfolder__">➕ नया फ़ोल्डर जोड़ें...</option>
+          </select>
+          <button class="px-2.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-xs font-bold cursor-pointer shrink-0" id="admToggleNewSubFolderBtn" title="नया फ़ोल्डर जोड़ें" type="button">➕</button>
+        </div>
+      </div>
+      <div class="space-y-1">
+        <label for="admNewTestGroupSel" class="block text-[11px] font-semibold text-slate-600">टॉपिक ग्रुप / तिथि</label>
+        <div class="flex items-center gap-1.5">
+          <select class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium" id="admNewTestGroupSel">
+            <option value="">-- ऑटो / कोई नहीं --</option>
+            <option value="__new_group__">➕ नया टॉपिक ग्रुप जोड़ें...</option>
+          </select>
+          <button class="px-2.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-xs font-bold cursor-pointer shrink-0" id="admToggleNewGroupBtn" title="नया टॉपिक ग्रुप जोड़ें" type="button">➕</button>
+        </div>
+        <input id="admNewTestDate" type="hidden" value=""/>
+        <datalist id="rpExistingBoxDatalist"></datalist>
+      </div>
     </div>
     <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 space-y-2 hidden" id="admNewCatBox">
 <div class="flex items-center justify-between gap-2">
@@ -12175,19 +12221,25 @@ window.__rpScrollResultTop = function () {
 <button class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer" id="admSaveNewSubjBtn" type="button">✅ विषय जोड़ें</button>
 <button class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 text-xs font-bold cursor-pointer" id="admCancelNewSubjBtn" type="button">रद्द करें</button>
 </div>
+    <div class="hidden rounded-xl border border-teal-200 bg-teal-50/70 p-2.5 flex flex-wrap items-center gap-2" id="admNewSubFolderBox">
+<input class="w-full sm:flex-1 min-w-0 px-3 py-2 sm:py-1.5 rounded-lg border border-teal-200 bg-white text-xs sm:text-sm" id="admNewSubFolderInput" placeholder="Sub-category के अंदर नया फ़ोल्डर लिखें..." type="text"/>
+<button class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer" id="admSaveNewSubFolderBtn" type="button">✅ फ़ोल्डर जोड़ें</button>
+<button class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 text-xs font-bold cursor-pointer" id="admCancelNewSubFolderBtn" type="button">रद्द करें</button>
+</div>
+    <div class="hidden rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 flex flex-wrap items-center gap-2" id="admNewGroupBox">
+<input class="w-full sm:flex-1 min-w-0 px-3 py-2 sm:py-1.5 rounded-lg border border-amber-200 bg-white text-xs sm:text-sm" id="admNewGroupInput" placeholder="नया टॉपिक ग्रुप / तिथि लिखें (जैसे: 03/11/2026 या Resistance)..." type="text"/>
+<button class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer" id="admSaveNewGroupBtn" type="button">✅ ग्रुप जोड़ें</button>
+<button class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 text-xs font-bold cursor-pointer" id="admCancelNewGroupBtn" type="button">रद्द करें</button>
+</div>
   </div>
 
   <!-- Step 3: Title, Time & Negative -->
   <div class="space-y-2 pt-1 border-t border-slate-100">
     <div class="text-[11px] font-bold text-slate-500">3️⃣ टेस्ट नाम व समय <span class="font-normal text-slate-400">(मल्टी-टेस्ट फ़ाइल में अपने-आप ले लिया जाता है)</span></div>
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+    <div class="grid grid-cols-1 gap-2.5">
       <div class="space-y-1">
-        <label for="admNewTestTitleHi" class="block text-[11px] font-semibold text-slate-600">टेस्ट का नाम (हिंदी)</label>
+        <label for="admNewTestTitleHi" class="block text-[11px] font-semibold text-slate-600">टेस्ट का नाम</label>
         <input class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admNewTestTitleHi" placeholder="जैसे: प्रतिरोधक सेट-1" type="text"/>
-      </div>
-      <div class="space-y-1">
-        <label for="admNewTestTitleEn" class="block text-[11px] font-semibold text-slate-600">टेस्ट का नाम (English — वैकल्पिक)</label>
-        <input class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admNewTestTitleEn" placeholder="e.g. Resistance Set-1" type="text"/>
       </div>
     </div>
     <div class="grid grid-cols-2 gap-2.5">
@@ -12204,11 +12256,6 @@ window.__rpScrollResultTop = function () {
           <option value="off">बंद (0)</option>
         </select>
       </div>
-    </div>
-    <div class="space-y-1">
-      <label for="admNewTestDate" class="block text-[11px] font-semibold text-slate-600">परीक्षा तिथि / टॉपिक ग्रुप बॉक्स <span class="font-normal text-slate-400">(वैकल्पिक — चुनें या नया नाम लिखें)</span></label>
-      <input class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" id="admNewTestDate" list="rpExistingBoxDatalist" placeholder="जैसे: 03/11/2026 या Resistance (खाली छोड़ें = ऑटो)" type="text"/>
-      <datalist id="rpExistingBoxDatalist"></datalist>
     </div>
   </div>
 
@@ -12347,6 +12394,55 @@ window.__rpScrollResultTop = function () {
 <button class="del-all-cat-btn px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer" data-del-cat="RRB ALP 2026 CBT-1" title="हटाएँ" type="button">🗑️</button>
 </div>
 </div>
+</div>
+
+<div class="rounded-xl border border-slate-200 bg-slate-50/80 p-3 space-y-3 mt-3" id="admHierarchyManagerCard">
+  <div class="flex items-center justify-between gap-2 flex-wrap">
+    <div>
+      <h4 class="font-bold text-slate-800 text-xs sm:text-sm">🧩 Sub-category / फ़ोल्डर / टॉपिक ग्रुप मैनेजमेंट</h4>
+      <p class="text-[11px] text-slate-500">किसी भी लेवल को यहीं से जोड़ें, Rename (Edit) करें या हटाएँ — बदलाव सभी संबंधित टेस्ट पर तुरंत लागू होगा।</p>
+    </div>
+  </div>
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+    <div class="space-y-1">
+      <label for="admHierCatSel" class="block text-[10px] font-bold text-slate-600">1. Exam Category चुनें</label>
+      <select id="admHierCatSel" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold"></select>
+    </div>
+    <div class="space-y-1">
+      <label for="admHierSubjSel" class="block text-[10px] font-bold text-slate-600">2. Sub-category फ़िल्टर</label>
+      <select id="admHierSubjSel" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold"></select>
+    </div>
+    <div class="space-y-1">
+      <label for="admHierSfSel" class="block text-[10px] font-bold text-slate-600">3. फ़ोल्डर फ़िल्टर</label>
+      <select id="admHierSfSel" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold"></select>
+    </div>
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
+    <!-- Level 2: Sub-categories -->
+    <div class="rounded-xl border border-emerald-200 bg-white p-2.5 space-y-2">
+      <div class="flex items-center justify-between gap-1">
+        <span class="font-bold text-emerald-800 text-[11px]">📂 Sub-category / विषय</span>
+        <button type="button" id="admHierAddSubjBtn" class="px-2 py-0.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-bold cursor-pointer">➕ जोड़ें</button>
+      </div>
+      <div id="admHierSubjList" class="divide-y divide-slate-100 max-h-48 overflow-y-auto text-[11px]"></div>
+    </div>
+    <!-- Level 3: Inner Folders -->
+    <div class="rounded-xl border border-teal-200 bg-white p-2.5 space-y-2">
+      <div class="flex items-center justify-between gap-1">
+        <span class="font-bold text-teal-800 text-[11px]">📁 फ़ोल्डर (Sub-category के अंदर)</span>
+        <button type="button" id="admHierAddSfBtn" class="px-2 py-0.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-[10px] font-bold cursor-pointer">➕ जोड़ें</button>
+      </div>
+      <div id="admHierSfList" class="divide-y divide-slate-100 max-h-48 overflow-y-auto text-[11px]"></div>
+    </div>
+    <!-- Level 4: Topic Groups -->
+    <div class="rounded-xl border border-amber-200 bg-white p-2.5 space-y-2">
+      <div class="flex items-center justify-between gap-1">
+        <span class="font-bold text-amber-800 text-[11px]">📅 टॉपिक ग्रुप / तिथि</span>
+        <button type="button" id="admHierAddGrpBtn" class="px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[10px] font-bold cursor-pointer">➕ जोड़ें</button>
+      </div>
+      <div id="admHierGrpList" class="divide-y divide-slate-100 max-h-48 overflow-y-auto text-[11px]"></div>
+    </div>
+  </div>
 </div>
 
 <div class="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 space-y-2 mt-3" id="admMini20qCatsCard">
@@ -12775,21 +12871,17 @@ window.__rpScrollResultTop = function () {
 <div id="stToast"></div>
 </div>
 <!-- Admin Edit / Move Test Modal (Top-level so it works inside Admin Panel) -->
-<div class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" id="admEditTestModal">
-<div class="bg-white w-full max-w-lg rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
-<div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-<h3 class="font-bold text-slate-900 text-sm">✏️ टेस्ट / टॉपिक एडिट व Move करें</h3>
-<button class="text-slate-400 hover:text-slate-700 font-bold text-lg cursor-pointer" id="admEditTestCloseBtn" type="button">×</button>
+<div class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4" id="admEditTestModal">
+<div class="bg-white w-full max-w-lg max-h-[90dvh] flex flex-col rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+<div class="shrink-0 px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+<h3 class="font-bold text-slate-900 text-sm leading-snug">✏️ टेस्ट / टॉपिक एडिट व Move करें</h3>
+<button class="text-slate-400 hover:text-slate-700 font-bold text-xl leading-none px-1 cursor-pointer shrink-0" id="admEditTestCloseBtn" type="button">×</button>
 </div>
-<div class="p-4 space-y-3 text-xs sm:text-sm">
+<div class="p-4 space-y-3 text-xs sm:text-sm overflow-y-auto flex-1 overscroll-contain">
 <input id="admEditTestId" type="hidden"/>
 <div>
 <label class="block text-xs font-bold text-slate-600 mb-1">टेस्ट शीर्षक (हिंदी)</label>
 <input class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" id="admEditTestTitleHi" type="text"/>
-</div>
-<div>
-<label class="block text-xs font-bold text-slate-600 mb-1">Test Title (English)</label>
-<input class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" id="admEditTestTitleEn" type="text"/>
 </div>
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
 <div>
@@ -12822,11 +12914,67 @@ window.__rpScrollResultTop = function () {
 <input class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" id="admEditTestDate" placeholder="जैसे: 19/12/2026 (खाली छोड़ने पर शीर्षक से अपने-आप)" type="text"/>
 </div>
 </div>
-<div class="px-4 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
-<button class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-bold cursor-pointer" id="admEditTestCancelBtn" type="button">रद्द करें</button>
+<div class="shrink-0 px-4 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+<button class="px-3.5 py-2.5 sm:py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-bold cursor-pointer" id="admEditTestCancelBtn" type="button">रद्द करें</button>
 <button class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer" id="admEditTestSaveBtn" type="button">💾 सेव करें</button>
 </div>
 </div>
+</div>
+<!-- Admin Group / Batch Edit Modal -->
+<div class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4" id="admEditBatchModal">
+  <div class="bg-white w-full max-w-lg max-h-[90dvh] flex flex-col rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+    <div class="shrink-0 px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+      <h3 class="font-bold text-slate-900 text-sm leading-snug">✏️ ग्रुप एडिट करें (अंदर के सभी टेस्ट पर लागू)</h3>
+      <button class="text-slate-400 hover:text-slate-700 font-bold text-xl leading-none px-1 cursor-pointer shrink-0" id="admEditBatchCloseBtn" type="button">×</button>
+    </div>
+    <div class="p-4 space-y-3 text-xs sm:text-sm overflow-y-auto flex-1 overscroll-contain">
+      <input id="admEditBatchIds" type="hidden"/>
+      <div class="rounded-xl bg-indigo-50 border border-indigo-200 px-3 py-2 text-[11px] font-semibold text-indigo-800" id="admEditBatchInfo"></div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">ग्रुप / फ़ाइल का नाम</label>
+        <input class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" id="admEditBatchName" placeholder="खाली छोड़ें = पुराना नाम रहे" type="text"/>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">कैटेगरी (Category)</label>
+          <select class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" id="admEditBatchCat"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">फ़ोल्डर / विषय (Sub-category)</label>
+          <input class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" id="admEditBatchSubj" list="admEditBatchSubjList" placeholder="खाली छोड़ें = न बदलें" type="text"/>
+          <datalist id="admEditBatchSubjList"></datalist>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">समय (मिनट)</label>
+          <input class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" id="admEditBatchMins" min="1" placeholder="खाली छोड़ें = न बदलें" type="number"/>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">नेगेटिव मार्किंग</label>
+          <select class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" id="admEditBatchNeg">
+            <option value="__keep__">पहले जैसा रहने दें</option>
+            <option value="default">डिफ़ॉल्ट (-1/3 या यूज़र सेटिंग)</option>
+            <option value="1/3">चालू (-1/3)</option>
+            <option value="1/4">चालू (-1/4)</option>
+            <option value="off">बंद (0)</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">📅 परीक्षा तिथि / टॉपिक ग्रुप बॉक्स</label>
+        <input class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" id="admEditBatchDate" list="rpExistingBoxDatalist" placeholder="जैसे: 19/12/2026 या टॉपिक नाम (खाली = न बदलें)" type="text"/>
+        <label class="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer">
+          <input id="admEditBatchClearDate" type="checkbox"/>
+          <span>परीक्षा तिथि / टॉपिक ग्रुप साफ़ (खाली) करें</span>
+        </label>
+      </div>
+    </div>
+    <div class="shrink-0 px-4 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+      <button class="px-3.5 py-2.5 sm:py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-bold cursor-pointer" id="admEditBatchCancelBtn" type="button">रद्द करें</button>
+      <button class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer" id="admEditBatchSaveBtn" type="button">💾 सभी टेस्ट अपडेट करें</button>
+    </div>
+  </div>
 </div>
 <!-- Admin Edit Exam Category Modal -->
 <div class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" id="admEditCatModal">
@@ -15017,10 +15165,11 @@ window.__rpScrollResultTop = function () {
                 <span class="truncate">${previewTitles}</span>
               </div>
             </div>
-            <div class="flex items-center gap-1.5 pt-1 border-t border-indigo-200/60">
-              <button type="button" data-adm-batch-act="toggle" class="flex-1 whitespace-nowrap px-2 py-1.5 rounded-lg bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-bold cursor-pointer text-center">${isExp ? '🔼 छुपाएँ' : `📂 सभी देखें (${ordered.length})`}</button>
-              <button type="button" data-adm-batch-act="replace" class="flex-1 whitespace-nowrap px-2 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold cursor-pointer text-center">🔄 Replace</button>
-              <button type="button" data-adm-batch-act="del" class="shrink-0 whitespace-nowrap px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer">🗑️</button>
+            <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 pt-1 border-t border-indigo-200/60">
+              <button type="button" data-adm-batch-act="toggle" class="sm:flex-1 whitespace-nowrap px-2 py-2 sm:py-1.5 rounded-lg bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-bold cursor-pointer text-center">${isExp ? '🔼 छुपाएँ' : `📂 सभी देखें (${ordered.length})`}</button>
+              <button type="button" data-adm-batch-act="edit" class="sm:flex-1 whitespace-nowrap px-2 py-2 sm:py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold cursor-pointer text-center">✏️ Edit</button>
+              <button type="button" data-adm-batch-act="replace" class="sm:flex-1 whitespace-nowrap px-2 py-2 sm:py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold cursor-pointer text-center">🔄 Replace</button>
+              <button type="button" data-adm-batch-act="del" class="sm:shrink-0 whitespace-nowrap px-2.5 py-2 sm:py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer text-center">🗑️ हटाएँ</button>
             </div>
             ${isExp ? `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 pt-1.5 border-t border-indigo-200/50">${ordered.map(ct => renderSingleNativeCard(ct, true)).join('')}</div>` : ''}
           </div>`;
@@ -15352,6 +15501,8 @@ window.__rpScrollResultTop = function () {
                     titleHi: chosenTitleHi,
                     titleEn: chosenTitleEn,
                     timeSec: (g.mins || mins) * 60,
+                    negMode: (window.__rpUnifiedHtmlMeta && window.__rpUnifiedHtmlMeta.negMode) ? window.__rpUnifiedHtmlMeta.negMode : 'default',
+                    examDate: (window.__rpUnifiedHtmlMeta && window.__rpUnifiedHtmlMeta.examDate) ? window.__rpUnifiedHtmlMeta.examDate : (g.examDate || undefined),
                     questions: g.questions
                   };
                 });
@@ -15432,6 +15583,44 @@ window.__rpScrollResultTop = function () {
             if (window.__rpExpandedUploadBatches.has(bKey)) window.__rpExpandedUploadBatches.delete(bKey);
             else window.__rpExpandedUploadBatches.add(bKey);
             if (typeof renderAdminHtmlList === 'function') renderAdminHtmlList();
+          } else if (bAct === 'edit') {
+            const modal = document.getElementById('admEditBatchModal');
+            if (!modal) return;
+            const idSet = new Set(ids);
+            const allTd = (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) ? TESTS_DATA : [];
+            const batchTests = allTd.filter(x => x && idSet.has(x.id));
+            const first = batchTests[0] || {};
+            document.getElementById('admEditBatchIds').value = ids.join(',');
+            const infoEl = document.getElementById('admEditBatchInfo');
+            if (infoEl) infoEl.textContent = `📦 इस ग्रुप के सभी ${ids.length} टेस्ट पर नीचे किए गए बदलाव लागू होंगे।`;
+            const nameEl = document.getElementById('admEditBatchName');
+            if (nameEl) nameEl.value = batchTests.find(x => x.uploadFileName)?.uploadFileName || '';
+            const bCatSel = document.getElementById('admEditBatchCat');
+            const srcCatSel = document.getElementById('admEditTestCat');
+            if (bCatSel && srcCatSel) {
+              bCatSel.innerHTML = '<option value="__keep__">पहले जैसा रहने दें</option>' + srcCatSel.innerHTML;
+              bCatSel.value = (first.category && Array.from(bCatSel.options).some(o => o.value === first.category)) ? first.category : '__keep__';
+            }
+            const dl = document.getElementById('admEditBatchSubjList');
+            if (dl && typeof getFoldersForCategory === 'function') {
+              const folders = getFoldersForCategory(first.category || bCat || 'sm');
+              dl.innerHTML = folders.map(f => `<option value="${escHtml(f)}"></option>`).join('');
+            }
+            const subjEl = document.getElementById('admEditBatchSubj');
+            if (subjEl) subjEl.value = first.subject || bSubj || '';
+            const minsEl = document.getElementById('admEditBatchMins');
+            const allSameMins = batchTests.length > 0 && batchTests.every(x => Math.round((x.timeSec || 900) / 60) === Math.round((first.timeSec || 900) / 60));
+            if (minsEl) minsEl.value = allSameMins ? String(Math.max(1, Math.round((first.timeSec || 900) / 60))) : '';
+            const negEl = document.getElementById('admEditBatchNeg');
+            const allSameNeg = batchTests.length > 0 && batchTests.every(x => (x.negMode || 'default') === (first.negMode || 'default'));
+            if (negEl) negEl.value = allSameNeg ? (first.negMode || 'default') : '__keep__';
+            const dateEl = document.getElementById('admEditBatchDate');
+            const allSameDate = batchTests.length > 0 && batchTests.every(x => String(x.examDate || '') === String(first.examDate || ''));
+            if (dateEl) dateEl.value = allSameDate ? String(first.examDate || '') : '';
+            const clrEl = document.getElementById('admEditBatchClearDate');
+            if (clrEl) clrEl.checked = false;
+            if (typeof window.rpRefreshBoxDatalist === 'function') window.rpRefreshBoxDatalist(first.category || bCat || 'all');
+            modal.classList.remove('hidden');
           } else if (bAct === 'replace') {
             const jsonTabBtn = document.querySelector('.adm-subtab-btn[data-subtab-group="tests"][data-subtab-target="admSubPanelJson"]');
             if (jsonTabBtn) jsonTabBtn.click();
@@ -16843,6 +17032,29 @@ window.__rpScrollResultTop = function () {
           const getTestTitleEn = (t, hiTitle) => String(
             t.titleEn || t.title_en || t.title || t.name || hiTitle || ''
           ).trim();
+          const getTestMins = (t, fallback) => {
+            if (!t || typeof t !== 'object') return fallback;
+            const rawMin = t.mins ?? t.minutes ?? t.durationMins ?? t.duration_mins ?? t.test_time ?? t.testTime ?? t.time_limit_minutes ?? t.timeLimitMinutes ?? t.timeLimit ?? t.time_limit ?? t.duration ?? t.time;
+            if (rawMin !== undefined && rawMin !== null && String(rawMin).trim() !== '') {
+              const s = String(rawMin).trim();
+              const hms = s.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+              if (hms) {
+                const totalM = hms[3] !== undefined ? (parseInt(hms[1],10)*60 + parseInt(hms[2],10) + Math.round(parseInt(hms[3],10)/60)) : (parseInt(hms[1],10) + Math.round(parseInt(hms[2],10)/60));
+                if (totalM >= 1) return totalM;
+              }
+              const n = parseFloat(s);
+              if (!isNaN(n) && n > 0) return Math.max(1, Math.round(n));
+            }
+            const rawSec = t.timeSec ?? t.time_sec ?? t.durationSec ?? t.duration_sec ?? t.seconds;
+            if (rawSec !== undefined && rawSec !== null && String(rawSec).trim() !== '') {
+              const s = parseFloat(String(rawSec).trim());
+              if (!isNaN(s) && s > 0) return Math.max(1, Math.round(s / 60));
+            }
+            return fallback;
+          };
+          const getTestCat = (t, fallback) => String(t?.category || t?.cat || t?.examCategory || t?.exam_category || fallback || '').trim();
+          const getTestSubj = (t, fallback) => String(t?.subject || t?.subj || t?.subCategory || t?.sub_category || t?.folder || fallback || '').trim();
+          const getTestGroup = (t) => String(t?.examDate || t?.exam_date || t?.topicGroup || t?.topic_group || t?.group || t?.groupName || t?.group_name || t?.box || t?.topic || '').trim();
           const getTestQuestions = (t) => {
             if (!t || typeof t !== 'object') return null;
             const arr = t.questions || t.items || t.qs || t.mcqs || t.ques || t.questionList || t.question_list || t.records || t.list || (Array.isArray(t.data) ? t.data : null);
@@ -16866,10 +17078,10 @@ window.__rpScrollResultTop = function () {
               return {
                 titleHi: tHi,
                 titleEn: tEn,
-                subject: String(t.subject || t.subj || defSubj).trim(),
-                mins: Math.max(1, parseInt(t.mins || t.minutes || t.time || (t.timeSec ? Math.round(t.timeSec / 60) : defMins), 10) || defMins),
-                category: String(t.category || t.cat || defCat).trim(),
-                examDate: String(t.examDate || t.exam_date || '').trim(),
+                subject: getTestSubj(t, defSubj),
+                mins: getTestMins(t, defMins),
+                category: getTestCat(t, defCat),
+                examDate: getTestGroup(t),
                 questions: qs
               };
             }).filter(t => t.questions.length > 0);
@@ -16883,10 +17095,10 @@ window.__rpScrollResultTop = function () {
             return qs.length ? [{
               titleHi: tHi,
               titleEn: tEn,
-              subject: String(parsed.subject || parsed.subj || defSubj).trim(),
-              mins: Math.max(1, parseInt(parsed.mins || parsed.minutes || parsed.time || (parsed.timeSec ? Math.round(parsed.timeSec / 60) : defMins), 10) || defMins),
-              category: String(parsed.category || parsed.cat || defCat).trim(),
-              examDate: String(parsed.examDate || parsed.exam_date || '').trim(),
+              subject: getTestSubj(parsed, defSubj),
+              mins: getTestMins(parsed, defMins),
+              category: getTestCat(parsed, defCat),
+              examDate: getTestGroup(parsed),
               questions: qs
             }] : [];
           }
@@ -16907,9 +17119,10 @@ window.__rpScrollResultTop = function () {
                   dictTests.push({
                     titleHi: tHi,
                     titleEn: getTestTitleEn(v, tHi),
-                    subject: String(v.subject || v.subj || defSubj).trim(),
-                    mins: Math.max(1, parseInt(v.mins || v.minutes || v.time || (v.timeSec ? Math.round(v.timeSec / 60) : defMins), 10) || defMins),
-                    category: String(v.category || v.cat || defCat).trim(),
+                    subject: getTestSubj(v, defSubj),
+                    mins: getTestMins(v, defMins),
+                    category: getTestCat(v, defCat),
+                    examDate: getTestGroup(v),
                     questions: qs
                   });
                 }
@@ -16938,9 +17151,10 @@ window.__rpScrollResultTop = function () {
                 const grp = {
                   titleHi: tName,
                   titleEn: String(it?.titleEn || it?.title_en || tName).trim(),
-                  subject: String(it?.subject || it?.subj || defSubj).trim(),
-                  mins: Math.max(1, parseInt(it?.mins || it?.minutes || it?.time || defMins, 10) || defMins),
-                  category: String(it?.category || it?.cat || defCat).trim(),
+                  subject: getTestSubj(it, defSubj),
+                  mins: getTestMins(it, defMins),
+                  category: getTestCat(it, defCat),
+                  examDate: getTestGroup(it),
                   questions: []
                 };
                 jMap.set(key, grp);
@@ -16992,6 +17206,7 @@ window.__rpScrollResultTop = function () {
         const subjHdrIdx = hdrNorms.findIndex(h => ['subject', 'subj', 'topic', 'विषय'].includes(h));
         const minsHdrIdx = hdrNorms.findIndex(h => ['time', 'mins', 'minutes', 'duration', 'समय'].includes(h));
         const catHdrIdx = hdrNorms.findIndex(h => ['category', 'cat', 'श्रेणी'].includes(h));
+        const dateHdrIdx = hdrNorms.findIndex(h => ['date', 'examdate', 'exam_date', 'topicgroup', 'topic_group', 'group', 'groupname', 'group_name', 'box', 'तिथि', 'ग्रुप'].includes(h));
 
         if (qHdrIdx >= 0 && (aHdrIdx >= 0 || hdrRow.length >= 6)) {
           colMap = {
@@ -17006,7 +17221,8 @@ window.__rpScrollResultTop = function () {
             testEn: testEnHdrIdx,
             subj: subjHdrIdx,
             mins: minsHdrIdx,
-            cat: catHdrIdx
+            cat: catHdrIdx,
+            date: dateHdrIdx
           };
           startIdx = 0;
         } else {
@@ -17014,9 +17230,9 @@ window.__rpScrollResultTop = function () {
           const sampleRow = hdrRow;
           const isAnsToken = v => /^[A-D1-4]$/i.test(String(v || '').trim());
           if (sampleRow.length >= 7 && !isAnsToken(sampleRow[5]) && isAnsToken(sampleRow[6])) {
-            colMap = { test: 0, q: 1, a: 2, b: 3, c: 4, d: 5, ans: 6, sol: 7, testEn: -1, subj: -1, mins: -1, cat: -1 };
+            colMap = { test: 0, q: 1, a: 2, b: 3, c: 4, d: 5, ans: 6, sol: 7, testEn: -1, subj: -1, mins: -1, cat: -1, date: -1 };
           } else {
-            colMap = { test: -1, q: 0, a: 1, b: 2, c: 3, d: 4, ans: 5, sol: 6, testEn: -1, subj: -1, mins: -1, cat: -1 };
+            colMap = { test: -1, q: 0, a: 1, b: 2, c: 3, d: 4, ans: 5, sol: 6, testEn: -1, subj: -1, mins: -1, cat: -1, date: -1 };
           }
           startIdx = firstNonEmptyIdx;
         }
@@ -17038,6 +17254,7 @@ window.__rpScrollResultTop = function () {
             subject: (meta && meta.subj) ? String(meta.subj).trim() : defSubj,
             mins: (meta && meta.mins) ? Math.max(1, parseInt(meta.mins, 10) || defMins) : defMins,
             category: (meta && meta.cat) ? String(meta.cat).trim() : defCat,
+            examDate: (meta && meta.date) ? String(meta.date).trim() : '',
             questions: []
           };
           groups.push(grp);
@@ -17092,7 +17309,8 @@ window.__rpScrollResultTop = function () {
               titleEn: colMap.testEn >= 0 ? cols[colMap.testEn] : '',
               subj: colMap.subj >= 0 ? cols[colMap.subj] : '',
               mins: colMap.mins >= 0 ? cols[colMap.mins] : '',
-              cat: colMap.cat >= 0 ? cols[colMap.cat] : ''
+              cat: colMap.cat >= 0 ? cols[colMap.cat] : '',
+              date: colMap.date >= 0 ? cols[colMap.date] : ''
             });
           } else if (activeGroup) {
             targetGroup = activeGroup;
@@ -17241,7 +17459,30 @@ window.__rpScrollResultTop = function () {
       }
       window.rpUpdateBulkPreview = updateBulkPreview;
 
+      let _rpBulkPasteTimer = null;
+      const _rpApplyMetaFromText = (rawTxt) => {
+        if (!rawTxt || !String(rawTxt).trim()) return;
+        try {
+          if (typeof window.rpParseBulkTests === 'function' && typeof window.rpAutoApplyUploadMeta === 'function') {
+            const gs = window.rpParseBulkTests(rawTxt, { titleHi: '', subject: '', mins: 0, category: '' }) || [];
+            if (gs.length) {
+              const g0 = gs[0];
+              window.rpAutoApplyUploadMeta(g0);
+              const tInp = document.getElementById('admNewTestTitleHi');
+              if (gs.length === 1 && tInp && !tInp.value.trim() && g0.titleHi) tInp.value = g0.titleHi;
+            }
+          }
+        } catch (e) {}
+      };
       document.getElementById('admBulkQText')?.addEventListener('input', updateBulkPreview);
+      document.getElementById('admBulkQText')?.addEventListener('paste', () => {
+        clearTimeout(_rpBulkPasteTimer);
+        _rpBulkPasteTimer = setTimeout(() => {
+          const rawTxt = document.getElementById('admBulkQText')?.value || '';
+          _rpApplyMetaFromText(rawTxt);
+          updateBulkPreview();
+        }, 120);
+      });
       document.getElementById('admNewTestTitleHi')?.addEventListener('input', updateBulkPreview);
 
       document.getElementById('admSampleCsvBtn')?.addEventListener('click', () => {
@@ -17283,6 +17524,126 @@ window.__rpScrollResultTop = function () {
         if (window.showToast) window.showToast('🧩 मल्टी-टेस्ट JSON सैंपल बॉक्स में भर दिया गया है!');
       });
 
+      window.rpAutoApplyUploadMeta = function(meta) {
+        if (!meta || typeof meta !== 'object') return;
+        const normTxt = (s) => String(s || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+        const catSel = document.getElementById('admNewTestCat');
+        const subjSel = document.getElementById('admNewTestSubj');
+        const minsInp = document.getElementById('admNewTestMins');
+        const dateInp = document.getElementById('admNewTestDate');
+        const _autoFilled = [];
+
+        if (minsInp && meta.mins !== undefined && meta.mins !== null && meta.mins !== '') {
+          const mNum = Math.round(Number(meta.mins));
+          if (!isNaN(mNum) && mNum >= 1) {
+            minsInp.value = String(mNum);
+            _autoFilled.push(mNum + 'm');
+          }
+        }
+
+        // Auto-select EXISTING Category only (never create new)
+        if (catSel && meta.category) {
+          const rawC = String(meta.category).trim();
+          const rcNorm = normTxt(rawC);
+          const allCats = (typeof window.rpGetAllCategoriesOrdered === 'function') ? window.rpGetAllCategoriesOrdered() : [];
+          let matchedCat = '';
+          const byMeta = allCats.find(c =>
+            String(c.id || '').toLowerCase() === rawC.toLowerCase() ||
+            normTxt(c.name) === rcNorm ||
+            normTxt(c.short) === rcNorm
+          );
+          if (byMeta) matchedCat = byMeta.id;
+          const catOpts = Array.from(catSel.options).filter(o => o.value && o.value !== '__new__');
+          if (matchedCat && catOpts.some(o => o.value === matchedCat)) {
+            if (catSel.value !== matchedCat) {
+              catSel.value = matchedCat;
+              if (typeof refreshSubjectDropdown === 'function') refreshSubjectDropdown();
+            }
+            const cOpt = catOpts.find(o => o.value === matchedCat);
+            _autoFilled.push((cOpt ? cOpt.textContent : matchedCat).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim());
+          } else {
+            const byOpt = catOpts.find(o =>
+              o.value.toLowerCase() === rawC.toLowerCase() ||
+              normTxt(o.textContent) === rcNorm
+            );
+            if (byOpt) {
+              if (catSel.value !== byOpt.value) {
+                catSel.value = byOpt.value;
+                if (typeof refreshSubjectDropdown === 'function') refreshSubjectDropdown();
+              }
+              _autoFilled.push(byOpt.textContent.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim());
+            }
+          }
+        }
+
+        // Auto-select EXISTING Sub-category / Subject only (never create new)
+        if (subjSel && meta.subject) {
+          const rawS = String(meta.subject).trim();
+          const rsNorm = normTxt(rawS);
+          const subjOpts = Array.from(subjSel.options).filter(o => o.value && o.value !== '__new_subj__');
+          const bySubj = subjOpts.find(o =>
+            o.value.toLowerCase() === rawS.toLowerCase() ||
+            normTxt(o.value) === rsNorm ||
+            normTxt(o.textContent) === rsNorm ||
+            (typeof subjHiMapGlobal === 'object' && subjHiMapGlobal[o.value] && normTxt(subjHiMapGlobal[o.value]) === rsNorm)
+          );
+          if (bySubj) {
+            subjSel.value = bySubj.value;
+            _autoFilled.push(bySubj.value);
+          }
+        }
+
+        // Auto-select EXISTING Topic Group / Exam Date only (never create new)
+        if (dateInp && meta.examDate) {
+          const rawG = String(meta.examDate).trim();
+          const rgNorm = rawG.toLowerCase().replace(/\s+/g, ' ');
+          const activeCat = catSel ? catSel.value : '';
+          if (typeof window.rpRefreshBoxDatalist === 'function') window.rpRefreshBoxDatalist(activeCat);
+          const allTd = (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) ? TESTS_DATA : [];
+          let matchedGroup = '';
+          for (let i = 0; i < allTd.length; i++) {
+            const t = allTd[i];
+            if (!t || t._isDynamicMini) continue;
+            if (activeCat && activeCat !== '__new__' && t.category !== activeCat) continue;
+            const d = String(t.examDate || '').trim();
+            if (d && d.toLowerCase().replace(/\s+/g, ' ') === rgNorm) {
+              matchedGroup = d;
+              break;
+            }
+          }
+          if (!matchedGroup) {
+            try {
+              const bTitles = JSON.parse(localStorage.getItem('rp_box_titles_v1') || '{}') || {};
+              for (const [bk, bv] of Object.entries(bTitles)) {
+                if (!bk || (activeCat && activeCat !== '__new__' && !bk.startsWith(activeCat + '::'))) continue;
+                const valTitle = String(bv || '').trim();
+                if (valTitle && valTitle.toLowerCase().replace(/\s+/g, ' ') === rgNorm) {
+                  const parts = bk.split('::');
+                  const rawKeyDate = parts[parts.length - 1];
+                  if (rawKeyDate && rawKeyDate !== '__other__') { matchedGroup = rawKeyDate; break; }
+                }
+              }
+            } catch (e) {}
+          }
+          if (matchedGroup) {
+            dateInp.value = matchedGroup;
+            if (typeof window.rpRefreshTopicGroupSelect === 'function') {
+              window.rpRefreshTopicGroupSelect(activeCat, subjSel ? subjSel.value : '', matchedGroup);
+            }
+            _autoFilled.push(matchedGroup);
+          } else if (typeof window.rpRefreshTopicGroupSelect === 'function') {
+            window.rpRefreshTopicGroupSelect(activeCat, subjSel ? subjSel.value : '');
+          }
+        }
+
+        if (_autoFilled.length) {
+          const msg = `✨ फ़ाइल से अपने-आप भरा गया: ${_autoFilled.join(' • ')}`;
+          const stEl = document.getElementById('admNewTestStatus');
+          if (stEl) stEl.textContent = msg;
+          if (typeof window.showToast === 'function') window.showToast(msg);
+        }
+      };
+
       document.getElementById('admBulkQFileInput')?.addEventListener('change', (e) => {
         const f = e.target.files && e.target.files[0];
         if (!f) return;
@@ -17292,31 +17653,20 @@ window.__rpScrollResultTop = function () {
           const rawTxt = String(reader.result || '');
           document.getElementById('admBulkQText').value = rawTxt;
           const titleInp = document.getElementById('admNewTestTitleHi');
-          const titleEnInp = document.getElementById('admNewTestTitleEn');
-          const catSel = document.getElementById('admNewTestCat');
-          const subjSel = document.getElementById('admNewTestSubj');
-          const minsInp = document.getElementById('admNewTestMins');
-          let parsedSingle = null;
+          let parsedList = [];
           try {
             if (typeof window.rpParseBulkTests === 'function') {
-              const gs = window.rpParseBulkTests(rawTxt, { titleHi: '', subject: '', mins: 15, category: '' });
-              if (Array.isArray(gs) && gs.length === 1) parsedSingle = gs[0];
+              parsedList = window.rpParseBulkTests(rawTxt, { titleHi: '', subject: '', mins: 0, category: '' }) || [];
             }
           } catch (err) {}
-          if (parsedSingle) {
-            if (titleInp) titleInp.value = parsedSingle.titleHi || window.__rpLastUploadedBulkFileName || '';
-            if (titleEnInp && parsedSingle.titleEn) titleEnInp.value = parsedSingle.titleEn;
-
-            if (subjSel && parsedSingle.subject) {
-              if (!Array.from(subjSel.options).some(o => o.value === parsedSingle.subject)) {
-                const opt = document.createElement('option');
-                opt.value = parsedSingle.subject;
-                opt.textContent = parsedSingle.subject;
-                subjSel.insertBefore(opt, subjSel.querySelector('option[value="__new_subj__"]') || null);
-              }
-              subjSel.value = parsedSingle.subject;
+          const parsedMeta = (Array.isArray(parsedList) && parsedList.length) ? parsedList[0] : null;
+          if (parsedMeta) {
+            if (parsedList.length === 1 && titleInp) {
+              titleInp.value = parsedMeta.titleHi || window.__rpLastUploadedBulkFileName || '';
+            } else if (titleInp && !titleInp.value.trim() && window.__rpLastUploadedBulkFileName) {
+              titleInp.value = window.__rpLastUploadedBulkFileName;
             }
-            if (minsInp && parsedSingle.mins) minsInp.value = parsedSingle.mins;
+            window.rpAutoApplyUploadMeta(parsedMeta);
           } else if (titleInp && !titleInp.value.trim() && window.__rpLastUploadedBulkFileName) {
             titleInp.value = window.__rpLastUploadedBulkFileName;
           }
@@ -17686,7 +18036,8 @@ window.__rpScrollResultTop = function () {
         if (!t) return;
         document.getElementById('admEditTestId').value = t.id;
         document.getElementById('admEditTestTitleHi').value = t.titleHi || '';
-        document.getElementById('admEditTestTitleEn').value = t.titleEn || '';
+        const _edEnEl = document.getElementById('admEditTestTitleEn');
+        if (_edEnEl) _edEnEl.value = t.titleEn || '';
         const catSel = document.getElementById('admEditTestCat');
         if (catSel) catSel.value = t.category || 'sm';
         const dl = document.getElementById('admEditTestSubjList');
@@ -18116,16 +18467,19 @@ window.__rpScrollResultTop = function () {
           Mixed: 'Mixed / Full Test (फुल टेस्ट)'
         };
 
+        const _miniTestFolderSet = new Set(['computer', 'gk', 'gk & gs', 'reasoning', 'maths', 'science']);
         const folders = [];
         const addFolder = (name) => {
           const clean = String(name || '').trim();
-          if (clean && !folders.includes(clean)) folders.push(clean);
+          if (!clean) return;
+          if (_miniTestFolderSet.has(clean.toLowerCase())) return;
+          if (!folders.includes(clean)) folders.push(clean);
         };
 
-        // 1. Folders already present in TESTS_DATA for the selected category
+        // 1. Folders already present in TESTS_DATA for the selected category (exclude subject-wise mini tests)
         if (typeof TESTS_DATA !== 'undefined') {
           TESTS_DATA.forEach(t => {
-            if (t && t.category === activeCat && t.subject) {
+            if (t && !t._isDynamicMini && t.category === activeCat && t.subject) {
               addFolder(t.subject);
             }
           });
@@ -18150,6 +18504,12 @@ window.__rpScrollResultTop = function () {
           + '<option value="__new_subj__">➕ नया फ़ोल्डर / विषय जोड़ें...</option>';
         if (prev && prev !== '__new_subj__' && [...subjSel.options].some(o => o.value === prev)) {
           subjSel.value = prev;
+        }
+        if (typeof window.rpRefreshSubFolderSelect === 'function') {
+          window.rpRefreshSubFolderSelect(activeCat, subjSel.value);
+        }
+        if (typeof window.rpRefreshTopicGroupSelect === 'function') {
+          window.rpRefreshTopicGroupSelect(activeCat, subjSel.value);
         }
       }
       window.rpRefreshCategoryDropdowns();
@@ -18503,6 +18863,134 @@ window.__rpScrollResultTop = function () {
         if (typeof window.rpRenderAdminHtmlList === 'function') window.rpRenderAdminHtmlList();
         if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
         if (window.showToast) window.showToast('✅ टेस्ट अपडेट व Move सेव हो गया!');
+      });
+
+      const closeBatchModal = () => document.getElementById('admEditBatchModal')?.classList.add('hidden');
+      document.getElementById('admEditBatchCloseBtn')?.addEventListener('click', closeBatchModal);
+      document.getElementById('admEditBatchCancelBtn')?.addEventListener('click', closeBatchModal);
+      ['admEditTestModal', 'admEditBatchModal', 'adminModal'].forEach(mid => {
+        const mEl = document.getElementById(mid);
+        if (mEl && !mEl.dataset.rpBackdropBound) {
+          mEl.dataset.rpBackdropBound = '1';
+          mEl.addEventListener('click', (ev) => {
+            if (ev.target === mEl) mEl.classList.add('hidden');
+          });
+        }
+      });
+      if (!window.__rpAdminEscCloseBound) {
+        window.__rpAdminEscCloseBound = true;
+        document.addEventListener('keydown', (ev) => {
+          if (ev.key !== 'Escape') return;
+          for (const mid of ['admEditBatchModal', 'admEditTestModal', 'adminModal']) {
+            const mEl = document.getElementById(mid);
+            if (mEl && !mEl.classList.contains('hidden')) {
+              mEl.classList.add('hidden');
+              break;
+            }
+          }
+        });
+      }
+      document.getElementById('admEditBatchCat')?.addEventListener('change', (e) => {
+        const dl = document.getElementById('admEditBatchSubjList');
+        const val = e.target.value;
+        if (dl && val && val !== '__keep__' && typeof getFoldersForCategory === 'function') {
+          const folders = getFoldersForCategory(val);
+          dl.innerHTML = folders.map(f => `<option value="${escHtml(f)}"></option>`).join('');
+        }
+        if (val && val !== '__keep__' && typeof window.rpRefreshBoxDatalist === 'function') {
+          window.rpRefreshBoxDatalist(val);
+        }
+      });
+      document.getElementById('admEditBatchSaveBtn')?.addEventListener('click', () => {
+        const rawIds = (document.getElementById('admEditBatchIds')?.value || '').trim();
+        const ids = rawIds.split(',').map(s => s.trim()).filter(Boolean);
+        if (!ids.length || typeof TESTS_DATA === 'undefined') return;
+        const idSet = new Set(ids);
+        const newName = (document.getElementById('admEditBatchName')?.value || '').trim();
+        const newCatVal = document.getElementById('admEditBatchCat')?.value || '__keep__';
+        const newSubj = (document.getElementById('admEditBatchSubj')?.value || '').trim();
+        const rawMins = (document.getElementById('admEditBatchMins')?.value || '').trim();
+        const hasMins = rawMins !== '' && !isNaN(parseInt(rawMins, 10)) && parseInt(rawMins, 10) >= 1;
+        const newTimeSec = hasMins ? Math.max(1, parseInt(rawMins, 10)) * 60 : null;
+        const newNegVal = document.getElementById('admEditBatchNeg')?.value || '__keep__';
+        const clearDate = !!document.getElementById('admEditBatchClearDate')?.checked;
+        const rawDate = (document.getElementById('admEditBatchDate')?.value || '').trim();
+        const normDate = clearDate ? '' : (rawDate ? normalizeExamDateInput(rawDate) : null);
+
+        const ov = loadTestOverrides();
+        let cts = [];
+        try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
+
+        const prevCtsSnap = JSON.parse(JSON.stringify(cts));
+        const prevOvSnap = JSON.parse(JSON.stringify(ov));
+        const prevTdSnaps = [];
+
+        let updatedCount = 0;
+        TESTS_DATA.forEach(t => {
+          if (!t || !idSet.has(t.id)) return;
+          prevTdSnaps.push({ id: t.id, prev: JSON.parse(JSON.stringify(t)) });
+          const patch = {};
+          if (newCatVal !== '__keep__') { t.category = newCatVal; patch.category = newCatVal; }
+          if (newSubj) {
+            t.subject = newSubj;
+            t.subjectHi = subjHiMapGlobal[newSubj] || newSubj;
+            patch.subject = newSubj;
+          }
+          if (newTimeSec !== null) { t.timeSec = newTimeSec; patch.timeSec = newTimeSec; }
+          if (newNegVal !== '__keep__') { t.negMode = newNegVal; patch.negMode = newNegVal; }
+          if (normDate !== null) {
+            if (normDate) { t.examDate = normDate; patch.examDate = normDate; }
+            else { delete t.examDate; patch.examDate = ''; }
+          }
+          if (newName) { t.uploadFileName = newName; patch.uploadFileName = newName; }
+          ov[t.id] = Object.assign({}, ov[t.id] || {}, patch);
+          const ct = cts.find(x => x && x.id === t.id);
+          if (ct) {
+            if (newCatVal !== '__keep__') ct.category = newCatVal;
+            if (newSubj) { ct.subject = newSubj; ct.subjectHi = t.subjectHi; }
+            if (newTimeSec !== null) ct.timeSec = newTimeSec;
+            if (newNegVal !== '__keep__') ct.negMode = newNegVal;
+            if (normDate !== null) {
+              if (normDate) ct.examDate = normDate;
+              else delete ct.examDate;
+            }
+            if (newName) ct.uploadFileName = newName;
+          }
+          updatedCount++;
+        });
+
+        saveTestOverrides(ov);
+        if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(cts);
+        else try { localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts)); } catch (e) {}
+
+        if (updatedCount && typeof window.rpPushUndo === 'function') {
+          window.rpPushUndo(`✏️ ग्रुप (${updatedCount} टेस्ट) अपडेट हुआ`, async () => {
+            saveTestOverrides(prevOvSnap);
+            if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(prevCtsSnap);
+            else try { localStorage.setItem('rp_custom_tests_v1', JSON.stringify(prevCtsSnap)); } catch (e) {}
+            prevTdSnaps.forEach(sn => {
+              const idx = TESTS_DATA.findIndex(x => x && x.id === sn.id);
+              if (idx >= 0) TESTS_DATA[idx] = sn.prev;
+            });
+            if (window.rpSyncCustomTestsToCloud) await window.rpSyncCustomTestsToCloud(prevCtsSnap);
+            refreshSubjectDropdown();
+            renderAdminFoldersManager();
+            refreshManageSubjFilter();
+            renderAdminCustomTestsList();
+            if (typeof window.rpRenderAdminHtmlList === 'function') window.rpRenderAdminHtmlList();
+            if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
+          });
+        }
+
+        if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
+        closeBatchModal();
+        refreshSubjectDropdown();
+        renderAdminFoldersManager();
+        refreshManageSubjFilter();
+        renderAdminCustomTestsList();
+        if (typeof window.rpRenderAdminHtmlList === 'function') window.rpRenderAdminHtmlList();
+        if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
+        if (window.showToast) window.showToast(`✅ ग्रुप के सभी ${updatedCount} टेस्ट अपडेट हो गए!`);
       });
 
       const admNewCatBox = document.getElementById('admNewCatBox');
@@ -19007,6 +19495,7 @@ window.__rpScrollResultTop = function () {
               titleEn: tEn,
               timeSec: tMins * 60,
               negMode: negVal,
+              subFolder: ((document.getElementById('admNewTestSubFolderSel')?.value || '').trim() && document.getElementById('admNewTestSubFolderSel')?.value !== '__new_subfolder__') ? document.getElementById('admNewTestSubFolderSel').value.trim() : (g.subFolder || undefined),
               examDate: (document.getElementById('admNewTestDate')?.value || '').trim() || g.examDate || undefined,
               uploadBatchId: groups.length > 1 ? `custom-${baseTs}` : undefined,
               uploadFileName: (groups.length > 1 && effTitleHi) ? effTitleHi : undefined,
@@ -19101,9 +19590,19 @@ window.__rpScrollResultTop = function () {
           });
         }
         if (typeof window.rpPopulateReplaceTargetSelect === 'function') window.rpPopulateReplaceTargetSelect(uploadMode === 'replace' ? replaceTargetId : '');
-        document.getElementById('admNewTestTitleHi').value = '';
-        document.getElementById('admNewTestTitleEn').value = '';
+        const _tHiClear = document.getElementById('admNewTestTitleHi');
+        if (_tHiClear) _tHiClear.value = '';
+        const _tEnClear = document.getElementById('admNewTestTitleEn');
+        if (_tEnClear) _tEnClear.value = '';
         document.getElementById('admBulkQText').value = '';
+        const _dateClear = document.getElementById('admNewTestDate');
+        if (_dateClear) _dateClear.value = '';
+        const _sfSelClear = document.getElementById('admNewTestSubFolderSel');
+        if (_sfSelClear) _sfSelClear.value = '';
+        const _grpSelClear = document.getElementById('admNewTestGroupSel');
+        if (_grpSelClear) _grpSelClear.value = '';
+        const _negReset = document.getElementById('admNewTestNeg');
+        if (_negReset) _negReset.value = 'default';
         updateBulkPreview();
         window.rpRefreshCategoryDropdowns();
         refreshSubjectDropdown();
@@ -21664,7 +22163,9 @@ window.__rpScrollResultTop = function () {
       window.__rpExpandedBoxes = window.__rpExpandedBoxes || new Set();
       try {
         const _boxOrdMap = JSON.parse(localStorage.getItem('rp_box_order_v1') || '{}') || {};
-        const _catBoxOrd = (subScope && Array.isArray(_boxOrdMap[_scopePrefix])) ? _boxOrdMap[_scopePrefix] : (Array.isArray(_boxOrdMap[activeCat]) ? _boxOrdMap[activeCat] : []);
+        const _scopePrefixLc = String(_scopePrefix || '').toLowerCase();
+        const _matchOrdKey = Object.keys(_boxOrdMap).find(k => String(k || '').toLowerCase() === _scopePrefixLc);
+        const _catBoxOrd = (_matchOrdKey && Array.isArray(_boxOrdMap[_matchOrdKey])) ? _boxOrdMap[_matchOrdKey] : (Array.isArray(_boxOrdMap[activeCat]) ? _boxOrdMap[activeCat] : []);
         if (_catBoxOrd.length) {
           const _bIdx = new Map();
           _catBoxOrd.forEach((k, i) => _bIdx.set(String(k || ''), i));
@@ -26691,6 +27192,24 @@ document.documentElement.classList.remove('overflow-hidden');
           prevEl.classList.remove('hidden');
         }
         if (stEl) stEl.textContent = '🌐 अब नीचे पब्लिश बटन दबाएँ।';
+        try {
+          file.text().then(content => {
+            if (typeof window.rpExtractTestsFromHtml === 'function') {
+              const catVal = document.getElementById('admNewTestCat')?.value || 'sm';
+              const gs = window.rpExtractTestsFromHtml(content, { title: '', subject: '', mins: 0, category: catVal });
+              if (Array.isArray(gs) && gs.length) {
+                const g0 = gs[0];
+                const meta = {
+                  mins: g0.mins || (g0.timeSec ? Math.round(g0.timeSec / 60) : ''),
+                  category: g0.category || '',
+                  subject: g0.subject || '',
+                  examDate: g0.examDate || ''
+                };
+                if (typeof window.rpAutoApplyUploadMeta === 'function') window.rpAutoApplyUploadMeta(meta);
+              }
+            }
+          }).catch(() => {});
+        } catch (err) {}
       } else {
         window.__rpUnifiedHtmlFile = null;
         if (wrap) wrap.classList.add('hidden');
@@ -26733,6 +27252,10 @@ document.documentElement.classList.remove('overflow-hidden');
     if (hMode) hMode.value = mode;
     if (hSub) hSub.value = document.getElementById('admUnifiedHtmlSub')?.value || '';
     if (hIcon) hIcon.value = document.getElementById('admUnifiedHtmlIcon')?.value || '🌐';
+    window.__rpUnifiedHtmlMeta = {
+      examDate: (document.getElementById('admNewTestDate')?.value || '').trim(),
+      negMode: document.getElementById('admNewTestNeg')?.value || 'default'
+    };
 
     if (stEl) stEl.textContent = '⏳ HTML फ़ाइल अपलोड व पब्लिश हो रही है...';
     origBtn.click();
@@ -26745,10 +27268,17 @@ document.documentElement.classList.remove('overflow-hidden');
     setTimeout(() => {
       syncSt();
       window.__rpUnifiedHtmlFile = null;
+      window.__rpUnifiedHtmlMeta = null;
       const wrap = document.getElementById('admUnifiedHtmlModeWrap');
       if (wrap) wrap.classList.add('hidden');
       const bi = document.getElementById('admBulkQFileInput');
       if (bi) bi.value = '';
+      const dInp = document.getElementById('admNewTestDate');
+      if (dInp) dInp.value = '';
+      const gSel = document.getElementById('admNewTestGroupSel');
+      if (gSel) gSel.value = '';
+      const nSel = document.getElementById('admNewTestNeg');
+      if (nSel) nSel.value = 'default';
     }, 1500);
   }, true);
 })();
@@ -26779,24 +27309,226 @@ document.documentElement.classList.remove('overflow-hidden');
   });
 
   // 2. Populate <datalist id="rpExistingBoxDatalist"> for Upload & Bulk Move
-  window.rpRefreshBoxDatalist = function(catFilter) {
-    const dl = document.getElementById('rpExistingBoxDatalist');
-    if (!dl) return;
+  window.__rpCustomSubFolders = window.__rpCustomSubFolders || {};
+  window.rpRefreshSubFolderSelect = function(catFilter, subjFilter, preferVal) {
+    const sel = document.getElementById('admNewTestSubFolderSel');
+    if (!sel) return;
+    const catVal = (catFilter !== undefined && catFilter !== null) ? String(catFilter).trim() : String(document.getElementById('admNewTestCat')?.value || '').trim();
+    const subjVal = (subjFilter !== undefined && subjFilter !== null) ? String(subjFilter).trim() : String(document.getElementById('admNewTestSubj')?.value || '').trim();
+    const subjLc = subjVal.toLowerCase();
+    const prevVal = (preferVal !== undefined && preferVal !== null) ? String(preferVal).trim() : String(sel.value || '').trim();
     const allTd = (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) ? TESTS_DATA : [];
     const seen = new Set();
-    const opts = [];
-    const escD = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const folders = [];
+    const escF = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
     allTd.forEach(t => {
       if (!t || t._isDynamicMini) return;
-      if (catFilter && catFilter !== 'all' && t.category !== catFilter) return;
+      if (catVal && catVal !== 'all' && catVal !== '__new__' && String(t.category || '') !== catVal) return;
+      if (subjVal && subjVal !== 'all' && subjVal !== '__new_subj__' && String(t.subject || '').trim().toLowerCase() !== subjLc) return;
+      const sf = String(t.subFolder || t.subfolder || '').trim();
+      if (sf && !seen.has(sf.toLowerCase())) {
+        seen.add(sf.toLowerCase());
+        folders.push(sf);
+      }
+    });
+
+    const scopeKey = `${catVal}::${subjLc}`;
+    const customSF = Array.isArray(window.__rpCustomSubFolders[scopeKey]) ? window.__rpCustomSubFolders[scopeKey] : [];
+    customSF.forEach(sf => {
+      const clean = String(sf || '').trim();
+      if (clean && !seen.has(clean.toLowerCase())) {
+        seen.add(clean.toLowerCase());
+        folders.push(clean);
+      }
+    });
+
+    sel.innerHTML = '<option value="">-- कोई अलग फ़ोल्डर नहीं --</option>'
+      + folders.map(f => `<option value="${escF(f)}">${escF(f)}</option>`).join('')
+      + '<option value="__new_subfolder__">➕ नया फ़ोल्डर जोड़ें...</option>';
+
+    let chosen = '';
+    if (prevVal && prevVal !== '__new_subfolder__') {
+      const match = folders.find(f => f.toLowerCase() === prevVal.toLowerCase());
+      if (match) chosen = match;
+    }
+    sel.value = chosen;
+  };
+
+  window.__rpCustomTopicGroups = window.__rpCustomTopicGroups || {};
+  window.rpRefreshTopicGroupSelect = function(catFilter, subjFilter, preferVal) {
+    const sel = document.getElementById('admNewTestGroupSel');
+    const hiddenInp = document.getElementById('admNewTestDate');
+    if (!sel) return;
+    const catVal = (catFilter !== undefined && catFilter !== null) ? String(catFilter).trim() : String(document.getElementById('admNewTestCat')?.value || '').trim();
+    const subjVal = (subjFilter !== undefined && subjFilter !== null) ? String(subjFilter).trim() : String(document.getElementById('admNewTestSubj')?.value || '').trim();
+    const sfSel = document.getElementById('admNewTestSubFolderSel');
+    const sfVal = (sfSel && sfSel.value && sfSel.value !== '__new_subfolder__') ? String(sfSel.value).trim().toLowerCase() : '';
+    const subjLc = subjVal.toLowerCase();
+    const prevVal = (preferVal !== undefined && preferVal !== null) ? String(preferVal).trim() : String((hiddenInp && hiddenInp.value) || sel.value || '').trim();
+    const allTd = (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) ? TESTS_DATA : [];
+    const seen = new Set();
+    const groups = [];
+    const escG = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+    allTd.forEach(t => {
+      if (!t || t._isDynamicMini) return;
+      if (catVal && catVal !== 'all' && catVal !== '__new__' && String(t.category || '') !== catVal) return;
+      if (subjVal && subjVal !== 'all' && subjVal !== '__new_subj__' && String(t.subject || '').trim().toLowerCase() !== subjLc) return;
+      if (sfVal && String(t.subFolder || t.subfolder || '').trim().toLowerCase() !== sfVal) return;
       const d = String(t.examDate || '').trim();
       if (d && !seen.has(d.toLowerCase())) {
         seen.add(d.toLowerCase());
-        opts.push(`<option value="${escD(d)}"></option>`);
+        groups.push(d);
       }
     });
-    dl.innerHTML = opts.join('');
+
+    const scopeKey = `${catVal}::${subjLc}`;
+    const customList = Array.isArray(window.__rpCustomTopicGroups[scopeKey]) ? window.__rpCustomTopicGroups[scopeKey] : [];
+    customList.forEach(d => {
+      const clean = String(d || '').trim();
+      if (clean && !seen.has(clean.toLowerCase())) {
+        seen.add(clean.toLowerCase());
+        groups.push(clean);
+      }
+    });
+
+    sel.innerHTML = '<option value="">-- ऑटो / कोई नहीं --</option>'
+      + groups.map(g => `<option value="${escG(g)}">${escG(g)}</option>`).join('')
+      + '<option value="__new_group__">➕ नया टॉपिक ग्रुप जोड़ें...</option>';
+
+    let chosen = '';
+    if (prevVal && prevVal !== '__new_group__') {
+      const match = groups.find(g => g.toLowerCase() === prevVal.toLowerCase());
+      if (match) chosen = match;
+    }
+    sel.value = chosen;
+    if (hiddenInp) hiddenInp.value = chosen;
   };
+
+  window.rpRefreshBoxDatalist = function(catFilter) {
+    const dl = document.getElementById('rpExistingBoxDatalist');
+    if (dl) {
+      const allTd = (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) ? TESTS_DATA : [];
+      const seen = new Set();
+      const opts = [];
+      const escD = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      allTd.forEach(t => {
+        if (!t || t._isDynamicMini) return;
+        if (catFilter && catFilter !== 'all' && t.category !== catFilter) return;
+        const d = String(t.examDate || '').trim();
+        if (d && !seen.has(d.toLowerCase())) {
+          seen.add(d.toLowerCase());
+          opts.push(`<option value="${escD(d)}"></option>`);
+        }
+      });
+      dl.innerHTML = opts.join('');
+    }
+    if (typeof window.rpRefreshTopicGroupSelect === 'function') {
+      window.rpRefreshTopicGroupSelect();
+    }
+  };
+
+  // Bind Topic Group select & New Group box interactions
+  document.addEventListener('change', (ev) => {
+    const t = ev.target;
+    if (!t) return;
+    if (t.id === 'admNewTestGroupSel') {
+      const box = document.getElementById('admNewGroupBox');
+      const hiddenInp = document.getElementById('admNewTestDate');
+      if (t.value === '__new_group__') {
+        if (box) box.classList.remove('hidden');
+        document.getElementById('admNewGroupInput')?.focus();
+      } else {
+        if (box) box.classList.add('hidden');
+        if (hiddenInp) hiddenInp.value = t.value || '';
+      }
+    } else if (t.id === 'admNewTestSubFolderSel') {
+      const box = document.getElementById('admNewSubFolderBox');
+      if (t.value === '__new_subfolder__') {
+        if (box) box.classList.remove('hidden');
+        document.getElementById('admNewSubFolderInput')?.focus();
+      } else {
+        if (box) box.classList.add('hidden');
+        window.rpRefreshTopicGroupSelect();
+      }
+    } else if (t.id === 'admNewTestCat') {
+      setTimeout(() => {
+        if (typeof window.rpRefreshSubFolderSelect === 'function') window.rpRefreshSubFolderSelect();
+        window.rpRefreshTopicGroupSelect();
+      }, 30);
+    } else if (t.id === 'admNewTestSubj') {
+      if (typeof window.rpRefreshSubFolderSelect === 'function') window.rpRefreshSubFolderSelect();
+      window.rpRefreshTopicGroupSelect();
+    }
+  });
+  document.addEventListener('click', (ev) => {
+    const tgt = ev.target;
+    if (!tgt || !tgt.closest) return;
+    if (tgt.closest('#admToggleNewSubFolderBtn')) {
+      const box = document.getElementById('admNewSubFolderBox');
+      if (box) {
+        box.classList.toggle('hidden');
+        if (!box.classList.contains('hidden')) document.getElementById('admNewSubFolderInput')?.focus();
+      }
+    } else if (tgt.closest('#admCancelNewSubFolderBtn')) {
+      document.getElementById('admNewSubFolderBox')?.classList.add('hidden');
+      const sel = document.getElementById('admNewTestSubFolderSel');
+      if (sel && sel.value === '__new_subfolder__') sel.value = '';
+    } else if (tgt.closest('#admSaveNewSubFolderBtn')) {
+      const inp = document.getElementById('admNewSubFolderInput');
+      const raw = String(inp ? inp.value : '').trim();
+      if (!raw) {
+        if (window.showToast) window.showToast('⚠️ कृपया नया फ़ोल्डर नाम लिखें।');
+        return;
+      }
+      const catVal = String(document.getElementById('admNewTestCat')?.value || '').trim();
+      const subjVal = String(document.getElementById('admNewTestSubj')?.value || '').trim();
+      const scopeKey = `${catVal}::${subjVal.toLowerCase()}`;
+      window.__rpCustomSubFolders[scopeKey] = window.__rpCustomSubFolders[scopeKey] || [];
+      if (!window.__rpCustomSubFolders[scopeKey].some(x => String(x).toLowerCase() === raw.toLowerCase())) {
+        window.__rpCustomSubFolders[scopeKey].push(raw);
+      }
+      if (inp) inp.value = '';
+      document.getElementById('admNewSubFolderBox')?.classList.add('hidden');
+      window.rpRefreshSubFolderSelect(catVal, subjVal, raw);
+      window.rpRefreshTopicGroupSelect(catVal, subjVal);
+      if (window.showToast) window.showToast(`✅ नया फ़ोल्डर "${raw}" चुना गया!`);
+    } else if (tgt.closest('#admToggleNewGroupBtn')) {
+      const box = document.getElementById('admNewGroupBox');
+      if (box) {
+        box.classList.toggle('hidden');
+        if (!box.classList.contains('hidden')) document.getElementById('admNewGroupInput')?.focus();
+      }
+    } else if (tgt.closest('#admCancelNewGroupBtn')) {
+      document.getElementById('admNewGroupBox')?.classList.add('hidden');
+      const sel = document.getElementById('admNewTestGroupSel');
+      const hiddenInp = document.getElementById('admNewTestDate');
+      if (sel && sel.value === '__new_group__') sel.value = (hiddenInp && hiddenInp.value) || '';
+    } else if (tgt.closest('#admSaveNewGroupBtn')) {
+      const inp = document.getElementById('admNewGroupInput');
+      const raw = String(inp ? inp.value : '').trim();
+      if (!raw) {
+        if (window.showToast) window.showToast('⚠️ कृपया नया टॉपिक ग्रुप नाम लिखें।');
+        return;
+      }
+      const catVal = String(document.getElementById('admNewTestCat')?.value || '').trim();
+      const subjVal = String(document.getElementById('admNewTestSubj')?.value || '').trim();
+      const scopeKey = `${catVal}::${subjVal.toLowerCase()}`;
+      window.__rpCustomTopicGroups[scopeKey] = window.__rpCustomTopicGroups[scopeKey] || [];
+      if (!window.__rpCustomTopicGroups[scopeKey].some(x => String(x).toLowerCase() === raw.toLowerCase())) {
+        window.__rpCustomTopicGroups[scopeKey].push(raw);
+      }
+      if (inp) inp.value = '';
+      document.getElementById('admNewGroupBox')?.classList.add('hidden');
+      window.rpRefreshTopicGroupSelect(catVal, subjVal, raw);
+      if (window.showToast) window.showToast(`✅ नया टॉपिक ग्रुप "${raw}" चुना गया!`);
+    }
+  });
+  setTimeout(() => {
+    if (typeof window.rpRefreshSubFolderSelect === 'function') window.rpRefreshSubFolderSelect();
+    if (typeof window.rpRefreshTopicGroupSelect === 'function') window.rpRefreshTopicGroupSelect();
+  }, 250);
 
   // 3. Render Admin Date/Topic Box Manager inside 📂 विषय / फ़ोल्डर
   window.rpRenderAdminBoxGroups = function() {
@@ -26853,11 +27585,12 @@ document.documentElement.classList.remove('overflow-hidden');
       return;
     }
 
-    const canReorder = (catVal !== 'all' && subjVal !== 'all');
+    const uniqueScopes = Array.from(new Set(keys.map(k => k.ordScope)));
+    const canReorder = uniqueScopes.length === 1 && keys.length > 1;
     let ordMap = {};
     try { ordMap = JSON.parse(localStorage.getItem('rp_box_order_v1') || '{}') || {}; } catch (e) {}
-    const singleOrdScope = canReorder ? `${catVal}::sub::${subjVal.trim().toLowerCase()}` : '';
-    const catOrd = (canReorder && Array.isArray(ordMap[singleOrdScope])) ? ordMap[singleOrdScope] : [];
+    const singleOrdScope = uniqueScopes.length === 1 ? uniqueScopes[0] : '';
+    const catOrd = (singleOrdScope && Array.isArray(ordMap[singleOrdScope])) ? ordMap[singleOrdScope] : [];
     if (catOrd.length) {
       const idxMap = new Map();
       catOrd.forEach((k, i) => idxMap.set(String(k || ''), i));
@@ -26869,7 +27602,6 @@ document.documentElement.classList.remove('overflow-hidden');
     }
 
     const escB = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const orderKeysStr = escB(keys.map(k => k.boxKey).join('||'));
 
     listEl.innerHTML = keys.map((item, idx) => {
       const defTitle = item.dateStr === '__other__' ? 'अन्य टेस्ट' : (isDateStr(item.dateStr) ? `परीक्षा तिथि: ${item.dateStr}` : item.dateStr);
@@ -26878,7 +27610,7 @@ document.documentElement.classList.remove('overflow-hidden');
       const subjBadge = item.subjLabel ? ` • ${escB(item.subjLabel)}` : '';
       const catBadge = catVal === 'all' ? ` • ${escB(item.cat)}` : '';
       return `
-        <div class="py-2 flex items-center justify-between gap-2 flex-wrap" data-adm-box-order-keys="${orderKeysStr}" data-adm-box-order-scope="${escB(item.ordScope)}">
+        <div class="py-2 flex items-center justify-between gap-2 flex-wrap" data-adm-box-row="1" data-adm-box-key="${escB(item.boxKey)}" data-adm-box-order-scope="${escB(item.ordScope)}">
           <div class="min-w-0">
             <div class="font-bold text-slate-900 truncate">${icon} ${escB(shown)}</div>
             <div class="text-[11px] text-slate-500">${item.count} टेस्ट${subjBadge}${catBadge}</div>
@@ -26903,13 +27635,18 @@ document.documentElement.classList.remove('overflow-hidden');
   });
   document.addEventListener('click', (ev) => {
     const mBtn = ev.target && ev.target.closest ? ev.target.closest('button[data-adm-box-move]') : null;
-    if (mBtn) {
+    if (mBtn && !mBtn.disabled) {
       const bKey = mBtn.getAttribute('data-adm-box-key') || '';
       const dir = parseInt(mBtn.getAttribute('data-adm-box-move') || '0', 10);
-      const row = mBtn.closest('[data-adm-box-order-keys]');
-      const activeCat = row.getAttribute('data-adm-box-order-scope') || (bKey.includes('::') ? bKey.split('::')[0] : '') || document.getElementById('admManageCatFilter')?.value || 'sm';
+      const row = mBtn.closest('[data-adm-box-row]') || mBtn.closest('[data-adm-box-order-scope]');
       if (!row || !bKey || !dir) return;
-      const arr = (row.getAttribute('data-adm-box-order-keys') || '').split('||').filter(Boolean);
+      const activeScope = row.getAttribute('data-adm-box-order-scope') || (bKey.includes('::') ? bKey.split('::').slice(0, -1).join('::') : '');
+      const listEl = document.getElementById('admBoxGroupsList');
+      const domRows = listEl ? Array.from(listEl.querySelectorAll('[data-adm-box-row][data-adm-box-order-scope]')) : [];
+      const arr = domRows
+        .filter(r => r.getAttribute('data-adm-box-order-scope') === activeScope)
+        .map(r => r.getAttribute('data-adm-box-key') || '')
+        .filter(Boolean);
       const idx = arr.indexOf(bKey);
       const tIdx = idx + dir;
       if (idx < 0 || tIdx < 0 || tIdx >= arr.length) return;
@@ -26917,23 +27654,27 @@ document.documentElement.classList.remove('overflow-hidden');
       const tmp = arr[idx]; arr[idx] = arr[tIdx]; arr[tIdx] = tmp;
       try {
         const om = JSON.parse(localStorage.getItem('rp_box_order_v1') || '{}') || {};
-        om[activeCat] = arr;
+        om[activeScope] = arr;
         localStorage.setItem('rp_box_order_v1', JSON.stringify(om));
+        localStorage.setItem('rp_box_order_ts_v1', String(Date.now()));
       } catch (e) {}
       if (typeof window.rpPushUndo === 'function') {
         window.rpPushUndo(`📅 ग्रुप क्रम बदला गया`, async () => {
           try {
             const om = JSON.parse(localStorage.getItem('rp_box_order_v1') || '{}') || {};
-            om[activeCat] = prevArr;
+            om[activeScope] = prevArr;
             localStorage.setItem('rp_box_order_v1', JSON.stringify(om));
+            localStorage.setItem('rp_box_order_ts_v1', String(Date.now()));
           } catch (e) {}
           window.rpRenderAdminBoxGroups();
-          if (typeof window.renderNtpcSection === 'function') window.renderNtpcSection();
+          if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
+          else if (typeof window.renderNtpcSection === 'function') window.renderNtpcSection();
         });
       }
       if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(undefined, undefined, undefined, undefined, { silent: true, metaOnly: true });
       window.rpRenderAdminBoxGroups();
-      if (typeof window.renderNtpcSection === 'function') window.renderNtpcSection();
+      if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
+      else if (typeof window.renderNtpcSection === 'function') window.renderNtpcSection();
       return;
     }
 
@@ -26950,13 +27691,14 @@ document.documentElement.classList.remove('overflow-hidden');
       const clean = next.trim();
       if (clean && clean !== defTitle) tm[bKey] = clean;
       else delete tm[bKey];
-      try { localStorage.setItem('rp_box_titles_v1', JSON.stringify(tm)); } catch (e) {}
+      try { localStorage.setItem('rp_box_titles_v1', JSON.stringify(tm)); localStorage.setItem('rp_box_titles_ts_v1', String(Date.now())); } catch (e) {}
       if (typeof window.rpPushUndo === 'function') {
         window.rpPushUndo(`✏️ "${current}" → "${clean || defTitle}"`, async () => {
           try {
             const tm2 = JSON.parse(localStorage.getItem('rp_box_titles_v1') || '{}') || {};
             if (prevTitle) tm2[bKey] = prevTitle; else delete tm2[bKey];
             localStorage.setItem('rp_box_titles_v1', JSON.stringify(tm2));
+            localStorage.setItem('rp_box_titles_ts_v1', String(Date.now()));
           } catch (e) {}
           if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(undefined, undefined, undefined, undefined, { silent: true, metaOnly: true });
           window.rpRenderAdminBoxGroups();
@@ -26979,6 +27721,339 @@ document.documentElement.classList.remove('overflow-hidden');
 })();
 </script>
 <script>
+// --- Unified 4-Level Hierarchy Manager (Sub-category, Folder, Topic Group) ---
+(function() {
+  if (window.__rpHierarchyMgrBound) return;
+  window.__rpHierarchyMgrBound = true;
+
+  const escH = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const _miniSet = new Set(['computer', 'gk', 'gk & gs', 'reasoning', 'maths', 'science']);
+
+  function getCatsList() {
+    if (typeof window.rpGetAllCategoriesOrdered === 'function') {
+      try { return window.rpGetAllCategoriesOrdered() || []; } catch (e) {}
+    }
+    const sel = document.getElementById('admNewTestCat');
+    if (!sel) return [];
+    return Array.from(sel.options).filter(o => o.value && o.value !== '__new__').map(o => ({ id: o.value, name: o.textContent.trim() }));
+  }
+
+  function persistChanges(cts, ov) {
+    try { localStorage.setItem('rp_test_overrides_v1', JSON.stringify(ov)); } catch (e) {}
+    try {
+      if (typeof window.__rpPersistCustomTests === 'function') window.__rpPersistCustomTests(cts);
+      else localStorage.setItem('rp_custom_tests_v1', JSON.stringify(cts));
+    } catch (e) {}
+    if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(cts);
+  }
+
+  function refreshAllAfterHierarchyChange() {
+    if (typeof window.rpRefreshCategoryDropdowns === 'function') window.rpRefreshCategoryDropdowns();
+    if (typeof window.rpRefreshSubFolderSelect === 'function') window.rpRefreshSubFolderSelect();
+    if (typeof window.rpRefreshTopicGroupSelect === 'function') window.rpRefreshTopicGroupSelect();
+    if (typeof window.rpRenderAdminBoxGroups === 'function') window.rpRenderAdminBoxGroups();
+    if (typeof window.rpRenderAdminHtmlList === 'function') window.rpRenderAdminHtmlList();
+    if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
+    const catSel = document.getElementById('admNewTestCat');
+    if (catSel) catSel.dispatchEvent(new Event('change', { bubbles: true }));
+    window.rpRenderHierarchyManager();
+  }
+
+  window.rpRenderHierarchyManager = function() {
+    const catSel = document.getElementById('admHierCatSel');
+    const subjSel = document.getElementById('admHierSubjSel');
+    const sfSel = document.getElementById('admHierSfSel');
+    const subjListEl = document.getElementById('admHierSubjList');
+    const sfListEl = document.getElementById('admHierSfList');
+    const grpListEl = document.getElementById('admHierGrpList');
+    if (!catSel || !subjListEl || !sfListEl || !grpListEl) return;
+
+    const cats = getCatsList();
+    const prevCat = catSel.value;
+    catSel.innerHTML = cats.map(c => `<option value="${escH(c.id)}">${escH(c.icon ? c.icon + ' ' : '')}${escH(c.name || c.short || c.id)}</option>`).join('');
+    if (prevCat && cats.some(c => c.id === prevCat)) catSel.value = prevCat;
+    const activeCat = catSel.value || (cats[0] && cats[0].id) || 'sm';
+
+    const allTd = (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) ? TESTS_DATA : [];
+    const catTests = allTd.filter(t => t && !t._isDynamicMini && String(t.category || '') === activeCat);
+
+    // 2. Sub-categories
+    const subjCounts = new Map();
+    catTests.forEach(t => {
+      const s = String(t.subject || '').trim();
+      if (!s || _miniSet.has(s.toLowerCase())) return;
+      subjCounts.set(s, (subjCounts.get(s) || 0) + 1);
+    });
+    let customSubjs = [];
+    try { customSubjs = JSON.parse(localStorage.getItem('rp_custom_subjects_v1') || '[]') || []; } catch (e) {}
+    customSubjs.forEach(cs => {
+      const nm = (typeof cs === 'string') ? cs : (cs && cs.cat === activeCat ? cs.name : '');
+      const clean = String(nm || '').trim();
+      if (clean && !_miniSet.has(clean.toLowerCase()) && !subjCounts.has(clean)) subjCounts.set(clean, 0);
+    });
+    const subjArr = Array.from(subjCounts.keys());
+
+    const prevSubj = subjSel.value;
+    subjSel.innerHTML = '<option value="__all__">सभी Sub-category</option>'
+      + subjArr.map(s => `<option value="${escH(s)}">${escH(s)}</option>`).join('');
+    if (prevSubj && (prevSubj === '__all__' || subjArr.includes(prevSubj))) subjSel.value = prevSubj;
+    const activeSubj = subjSel.value || '__all__';
+
+    subjListEl.innerHTML = subjArr.length ? subjArr.map(s => `
+      <div class="py-1.5 flex items-center justify-between gap-1">
+        <div class="min-w-0 truncate"><b class="text-slate-800">${escH(s)}</b> <span class="text-slate-400">(${subjCounts.get(s)})</span></div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" data-hier-act="rename-subj" data-hier-val="${escH(s)}" class="px-2.5 py-1.5 sm:px-1.5 sm:py-0.5 rounded-lg sm:rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs sm:text-[11px] font-bold cursor-pointer" title="Rename">✏️</button>
+          <button type="button" data-hier-act="del-subj" data-hier-val="${escH(s)}" class="px-2.5 py-1.5 sm:px-1.5 sm:py-0.5 rounded-lg sm:rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-[11px] font-bold cursor-pointer" title="हटाएँ">🗑️</button>
+        </div>
+      </div>`).join('') : '<div class="py-2 text-center text-slate-400">कोई Sub-category नहीं</div>';
+
+    // 3. Inner Folders (subFolder)
+    const subjFiltered = activeSubj === '__all__' ? catTests : catTests.filter(t => String(t.subject || '').trim().toLowerCase() === activeSubj.toLowerCase());
+    const sfCounts = new Map();
+    subjFiltered.forEach(t => {
+      const sf = String(t.subFolder || t.subfolder || '').trim();
+      if (!sf) return;
+      sfCounts.set(sf, (sfCounts.get(sf) || 0) + 1);
+    });
+    const sfScopeKey = activeSubj === '__all__' ? null : `${activeCat}::${activeSubj.toLowerCase()}`;
+    if (window.__rpCustomSubFolders) {
+      Object.entries(window.__rpCustomSubFolders).forEach(([k, list]) => {
+        if (sfScopeKey ? k === sfScopeKey : k.startsWith(activeCat + '::')) {
+          (list || []).forEach(sf => {
+            const clean = String(sf || '').trim();
+            if (clean && !sfCounts.has(clean)) sfCounts.set(clean, 0);
+          });
+        }
+      });
+    }
+    const sfArr = Array.from(sfCounts.keys());
+
+    const prevSf = sfSel.value;
+    sfSel.innerHTML = '<option value="__all__">सभी फ़ोल्डर</option>'
+      + sfArr.map(f => `<option value="${escH(f)}">${escH(f)}</option>`).join('');
+    if (prevSf && (prevSf === '__all__' || sfArr.includes(prevSf))) sfSel.value = prevSf;
+    const activeSf = sfSel.value || '__all__';
+
+    sfListEl.innerHTML = sfArr.length ? sfArr.map(f => `
+      <div class="py-1.5 flex items-center justify-between gap-1">
+        <div class="min-w-0 truncate"><b class="text-slate-800">${escH(f)}</b> <span class="text-slate-400">(${sfCounts.get(f)})</span></div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" data-hier-act="rename-sf" data-hier-val="${escH(f)}" class="px-2.5 py-1.5 sm:px-1.5 sm:py-0.5 rounded-lg sm:rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs sm:text-[11px] font-bold cursor-pointer" title="Rename">✏️</button>
+          <button type="button" data-hier-act="del-sf" data-hier-val="${escH(f)}" class="px-2.5 py-1.5 sm:px-1.5 sm:py-0.5 rounded-lg sm:rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-[11px] font-bold cursor-pointer" title="हटाएँ">🗑️</button>
+        </div>
+      </div>`).join('') : '<div class="py-2 text-center text-slate-400">कोई अलग फ़ोल्डर नहीं</div>';
+
+    // 4. Topic Groups (examDate)
+    const grpFiltered = activeSf === '__all__' ? subjFiltered : subjFiltered.filter(t => String(t.subFolder || t.subfolder || '').trim().toLowerCase() === activeSf.toLowerCase());
+    const grpCounts = new Map();
+    grpFiltered.forEach(t => {
+      const g = String(t.examDate || '').trim();
+      if (!g) return;
+      grpCounts.set(g, (grpCounts.get(g) || 0) + 1);
+    });
+    if (window.__rpCustomTopicGroups) {
+      Object.entries(window.__rpCustomTopicGroups).forEach(([k, list]) => {
+        if (sfScopeKey ? k === sfScopeKey : k.startsWith(activeCat + '::')) {
+          (list || []).forEach(g => {
+            const clean = String(g || '').trim();
+            if (clean && !grpCounts.has(clean)) grpCounts.set(clean, 0);
+          });
+        }
+      });
+    }
+    const grpArr = Array.from(grpCounts.keys());
+
+    grpListEl.innerHTML = grpArr.length ? grpArr.map(g => `
+      <div class="py-1.5 flex items-center justify-between gap-1">
+        <div class="min-w-0 truncate"><b class="text-slate-800">${escH(g)}</b> <span class="text-slate-400">(${grpCounts.get(g)})</span></div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" data-hier-act="rename-grp" data-hier-val="${escH(g)}" class="px-2.5 py-1.5 sm:px-1.5 sm:py-0.5 rounded-lg sm:rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs sm:text-[11px] font-bold cursor-pointer" title="Rename">✏️</button>
+          <button type="button" data-hier-act="del-grp" data-hier-val="${escH(g)}" class="px-2.5 py-1.5 sm:px-1.5 sm:py-0.5 rounded-lg sm:rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-[11px] font-bold cursor-pointer" title="हटाएँ">🗑️</button>
+        </div>
+      </div>`).join('') : '<div class="py-2 text-center text-slate-400">कोई टॉपिक ग्रुप नहीं</div>';
+  };
+
+  document.addEventListener('change', (ev) => {
+    const id = ev.target && ev.target.id;
+    if (id === 'admHierCatSel' || id === 'admHierSubjSel' || id === 'admHierSfSel') {
+      if (id === 'admHierCatSel') {
+        const s = document.getElementById('admHierSubjSel'); if (s) s.value = '__all__';
+        const f = document.getElementById('admHierSfSel'); if (f) f.value = '__all__';
+      } else if (id === 'admHierSubjSel') {
+        const f = document.getElementById('admHierSfSel'); if (f) f.value = '__all__';
+      }
+      window.rpRenderHierarchyManager();
+    }
+  });
+
+  document.addEventListener('click', (ev) => {
+    const tgt = ev.target;
+    if (!tgt || !tgt.closest) return;
+
+    if (tgt.closest('[data-subtab-target="admCatManagerCard"], [data-admin-tab="manage"]')) {
+      setTimeout(() => window.rpRenderHierarchyManager(), 100);
+      return;
+    }
+
+    const activeCat = document.getElementById('admHierCatSel')?.value || 'sm';
+    const activeSubj = document.getElementById('admHierSubjSel')?.value || '__all__';
+
+    if (tgt.closest('#admHierAddSubjBtn')) {
+      const next = window.prompt('नया Sub-category / विषय नाम लिखें:');
+      if (!next || !next.trim()) return;
+      const clean = next.trim();
+      let cs = [];
+      try { cs = JSON.parse(localStorage.getItem('rp_custom_subjects_v1') || '[]') || []; } catch (e) {}
+      if (!cs.some(x => x && typeof x === 'object' && x.cat === activeCat && String(x.name || '').toLowerCase() === clean.toLowerCase())) {
+        cs.push({ cat: activeCat, name: clean });
+        try { localStorage.setItem('rp_custom_subjects_v1', JSON.stringify(cs)); } catch (e) {}
+      }
+      if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(undefined, undefined, undefined, undefined, { silent: true, metaOnly: true });
+      refreshAllAfterHierarchyChange();
+      if (window.showToast) window.showToast(`✅ Sub-category "${clean}" जोड़ दिया गया!`);
+      return;
+    }
+    if (tgt.closest('#admHierAddSfBtn')) {
+      const targetSubj = activeSubj !== '__all__' ? activeSubj : (document.getElementById('admNewTestSubj')?.value || 'Mixed');
+      const next = window.prompt(`"${targetSubj}" के अंदर नया फ़ोल्डर नाम लिखें:`);
+      if (!next || !next.trim()) return;
+      const clean = next.trim();
+      const key = `${activeCat}::${targetSubj.toLowerCase()}`;
+      window.__rpCustomSubFolders = window.__rpCustomSubFolders || {};
+      window.__rpCustomSubFolders[key] = window.__rpCustomSubFolders[key] || [];
+      if (!window.__rpCustomSubFolders[key].some(x => String(x).toLowerCase() === clean.toLowerCase())) {
+        window.__rpCustomSubFolders[key].push(clean);
+      }
+      window.rpRenderHierarchyManager();
+      if (typeof window.rpRefreshSubFolderSelect === 'function') window.rpRefreshSubFolderSelect();
+      if (window.showToast) window.showToast(`✅ फ़ोल्डर "${clean}" जुड़ गया!`);
+      return;
+    }
+    if (tgt.closest('#admHierAddGrpBtn')) {
+      const targetSubj = activeSubj !== '__all__' ? activeSubj : (document.getElementById('admNewTestSubj')?.value || 'Mixed');
+      const next = window.prompt(`"${targetSubj}" के अंदर नया टॉपिक ग्रुप / तिथि लिखें:`);
+      if (!next || !next.trim()) return;
+      const clean = next.trim();
+      const key = `${activeCat}::${targetSubj.toLowerCase()}`;
+      window.__rpCustomTopicGroups = window.__rpCustomTopicGroups || {};
+      window.__rpCustomTopicGroups[key] = window.__rpCustomTopicGroups[key] || [];
+      if (!window.__rpCustomTopicGroups[key].some(x => String(x).toLowerCase() === clean.toLowerCase())) {
+        window.__rpCustomTopicGroups[key].push(clean);
+      }
+      window.rpRenderHierarchyManager();
+      if (typeof window.rpRefreshTopicGroupSelect === 'function') window.rpRefreshTopicGroupSelect();
+      if (window.showToast) window.showToast(`✅ टॉपिक ग्रुप "${clean}" जुड़ गया!`);
+      return;
+    }
+
+    const actBtn = tgt.closest('button[data-hier-act]');
+    if (!actBtn) return;
+    const act = actBtn.getAttribute('data-hier-act');
+    const oldVal = actBtn.getAttribute('data-hier-val') || '';
+    if (!act || !oldVal) return;
+
+    let ov = {};
+    try { ov = JSON.parse(localStorage.getItem('rp_test_overrides_v1') || '{}') || {}; } catch (e) {}
+    let cts = [];
+    try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
+    const allTd = (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) ? TESTS_DATA : [];
+    const oldLc = oldVal.toLowerCase();
+
+    if (act === 'rename-subj' || act === 'del-subj') {
+      const isDel = act === 'del-subj';
+      const next = isDel ? 'Mixed' : window.prompt(`Sub-category "${oldVal}" का नया नाम लिखें:`, oldVal);
+      if (!isDel && (!next || !next.trim() || next.trim() === oldVal)) return;
+      if (isDel && !window.confirm(`क्या आप Sub-category "${oldVal}" को हटाना चाहते हैं? इसके टेस्ट "Mixed" में चले जाएँगे।`)) return;
+      const newVal = next.trim();
+      let cnt = 0;
+      allTd.forEach(t => {
+        if (t && !t._isDynamicMini && String(t.category || '') === activeCat && String(t.subject || '').trim().toLowerCase() === oldLc) {
+          t.subject = newVal;
+          t.subjectHi = newVal;
+          ov[t.id] = Object.assign({}, ov[t.id] || {}, { subject: newVal });
+          const ct = cts.find(x => x && x.id === t.id);
+          if (ct) { ct.subject = newVal; ct.subjectHi = newVal; }
+          cnt++;
+        }
+      });
+      let cs = [];
+      try { cs = JSON.parse(localStorage.getItem('rp_custom_subjects_v1') || '[]') || []; } catch (e) {}
+      if (isDel) {
+        cs = cs.filter(x => !(x && typeof x === 'object' && x.cat === activeCat && String(x.name || '').toLowerCase() === oldLc));
+      } else {
+        cs.forEach(x => { if (x && typeof x === 'object' && x.cat === activeCat && String(x.name || '').toLowerCase() === oldLc) x.name = newVal; });
+      }
+      try { localStorage.setItem('rp_custom_subjects_v1', JSON.stringify(cs)); } catch (e) {}
+      persistChanges(cts, ov);
+      refreshAllAfterHierarchyChange();
+      if (window.showToast) window.showToast(isDel ? `🗑️ "${oldVal}" हटाया गया (${cnt} टेस्ट अपडेट)` : `✏️ "${oldVal}" → "${newVal}" (${cnt} टेस्ट अपडेट)`);
+      return;
+    }
+
+    if (act === 'rename-sf' || act === 'del-sf') {
+      const isDel = act === 'del-sf';
+      const next = isDel ? '' : window.prompt(`फ़ोल्डर "${oldVal}" का नया नाम लिखें:`, oldVal);
+      if (!isDel && (!next || !next.trim() || next.trim() === oldVal)) return;
+      if (isDel && !window.confirm(`क्या आप फ़ोल्डर "${oldVal}" को हटाना चाहते हैं? (टेस्ट सुरक्षित रहेंगे)`)) return;
+      const newVal = isDel ? '' : next.trim();
+      let cnt = 0;
+      allTd.forEach(t => {
+        if (!t || t._isDynamicMini || String(t.category || '') !== activeCat) return;
+        if (activeSubj !== '__all__' && String(t.subject || '').trim().toLowerCase() !== activeSubj.toLowerCase()) return;
+        if (String(t.subFolder || t.subfolder || '').trim().toLowerCase() !== oldLc) return;
+        if (isDel) { delete t.subFolder; ov[t.id] = Object.assign({}, ov[t.id] || {}, { subFolder: '' }); }
+        else { t.subFolder = newVal; ov[t.id] = Object.assign({}, ov[t.id] || {}, { subFolder: newVal }); }
+        const ct = cts.find(x => x && x.id === t.id);
+        if (ct) { if (isDel) delete ct.subFolder; else ct.subFolder = newVal; }
+        cnt++;
+      });
+      if (window.__rpCustomSubFolders) {
+        Object.keys(window.__rpCustomSubFolders).forEach(k => {
+          if (!k.startsWith(activeCat + '::')) return;
+          if (isDel) window.__rpCustomSubFolders[k] = window.__rpCustomSubFolders[k].filter(x => String(x).toLowerCase() !== oldLc);
+          else window.__rpCustomSubFolders[k] = window.__rpCustomSubFolders[k].map(x => String(x).toLowerCase() === oldLc ? newVal : x);
+        });
+      }
+      persistChanges(cts, ov);
+      refreshAllAfterHierarchyChange();
+      if (window.showToast) window.showToast(isDel ? `🗑️ फ़ोल्डर "${oldVal}" हटाया गया (${cnt} टेस्ट)` : `✏️ "${oldVal}" → "${newVal}" (${cnt} टेस्ट)`);
+      return;
+    }
+
+    if (act === 'rename-grp' || act === 'del-grp') {
+      const isDel = act === 'del-grp';
+      const next = isDel ? '' : window.prompt(`टॉपिक ग्रुप "${oldVal}" का नया नाम लिखें:`, oldVal);
+      if (!isDel && (!next || !next.trim() || next.trim() === oldVal)) return;
+      if (isDel && !window.confirm(`क्या आप टॉपिक ग्रुप "${oldVal}" को हटाना चाहते हैं? (टेस्ट सुरक्षित रहेंगे)`)) return;
+      const newVal = isDel ? '' : next.trim();
+      let cnt = 0;
+      allTd.forEach(t => {
+        if (!t || t._isDynamicMini || String(t.category || '') !== activeCat) return;
+        if (activeSubj !== '__all__' && String(t.subject || '').trim().toLowerCase() !== activeSubj.toLowerCase()) return;
+        if (String(t.examDate || '').trim().toLowerCase() !== oldLc) return;
+        if (isDel) { delete t.examDate; ov[t.id] = Object.assign({}, ov[t.id] || {}, { examDate: '' }); }
+        else { t.examDate = newVal; ov[t.id] = Object.assign({}, ov[t.id] || {}, { examDate: newVal }); }
+        const ct = cts.find(x => x && x.id === t.id);
+        if (ct) { if (isDel) delete ct.examDate; else ct.examDate = newVal; }
+        cnt++;
+      });
+      if (window.__rpCustomTopicGroups) {
+        Object.keys(window.__rpCustomTopicGroups).forEach(k => {
+          if (!k.startsWith(activeCat + '::')) return;
+          if (isDel) window.__rpCustomTopicGroups[k] = window.__rpCustomTopicGroups[k].filter(x => String(x).toLowerCase() !== oldLc);
+          else window.__rpCustomTopicGroups[k] = window.__rpCustomTopicGroups[k].map(x => String(x).toLowerCase() === oldLc ? newVal : x);
+        });
+      }
+      persistChanges(cts, ov);
+      refreshAllAfterHierarchyChange();
+      if (window.showToast) window.showToast(isDel ? `🗑️ ग्रुप "${oldVal}" हटाया गया (${cnt} टेस्ट)` : `✏️ "${oldVal}" → "${newVal}" (${cnt} टेस्ट)`);
+    }
+  });
+
+  setTimeout(() => { if (typeof window.rpRenderHierarchyManager === 'function') window.rpRenderHierarchyManager(); }, 350);
+})();
+
 // --- Universal Debounced Auto-Sync Watcher (ensures ANY change syncs to cloud automatically) ---
 (function() {
   if (window.__rpUniversalSyncWatcherBound) return;
