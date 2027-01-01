@@ -1856,17 +1856,18 @@ window.__rpScrollResultTop = function () {
   }
   .rp-sheet-stats {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
     margin-bottom: 14px;
   }
   .rp-sheet-stat {
     border: 1px solid #e2e8f0;
     background: #f8fafc;
     border-radius: 14px;
-    padding: 12px 10px;
+    padding: 10px 6px;
     text-align: center;
   }
+  .rp-sheet-stat-val.amber { color: #f59e0b; }
   html.sepia-mode .rp-sheet-stat, body.sepia-mode .rp-sheet-stat {
     background: #f4ebd9;
     border-color: #dfd0b0;
@@ -9090,6 +9091,7 @@ window.__rpScrollResultTop = function () {
             if (stripOldQTimes && idx > 0) {
               const ac = Object.assign({}, a);
               delete ac.qTimes;
+              delete ac.qKeys;
               return ac;
             }
             return a;
@@ -9142,7 +9144,20 @@ window.__rpScrollResultTop = function () {
       // Final safety tier for oversized Firestore docs (hard limit 1,048,576 bytes)
       if (shrunk.ntpcProgress !== undefined) shrunk.ntpcProgress = null;
       if (shrunk.progress) shrunk.progress = compactAttemptListForCloud(shrunk.progress, 1, true);
-      if (shrunk.practiceProgress) shrunk.practiceProgress = {};
+      if (shrunk.practiceProgress) {
+        const lightPrac = compactAttemptListForCloud(shrunk.practiceProgress, 1, true);
+        Object.keys(lightPrac).forEach(pk => {
+          const e = lightPrac[pk];
+          if (e && typeof e === 'object') {
+            delete e.qTimes;
+            delete e.qKeys;
+            if (Array.isArray(e.attempts)) {
+              e.attempts.forEach(a => { if (a && typeof a === 'object') { delete a.qTimes; delete a.qKeys; } });
+            }
+          }
+        });
+        shrunk.practiceProgress = lightPrac;
+      }
       if (shrunk.pausedTests && typeof shrunk.pausedTests === 'object') {
         const lightPaused = {};
         Object.keys(shrunk.pausedTests).forEach(pk => {
@@ -9154,6 +9169,7 @@ window.__rpScrollResultTop = function () {
       return JSON.parse(JSON.stringify(shrunk));
     }
 
+    window.rpSerializeSafeCloudPayload = serializeSafeCloudPayload;
     window.saveNtpcToCloud = async function () {
       if (!currentUser || !db || !doc || !setDoc) return;
       try {
@@ -9185,6 +9201,7 @@ window.__rpScrollResultTop = function () {
         return;
       }
       _rpCloudSaving = true;
+      let _lastPayloadKb = 0;
       try {
         setSyncStatus("⏳ सिंक हो रहा है...");
         const ref = doc(db, "users", currentUser.uid, "data", "rrb_sci_mock_1_35_progress");
@@ -9220,6 +9237,7 @@ window.__rpScrollResultTop = function () {
           if (_lc > 0) payload.loginCount = _lc;
         } catch (e) {}
         const safeMainPayload = serializeSafeCloudPayload(payload);
+        try { _lastPayloadKb = Math.round(rpUtf8ByteLen(JSON.stringify(safeMainPayload)) / 1024); } catch (e) {}
         let _repDirtySnap = 0;
         try { _repDirtySnap = Number(localStorage.getItem('rp_reports_dirty_at') || 0); } catch (e) {}
         const _saveMainDoc = async () => {
@@ -9285,7 +9303,8 @@ window.__rpScrollResultTop = function () {
         }
       } catch (err) {
         console.error("Cloud save error:", err);
-        setSyncStatus(err && err.code === "timeout" ? "⚠️ सिंक धीमा (लोकल सेव)" : ("⚠️ सिंक त्रुटि: " + (err && err.code ? err.code : "Error")));
+        const _kbInfo = (typeof _lastPayloadKb !== 'undefined' && _lastPayloadKb > 0) ? ` (${_lastPayloadKb}KB)` : '';
+        setSyncStatus(err && err.code === "timeout" ? "⚠️ सिंक धीमा (लोकल सेव)" : ("⚠️ सिंक त्रुटि: " + (err && err.code ? err.code : "Error") + _kbInfo));
         return false;
       } finally {
         _rpCloudSaving = false;
@@ -9537,7 +9556,14 @@ window.__rpScrollResultTop = function () {
               }
               return;
             }
-            const needsUp = window.applyCloudSnapshotData(sData) || hasDirtyLocal;
+            let needsUp = window.applyCloudSnapshotData(sData) || hasDirtyLocal;
+            // Also check linked mobile backup doc in case results were written there
+            if (window.__rpLinkedMobilePhone && typeof window.rpLoadMobileProgress === 'function') {
+              try {
+                await window.rpLoadMobileProgress(window.__rpLinkedMobilePhone, true);
+                needsUp = true;
+              } catch (e) {}
+            }
             let savedOk = true;
             if (needsUp) {
               savedOk = (await window.saveProgressToCloud()) !== false;
@@ -24824,6 +24850,10 @@ document.documentElement.classList.remove('overflow-hidden');
         <div class="rp-sheet-stat-val" id="rpSheetTestCount">0</div>
       </div>
       <div class="rp-sheet-stat">
+        <div class="rp-sheet-stat-lbl">अभ्यास मोड</div>
+        <div class="rp-sheet-stat-val amber" id="rpSheetPracticeCount">0</div>
+      </div>
+      <div class="rp-sheet-stat">
         <div class="rp-sheet-stat-lbl">लॉग-इन बार</div>
         <div class="rp-sheet-stat-val blue" id="rpSheetLoginCount">0</div>
       </div>
@@ -25495,7 +25525,8 @@ document.documentElement.classList.remove('overflow-hidden');
         if (syncBadge && !explicitPhone) syncBadge.textContent = '📴 मोबाइल लॉग-इन (लोकल सेव)';
         return true;
       }
-      await fb.setDoc(fb.doc(fb.db, FIRESTORE_COLL, MOBILE_PROG_DOC_PREFIX + phone), snap, { merge: false });
+      const _safeMobSnap = (typeof window.rpSerializeSafeCloudPayload === 'function') ? window.rpSerializeSafeCloudPayload(snap) : snap;
+      await fb.setDoc(fb.doc(fb.db, FIRESTORE_COLL, MOBILE_PROG_DOC_PREFIX + phone), _safeMobSnap, { merge: false });
       if (syncBadge && !explicitPhone) syncBadge.textContent = '☁️ मोबाइल सिंक्ड';
       return true;
     } catch (e) {
@@ -25852,6 +25883,7 @@ document.documentElement.classList.remove('overflow-hidden');
   const sheetBadge = document.getElementById('rpSheetBadge');
   const sheetSyncStatus = document.getElementById('rpSheetSyncStatus');
   const sheetTestCount = document.getElementById('rpSheetTestCount');
+  const sheetPracticeCount = document.getElementById('rpSheetPracticeCount');
   const sheetLoginCount = document.getElementById('rpSheetLoginCount');
   const sheetSyncBtn = document.getElementById('rpSheetSyncBtn');
   const sheetLinkBtn = document.getElementById('rpSheetLinkBtn');
@@ -25866,6 +25898,18 @@ document.documentElement.classList.remove('overflow-hidden');
       const keys = Object.keys(state.progress);
       return keys.filter(k => {
         const p = state.progress[k];
+        return p && (p.submitted || p.completed || p.score !== undefined || (p.answers && Object.keys(p.answers).length > 0));
+      }).length || keys.length;
+    } catch (e) {
+      return 0;
+    }
+  }
+  function countPracticeTests() {
+    try {
+      if (typeof state === 'undefined' || !state || !state.practiceProgress) return 0;
+      const keys = Object.keys(state.practiceProgress);
+      return keys.filter(k => {
+        const p = state.practiceProgress[k];
         return p && (p.submitted || p.completed || p.score !== undefined || (p.answers && Object.keys(p.answers).length > 0));
       }).length || keys.length;
     } catch (e) {
@@ -25959,6 +26003,7 @@ document.documentElement.classList.remove('overflow-hidden');
     const editNameBtn = document.getElementById('rpSheetEditNameBtn');
     if (editNameBtn) editNameBtn.style.display = (!gUser && !gCache && mSess) ? 'inline-flex' : 'none';
     if (sheetTestCount) sheetTestCount.textContent = String(countAttemptedTests());
+    if (sheetPracticeCount) sheetPracticeCount.textContent = String(countPracticeTests());
     if (sheetLoginCount) sheetLoginCount.textContent = String(loginCnt);
   }
 
