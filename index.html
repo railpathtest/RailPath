@@ -9503,7 +9503,7 @@ window.__rpScrollResultTop = function () {
             } catch (e) {}
           }
           if (typeof renderHome === 'function' && !document.getElementById('homeView')?.classList.contains('hidden')) renderHome();
-          if (state.categoryFilter === 'ntpc' && typeof window.renderNtpcSection === 'function') window.renderNtpcSection();
+          if (typeof window.renderNtpcSection === 'function' && !document.getElementById('homeView')?.classList.contains('hidden')) window.renderNtpcSection();
           if (state.showAnalytics && typeof renderAnalytics === 'function') renderAnalytics();
           return needsUp || ntpcUp || stUp || drUp || appUp;
         };
@@ -9564,7 +9564,10 @@ window.__rpScrollResultTop = function () {
           window._rpUnsubSnap = onSnapshot(rtRef, (snap) => {
             if (!snap.exists()) return;
             if (snap.metadata && snap.metadata.hasPendingWrites) return;
-            window.applyCloudSnapshotData(snap.data() || {});
+            const _needsPush = window.applyCloudSnapshotData(snap.data() || {});
+            if (_needsPush && typeof window.saveProgressToCloud === 'function' && navigator.onLine !== false) {
+              setTimeout(() => { window.saveProgressToCloud && window.saveProgressToCloud(); }, 250);
+            }
             setSyncStatus("☁️ सिंक्ड");
           }, () => {});
           window._rpUnsubNtpcSnap = onSnapshot(rtNtpcRef, (snap) => {
@@ -9574,7 +9577,7 @@ window.__rpScrollResultTop = function () {
             if (nd.ntpcProgress && typeof window.applyCloudNtpcProg === 'function') {
               window.applyCloudNtpcProg(nd.ntpcProgress);
               if (typeof renderHome === 'function' && !document.getElementById('homeView')?.classList.contains('hidden')) renderHome();
-              if (state.categoryFilter === 'ntpc' && typeof window.renderNtpcSection === 'function') window.renderNtpcSection();
+              if (typeof window.renderNtpcSection === 'function' && !document.getElementById('homeView')?.classList.contains('hidden')) window.renderNtpcSection();
               setSyncStatus("☁️ सिंक्ड");
             }
           }, () => {});
