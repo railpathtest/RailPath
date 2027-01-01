@@ -4207,12 +4207,8 @@ window.__rpScrollResultTop = function () {
       const reviewEl = document.getElementById('reviewPageView');
       const wasReviewHidden = reviewEl ? reviewEl.classList.contains('hidden') : true;
 
-      if (typeof window.renderHome === 'function') {
+      if (wasTestHidden && wasResultHidden && wasReviewHidden && !wasHomeHidden && typeof window.renderHome === 'function') {
         window.renderHome();
-        if (wasHomeHidden && homeEl) homeEl.classList.add('hidden');
-        if (!wasTestHidden && testEl) testEl.classList.remove('hidden');
-        if (!wasResultHidden && resultEl) resultEl.classList.remove('hidden');
-        if (!wasReviewHidden && reviewEl) reviewEl.classList.remove('hidden');
       }
       try {
         if (!wasTestHidden && typeof renderQuestion === 'function') {
@@ -9222,7 +9218,88 @@ window.__rpScrollResultTop = function () {
 
     let _rpCloudSaving = false;
     let _rpCloudSaveQueued = false;
-    window.saveProgressToCloud = async function () {
+        // --- Safe Delta Sync Baseline Helpers (uploads only changed tests/practice) ---
+    const RP_SYNC_BASELINE_KEY = 'rp_cloud_sync_baseline_v1';
+    function rpHashVal(val) {
+      try {
+        const s = JSON.stringify(val);
+        if (s === undefined) return 'undef';
+        let h = 2166136261;
+        for (let i = 0; i < s.length; i++) {
+          h ^= s.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0).toString(36) + '_' + s.length;
+      } catch (e) {
+        return 'err_' + Date.now();
+      }
+    }
+    function rpLoadSyncBaseline(uid) {
+      if (!uid) return null;
+      if (window.__rpCloudSyncBaseline && window.__rpCloudSyncBaseline.uid === uid) {
+        return window.__rpCloudSyncBaseline;
+      }
+      try {
+        const raw = localStorage.getItem(RP_SYNC_BASELINE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.uid === uid && parsed.progress && parsed.practiceProgress) {
+          window.__rpCloudSyncBaseline = parsed;
+          return parsed;
+        }
+      } catch (e) {}
+      return null;
+    }
+    function rpSaveSyncBaseline(base) {
+      if (!base || !base.uid) return;
+      window.__rpCloudSyncBaseline = base;
+      try { localStorage.setItem(RP_SYNC_BASELINE_KEY, JSON.stringify(base)); } catch (e) {}
+    }
+    function rpBuildBaselineFromPayload(uid, p) {
+      const b = {
+        uid: uid,
+        progress: {},
+        practiceProgress: {},
+        pausedTestsHash: rpHashVal(p.pausedTests || {}),
+        pausedTestHash: rpHashVal(p.pausedTest || null),
+        submittedPausedAtHash: rpHashVal(p.submittedPausedAt || {}),
+        negativeMarking: Boolean(p.negativeMarking),
+        appSettingsHash: rpHashVal(p.appSettings || null),
+        syllabusTrackerHash: rpHashVal(p.syllabusTracker || null),
+        dailyRoutineHash: rpHashVal(p.dailyRoutine || null),
+        loginCount: Number(p.loginCount || 0)
+      };
+      const prog = p.progress || {};
+      Object.keys(prog).forEach(k => { b.progress[k] = rpHashVal(prog[k]); });
+      const prac = p.practiceProgress || {};
+      Object.keys(prac).forEach(k => { b.practiceProgress[k] = rpHashVal(prac[k]); });
+      return b;
+    }
+    window.rpRecordCloudBaselineFromSnapshot = function(uid, sData) {
+      try {
+        if (!uid || !sData) return;
+        const prev = rpLoadSyncBaseline(uid);
+        const b = rpBuildBaselineFromPayload(uid, {
+          progress: sData.progress || {},
+          practiceProgress: sData.practiceProgress || {},
+          pausedTests: sData.pausedTests || {},
+          pausedTest: sData.pausedTest || null,
+          submittedPausedAt: sData.submittedPausedAt || {},
+          negativeMarking: sData.negativeMarking !== undefined ? sData.negativeMarking : (prev ? prev.negativeMarking : true),
+          appSettings: sData.appSettings || null,
+          syllabusTracker: sData.syllabusTracker || null,
+          dailyRoutine: sData.dailyRoutine || null,
+          loginCount: sData.loginCount || 0
+        });
+        rpSaveSyncBaseline(b);
+      } catch (e) {}
+    };
+    window.rpClearSyncBaseline = function() {
+      window.__rpCloudSyncBaseline = null;
+      try { localStorage.removeItem(RP_SYNC_BASELINE_KEY); } catch (e) {}
+    };
+
+    window.saveProgressToCloud = async function (opts) {
       if (!currentUser && window.__rpMobileSessionActive && typeof window.rpSaveMobileProgress === 'function') {
         return await window.rpSaveMobileProgress();
       }
@@ -9273,16 +9350,83 @@ window.__rpScrollResultTop = function () {
           if (_lc > 0) payload.loginCount = _lc;
         } catch (e) {}
         const safeMainPayload = serializeSafeCloudPayload(payload);
-        try { _lastPayloadKb = Math.round(rpUtf8ByteLen(JSON.stringify(safeMainPayload)) / 1024); window.__rpLastSyncKb = _lastPayloadKb; } catch (e) {}
+        const _forceFull = Boolean(opts && opts.forceFull);
+        const _base = (!_forceFull) ? rpLoadSyncBaseline(currentUser.uid) : null;
+        let _writePayload = safeMainPayload;
+        let _syncMode = 'full';
+        let _deltaTestCnt = 0;
+        let _deltaPracCnt = 0;
+        let _skipMainWrite = false;
+        let _hasDeletedKey = false;
+
+        if (_base) {
+          const dPayload = {};
+          const dProg = {};
+          const curProg = safeMainPayload.progress || {};
+          Object.keys(curProg).forEach(k => {
+            if (_base.progress[k] !== rpHashVal(curProg[k])) {
+              dProg[k] = curProg[k];
+              _deltaTestCnt++;
+            }
+          });
+          Object.keys(_base.progress || {}).forEach(k => {
+            if (!Object.prototype.hasOwnProperty.call(curProg, k)) _hasDeletedKey = true;
+          });
+
+          const dPrac = {};
+          const curPrac = safeMainPayload.practiceProgress || {};
+          Object.keys(curPrac).forEach(k => {
+            if (_base.practiceProgress[k] !== rpHashVal(curPrac[k])) {
+              dPrac[k] = curPrac[k];
+              _deltaPracCnt++;
+            }
+          });
+          Object.keys(_base.practiceProgress || {}).forEach(k => {
+            if (!Object.prototype.hasOwnProperty.call(curPrac, k)) _hasDeletedKey = true;
+          });
+
+          if (!_hasDeletedKey) {
+            if (_deltaTestCnt > 0) dPayload.progress = dProg;
+            if (_deltaPracCnt > 0) dPayload.practiceProgress = dPrac;
+            if (_base.pausedTestsHash !== rpHashVal(safeMainPayload.pausedTests || {})) dPayload.pausedTests = safeMainPayload.pausedTests;
+            if (_base.pausedTestHash !== rpHashVal(safeMainPayload.pausedTest || null)) dPayload.pausedTest = safeMainPayload.pausedTest;
+            if (_base.submittedPausedAtHash !== rpHashVal(safeMainPayload.submittedPausedAt || {})) dPayload.submittedPausedAt = safeMainPayload.submittedPausedAt;
+            if (Boolean(_base.negativeMarking) !== Boolean(safeMainPayload.negativeMarking)) dPayload.negativeMarking = safeMainPayload.negativeMarking;
+            if (_base.appSettingsHash !== rpHashVal(safeMainPayload.appSettings || null)) dPayload.appSettings = safeMainPayload.appSettings;
+            if (safeMainPayload.syllabusTracker !== undefined && _base.syllabusTrackerHash !== rpHashVal(safeMainPayload.syllabusTracker || null)) dPayload.syllabusTracker = safeMainPayload.syllabusTracker;
+            if (safeMainPayload.dailyRoutine !== undefined && _base.dailyRoutineHash !== rpHashVal(safeMainPayload.dailyRoutine || null)) dPayload.dailyRoutine = safeMainPayload.dailyRoutine;
+            if (safeMainPayload.loginCount !== undefined && Number(_base.loginCount || 0) !== Number(safeMainPayload.loginCount || 0)) dPayload.loginCount = safeMainPayload.loginCount;
+
+            const _changedKeys = Object.keys(dPayload);
+            if (_changedKeys.length === 0) {
+              _skipMainWrite = true;
+              _syncMode = 'skip';
+            } else {
+              dPayload.updatedAt = safeMainPayload.updatedAt;
+              _writePayload = dPayload;
+              _syncMode = 'delta';
+            }
+          }
+        }
+
+        if (_skipMainWrite) {
+          _lastPayloadKb = 0;
+          window.__rpLastSyncKb = 0;
+          window.__rpLastSyncDelta = { mode: 'skip', tests: 0, practice: 0, kb: 0 };
+        } else {
+          try { _lastPayloadKb = Math.max(1, Math.round(rpUtf8ByteLen(JSON.stringify(_writePayload)) / 1024)); window.__rpLastSyncKb = _lastPayloadKb; } catch (e) {}
+          window.__rpLastSyncDelta = { mode: _syncMode, tests: _deltaTestCnt, practice: _deltaPracCnt, kb: _lastPayloadKb };
+        }
         let _repDirtySnap = 0;
         try { _repDirtySnap = Number(localStorage.getItem('rp_reports_dirty_at') || 0); } catch (e) {}
         const _saveMainDoc = async () => {
+          if (_skipMainWrite) return;
           try {
-            return await rpWithTimeout(setDoc(ref, safeMainPayload, { merge: true }), 25000, 'save_main');
+            return await rpWithTimeout(setDoc(ref, _writePayload, { merge: _hasDeletedKey ? false : true }), 25000, 'save_main');
           } catch (firstErr) {
-            console.warn("Main doc merge retry:", firstErr);
+            console.warn("Main doc delta/merge retry (falling back to full):", firstErr);
             await new Promise(r => setTimeout(r, 600));
-            return await rpWithTimeout(setDoc(ref, safeMainPayload, { merge: true }), 25000, 'save_main_retry');
+            return await rpWithTimeout(setDoc(ref, safeMainPayload, { merge: !_hasDeletedKey }), 25000, 'save_main_retry');
           }
         };
         const _saveNtpcDoc = async () => {
@@ -9306,6 +9450,9 @@ window.__rpScrollResultTop = function () {
           console.error("NTPC cloud save failed:", ntpcRes.reason);
         }
         const coreOk = (mainRes.status === 'fulfilled' && ntpcRes.status === 'fulfilled');
+        if (mainRes.status === 'fulfilled' && currentUser && currentUser.uid) {
+          rpSaveSyncBaseline(rpBuildBaselineFromPayload(currentUser.uid, safeMainPayload));
+        }
         if (coreOk) {
           try { localStorage.removeItem('rp_offline_dirty'); } catch (e) {}
         }
@@ -9404,9 +9551,28 @@ window.__rpScrollResultTop = function () {
       try {
         if (userProfileMenu) userProfileMenu.classList.add("hidden");
         if (userAvatarBtn) userAvatarBtn.setAttribute("aria-expanded", "false");
-        if (window.__rpMobileSessionActive && typeof window.rpSaveMobileProgress === 'function') {
+        // CRITICAL: Always flush unsaved local test/practice progress to Cloud BEFORE wiping localStorage on logout
+        let _logoutSyncOk = true;
+        if (currentUser && typeof window.saveProgressToCloud === 'function') {
+          if (navigator.onLine === false) {
+            _logoutSyncOk = false;
+          } else {
+            try {
+              const _saved = await window.saveProgressToCloud();
+              if (_saved === false) _logoutSyncOk = false;
+            } catch (e) {
+              _logoutSyncOk = false;
+            }
+          }
+        }
+        if ((window.__rpMobileSessionActive || window.__rpLinkedMobilePhone) && typeof window.rpSaveMobileProgress === 'function') {
           try { await window.rpSaveMobileProgress(true); } catch (e) {}
         }
+        if (!_logoutSyncOk && currentUser) {
+          const _goAnyway = confirm("⚠️ आपका लेटेस्ट टेस्ट अभी क्लाउड पर सेव नहीं हो पाया है (इंटरनेट या सिंक त्रुटि)।\n\nअगर आप अभी लॉग आउट करेंगे तो यह टेस्ट हट सकता है। क्या फिर भी लॉग आउट करना चाहते हैं?");
+          if (!_goAnyway) return;
+        }
+        if (typeof window.rpClearSyncBaseline === 'function') window.rpClearSyncBaseline();
         if (typeof window.rpClearGoogleCache === 'function') window.rpClearGoogleCache();
         if (typeof window.rpClearMobileSession === 'function') window.rpClearMobileSession(true);
         if (auth && signOut) await signOut(auth);
@@ -9481,6 +9647,9 @@ window.__rpScrollResultTop = function () {
 
         window.applyCloudSnapshotData = function(sData) {
           if (!sData || typeof sData !== 'object') return false;
+          const _prevAppFlag = window.__rpApplyingCloud;
+          window.__rpApplyingCloud = true;
+          try {
           let needsUp = false;
           const cProg = sData.progress || {};
           const mProg = Object.assign({}, cProg);
@@ -9577,6 +9746,9 @@ window.__rpScrollResultTop = function () {
           if (typeof window.renderNtpcSection === 'function' && !document.getElementById('homeView')?.classList.contains('hidden')) window.renderNtpcSection();
           if (state.showAnalytics && typeof renderAnalytics === 'function') renderAnalytics();
           return needsUp || ntpcUp || stUp || drUp || appUp;
+          } finally {
+            window.__rpApplyingCloud = _prevAppFlag;
+          }
         };
 
         window.syncFromCloud = async function(silent, opts) {
@@ -9631,6 +9803,7 @@ window.__rpScrollResultTop = function () {
               return;
             }
             if (!silent && window.rpUpdateSyncProgress) window.rpUpdateSyncProgress(38, 'टेस्ट व अभ्यास परिणाम मिला रहे हैं...', 'run', '');
+            if (typeof window.rpRecordCloudBaselineFromSnapshot === 'function' && currentUser && currentUser.uid) window.rpRecordCloudBaselineFromSnapshot(currentUser.uid, sData);
             let needsUp = window.applyCloudSnapshotData(sData) || hasDirtyLocal;
             // Also check linked mobile backup doc in case results were written there
             if (window.__rpLinkedMobilePhone && typeof window.rpLoadMobileProgress === 'function') {
@@ -9654,9 +9827,17 @@ window.__rpScrollResultTop = function () {
               if (!silent) {
                 const _tCnt = Object.keys(state.progress || {}).length;
                 const _pCnt = Object.keys(state.practiceProgress || {}).length;
-                const _kbTxt = window.__rpLastSyncKb ? ` • ${window.__rpLastSyncKb} KB` : '';
-                const _msg = `✅ सिंक पूरा: ${_tCnt} टेस्ट • ${_pCnt} अभ्यास${_kbTxt}`;
-                if (window.rpUpdateSyncProgress) window.rpUpdateSyncProgress(100, '✅ सिंक पूरा हो गया!', 'ok', `${_tCnt} टेस्ट • ${_pCnt} अभ्यास${_kbTxt}`);
+                const _dInfo = window.__rpLastSyncDelta || null;
+                let _deltaNote = '';
+                if (!needsUp || (_dInfo && _dInfo.mode === 'skip')) {
+                  _deltaNote = ' • पहले से सिंक्ड (0 KB अपलोड)';
+                } else if (_dInfo && _dInfo.mode === 'delta') {
+                  _deltaNote = ` • ${_dInfo.kb} KB बदला डेटा अपलोड`;
+                } else if (window.__rpLastSyncKb) {
+                  _deltaNote = ` • ${window.__rpLastSyncKb} KB`;
+                }
+                const _msg = `✅ सिंक पूरा: ${_tCnt} टेस्ट • ${_pCnt} अभ्यास${_deltaNote}`;
+                if (window.rpUpdateSyncProgress) window.rpUpdateSyncProgress(100, '✅ सिंक पूरा हो गया!', 'ok', `${_tCnt} टेस्ट • ${_pCnt} अभ्यास${_deltaNote}`);
                 if (typeof window.showToast === 'function') window.showToast(_msg);
               }
             } else if (!silent) {
@@ -9739,6 +9920,14 @@ window.__rpScrollResultTop = function () {
           const triggerAutoSync = () => {
             if (navigator.onLine !== false && window.rpSyncReportsToCloud) {
               try {
+                if (localStorage.getItem('rp_custom_tests_dirty_v1') && typeof window.rpSyncCustomTestsToCloud === 'function') {
+                  try {
+                    const _pCts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || [];
+                    window.rpSyncCustomTestsToCloud(_pCts, undefined, undefined, undefined, { silent: true, metaOnly: false }).then(r => {
+                      if (r && r.ok) try { localStorage.removeItem('rp_custom_tests_dirty_v1'); } catch (_) {}
+                    }).catch(() => {});
+                  } catch (_) {}
+                }
                 if (localStorage.getItem('rp_reports_dirty_at') || localStorage.getItem('rp_reports_deleted_v1')) {
                   window.rpSyncReportsToCloud();
                 }
@@ -18839,11 +19028,25 @@ window.__rpScrollResultTop = function () {
         }
         if (stEl) stEl.textContent = '⏳ टेस्ट सेव व क्लाउड सिंक हो रहा है...';
         let ctSyncRes = null;
-        if (window.rpSyncCustomTestsToCloud) ctSyncRes = await window.rpSyncCustomTestsToCloud(cts);
+        if (window.rpSyncCustomTestsToCloud) {
+          ctSyncRes = await window.rpSyncCustomTestsToCloud(cts, undefined, undefined, undefined, { silent: false, metaOnly: false });
+        }
+        if (ctSyncRes && ctSyncRes.ok) {
+          try { localStorage.removeItem('rp_custom_tests_dirty_v1'); } catch (e) {}
+          if (typeof window.saveProgressToCloud === 'function') {
+            window.saveProgressToCloud().catch(() => {});
+          }
+        } else {
+          try { localStorage.setItem('rp_custom_tests_dirty_v1', String(Date.now())); } catch (e) {}
+        }
 
         const totalQs = createdTests.reduce((s, t) => s + t.questions.length, 0);
         const syncErrCode = ctSyncRes && ctSyncRes.error ? (ctSyncRes.error.code || ctSyncRes.error.message || '') : '';
-        const ctSyncLbl = (ctSyncRes && ctSyncRes.offline) ? '📴 ऑफलाइन (लोकल सेव)' : (ctSyncRes && ctSyncRes.error ? `⚠️ सिंक त्रुटि${syncErrCode ? ' (' + syncErrCode + ')' : ''}` : '☁️ क्लाउड सिंक: हो गया');
+        const ctSyncLbl = (ctSyncRes && ctSyncRes.ok)
+          ? '☁️ क्लाउड सिंक: हो गया'
+          : ((ctSyncRes && ctSyncRes.offline)
+              ? '📴 ऑफलाइन (ऑनलाइन होते ही सिंक होगा)'
+              : (ctSyncRes && ctSyncRes.error ? `⚠️ सिंक त्रुटि${syncErrCode ? ' (' + syncErrCode + ')' : ''}` : '⚠️ सिंक अधूरा (दोबारा प्रयास करें)'));
         if (createdTests.length && typeof state !== 'undefined') {
           state.categoryFilter = createdTests[0].category;
           state.subjectFilter = createdTests[0].subject;
@@ -22303,7 +22506,7 @@ window.__rpScrollResultTop = function () {
         try { delIds = JSON.parse(localStorage.getItem('rp_custom_tests_deleted_v1') || '[]') || []; } catch (err) {}
         if (!delIds.includes(tid)) delIds.push(tid);
         try { localStorage.setItem('rp_custom_tests_deleted_v1', JSON.stringify(delIds)); } catch (err) {}
-        if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(nextCts);
+        if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(nextCts, delIds, undefined, undefined, { silent: false, metaOnly: false });
         if (window.showToast) window.showToast('🗑️ टेस्ट हटा दिया गया');
         if (typeof window.rpRefreshAllViews === 'function') window.rpRefreshAllViews();
         else window.renderNtpcSection();
@@ -24489,7 +24692,11 @@ document.documentElement.classList.remove('overflow-hidden');
     if (typeof window.rpEnsureDynamicMiniTests === 'function') {
       try { window.rpEnsureDynamicMiniTests(); } catch (_) {}
     }
-    if (typeof window.renderHome === 'function') {
+    const _miniBusy = ['testView', 'resultView', 'reviewPageView'].some(id => {
+      const el = document.getElementById(id);
+      return el && !el.classList.contains('hidden');
+    });
+    if (!_miniBusy && !document.getElementById('homeView')?.classList.contains('hidden') && typeof window.renderHome === 'function') {
       try { window.renderHome(); } catch (_) {}
     }
     if (showMsg) {
@@ -25599,8 +25806,14 @@ document.documentElement.classList.remove('overflow-hidden');
       } else if (!mergeWithCurrent) {
         try { localStorage.removeItem('rrb_ntpc_2026_prog_v1'); } catch (e) {}
       }
-      if (typeof renderHome === 'function') renderHome();
-      if (typeof window.renderNtpcSection === 'function') window.renderNtpcSection();
+      const _inTestOrRes = ['testView', 'resultView', 'reviewPageView', 'adminPanelView'].some(id => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains('hidden');
+      });
+      if (!_inTestOrRes && !document.getElementById('homeView')?.classList.contains('hidden')) {
+        if (typeof renderHome === 'function') renderHome();
+        if (typeof window.renderNtpcSection === 'function') window.renderNtpcSection();
+      }
       return true;
     } catch (e) {
       console.warn('Apply snapshot error:', e);
@@ -26762,6 +26975,88 @@ document.documentElement.classList.remove('overflow-hidden');
         window.rpRefreshBoxDatalist();
       }, 120);
     }
+  });
+})();
+</script>
+<script>
+// --- Universal Debounced Auto-Sync Watcher (ensures ANY change syncs to cloud automatically) ---
+(function() {
+  if (window.__rpUniversalSyncWatcherBound) return;
+  window.__rpUniversalSyncWatcherBound = true;
+  const USER_KEYS = new Set([
+    'rrb-prep-v2', 'rrb_sci_mock_20_35_v1', 'rrb_ntpc_2026_prog_v1',
+    'rp_groupd_70d_plan_v2', 'rp_daily_routine_v1', 'rp_custom_mix_history_v1',
+    'rp_rev_reattempt_v1', 'rp_test_lang_v1', 'rp_cat_neg_mode_v1',
+    'rrb_sci_theme', 'rrb_sci_fontsize'
+  ]);
+  const MEDIA_KEYS = new Set([
+    'rp_custom_tests_v1', 'rp_custom_tests_deleted_v1',
+    'rp_custom_categories_v1', 'rp_custom_categories_deleted_v1',
+    'rp_custom_subjects_v1', 'rp_category_order_v1', 'rp_category_overrides_v1',
+    'rp_subject_order_v1', 'rp_test_order_v1', 'rp_test_overrides_v1',
+    'rp_box_order_v1', 'rp_box_titles_v1', 'rp_section_timers_v1',
+    'rp_question_edits_v1', 'rp_admin_config_v1'
+  ]);
+  let _userTimer = null;
+  let _mediaTimer = null;
+
+  function scheduleUserSync() {
+    clearTimeout(_userTimer);
+    _userTimer = setTimeout(() => {
+      if (navigator.onLine === false) {
+        try { _origSet.call(localStorage, 'rp_offline_dirty', String(Date.now())); } catch (_) {}
+        return;
+      }
+      if (typeof window.saveProgressToCloud === 'function') {
+        try { Promise.resolve(window.saveProgressToCloud()).catch(() => {}); } catch (_) {}
+      }
+    }, 1500);
+  }
+
+  function scheduleMediaSync() {
+    try { _origSet.call(localStorage, 'rp_custom_tests_dirty_v1', String(Date.now())); } catch (_) {}
+    clearTimeout(_mediaTimer);
+    _mediaTimer = setTimeout(() => {
+      if (navigator.onLine === false) return;
+      if (typeof window.rpSyncCustomTestsToCloud === 'function') {
+        try {
+          let cts = [];
+          try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (_) {}
+          Promise.resolve(window.rpSyncCustomTestsToCloud(cts, undefined, undefined, undefined, { silent: true, metaOnly: false }))
+            .then(res => {
+              if (res && res.ok) {
+                try { localStorage.removeItem('rp_custom_tests_dirty_v1'); } catch (_) {}
+              }
+            }).catch(() => {});
+        } catch (_) {}
+      }
+    }, 1800);
+  }
+
+  const _origSet = localStorage.setItem;
+  localStorage.setItem = function(key, val) {
+    let oldVal = null;
+    try { oldVal = localStorage.getItem(key); } catch (_) {}
+    const res = _origSet.call(this, key, val);
+    try {
+      const k = String(key || '');
+      const sVal = String(val);
+      if (oldVal !== sVal && !window.__rpApplyingCloud) {
+        if (USER_KEYS.has(k)) {
+          scheduleUserSync();
+        } else if (MEDIA_KEYS.has(k)) {
+          scheduleMediaSync();
+        }
+      }
+    } catch (_) {}
+    return res;
+  };
+
+  window.addEventListener('online', () => {
+    try {
+      if (localStorage.getItem('rp_offline_dirty')) scheduleUserSync();
+      if (localStorage.getItem('rp_custom_tests_dirty_v1')) scheduleMediaSync();
+    } catch (_) {}
   });
 })();
 </script>
