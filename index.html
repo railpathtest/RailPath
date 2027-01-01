@@ -8115,6 +8115,7 @@ window.__rpScrollResultTop = function () {
         let customSubjs = []; try { customSubjs = JSON.parse(localStorage.getItem('rp_custom_subjects_v1') || '[]') || []; } catch (e) {}
         let boxTitles = {}; try { boxTitles = JSON.parse(localStorage.getItem('rp_box_titles_v1') || '{}') || {}; } catch (e) {}
         let boxTitlesUpdatedAt = 0; try { boxTitlesUpdatedAt = Number(localStorage.getItem('rp_box_titles_ts_v1') || 0) || 0; } catch (e) {}
+        let subFolderOrder = {}; try { subFolderOrder = JSON.parse(localStorage.getItem('rp_subfolder_order_v1') || '{}') || {}; } catch (e) {}
         let boxOrder = {}; try { boxOrder = JSON.parse(localStorage.getItem('rp_box_order_v1') || '{}') || {}; } catch (e) {}
         let boxOrderUpdatedAt = 0; try { boxOrderUpdatedAt = Number(localStorage.getItem('rp_box_order_ts_v1') || 0) || 0; } catch (e) {}
         if (Array.isArray(window.__rpMemCustomSubjs)) {
@@ -8127,7 +8128,7 @@ window.__rpScrollResultTop = function () {
         const rawTests = Array.isArray(customTests) ? customTests : [];
         const cleanTests = metaOnly ? [] : JSON.parse(JSON.stringify(rawTests)).map(t => (typeof window.__rpNormalizeCustomTest === 'function' ? window.__rpNormalizeCustomTest(t) : t));
         const nowTs = Date.now();
-        const baseMeta = { categories: cats, deletedCatIds: delCats, categoryOverrides: catOv, categoryOrder: catOrd, testOverrides: testOv, testOrder: testOrd, subjectOrder: subjOrd, customSubjects: customSubjs, boxTitles: boxTitles, boxTitlesUpdatedAt: boxTitlesUpdatedAt, boxOrder: boxOrder, boxOrderUpdatedAt: boxOrderUpdatedAt, updatedAt: nowTs };
+        const baseMeta = { categories: cats, deletedCatIds: delCats, categoryOverrides: catOv, categoryOrder: catOrd, testOverrides: testOv, testOrder: testOrd, subjectOrder: subjOrd, customSubjects: customSubjs, subFolderOrder: subFolderOrder, boxTitles: boxTitles, boxTitlesUpdatedAt: boxTitlesUpdatedAt, boxOrder: boxOrder, boxOrderUpdatedAt: boxOrderUpdatedAt, updatedAt: nowTs };
         if (Array.isArray(deletedIds)) baseMeta.deletedIds = deletedIds;
         const cleanMeta = JSON.parse(JSON.stringify(baseMeta));
         const _rpWriteWithRetry = async (writeFn, timeoutMs, label) => {
@@ -8736,6 +8737,11 @@ window.__rpScrollResultTop = function () {
                 let localSOrd = {};
                 try { localSOrd = JSON.parse(localStorage.getItem('rp_subject_order_v1') || '{}') || {}; } catch (e) {}
                 localStorage.setItem('rp_subject_order_v1', JSON.stringify(Object.assign({}, ctData.subjectOrder, localSOrd)));
+              }
+              if (ctData.subFolderOrder && typeof ctData.subFolderOrder === 'object') {
+                let localSFO = {};
+                try { localSFO = JSON.parse(localStorage.getItem('rp_subfolder_order_v1') || '{}') || {}; } catch (e) {}
+                localStorage.setItem('rp_subfolder_order_v1', JSON.stringify(Object.assign({}, ctData.subFolderOrder, localSFO)));
               }
               if (ctData.boxTitles && typeof ctData.boxTitles === 'object') {
                 let localBT = {};
@@ -11958,20 +11964,21 @@ window.__rpScrollResultTop = function () {
 </div>
 </div>
 <!-- Admin Tabs -->
-<div class="flex flex-wrap gap-2">
-<button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="pdf" type="button">📄 PDF मैनेजर</button>
-<button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="notice" type="button">📢 होम नोटिस</button>
-<button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="reports" type="button">🚩 रिपोर्ट्स (<span id="adminReportCountBadge">0</span>)</button>
-<button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="feedback" type="button">💬 हेल्प डेस्क (<span id="admFeedbackCountBadge">0</span>)</button>
-<button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="print" type="button">🖨️ प्रिंट / PDF पेपर</button>
-<button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="tests" type="button">➕ टेस्ट बनाएँ / अपलोड</button>
-<button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="undo" type="button">↩️ Undo (<span id="admUndoTabBadge">0</span>)</button>
-<button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="testlist" type="button">🗂️ कैटेगरी / फ़ोल्डर / टेस्ट</button>
-<button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="studylinks" type="button">📚 स्टडी लिंक्स</button>
-<button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="stats" type="button">📊 एनालिटिक्स</button>
-<button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="settings" type="button">⚙️ ऐप व सुरक्षा</button>
-<button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="users" type="button">👥 लॉग-इन यूज़र्स (<span id="admUsersCountBadge">2</span>)</button>
-<button class="admin-tab-btn px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="backup" type="button">💾 बैकअप / रीस्टोर</button>
+<div class="flex flex-nowrap overflow-x-auto no-scrollbar gap-2 pb-1" style="-webkit-overflow-scrolling:touch;">
+<button class="admin-tab-btn shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="tests" type="button">➕ टेस्ट बनाएँ / अपलोड</button>
+<button class="admin-tab-btn shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="testlist" type="button">🗂️ कैटेगरी / फ़ोल्डर / टेस्ट</button>
+<button class="admin-tab-btn shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="secpalette" type="button">🧩 सेक्शन पैलेट</button>
+<button class="admin-tab-btn shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="undo" type="button">↩️ Undo (<span id="admUndoTabBadge">0</span>)</button>
+<button class="admin-tab-btn shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="notice" type="button">📢 होम नोटिस</button>
+<button class="admin-tab-btn shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="studylinks" type="button">📚 स्टडी लिंक्स</button>
+<button class="admin-tab-btn shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="pdf" type="button">📄 PDF मैनेजर</button>
+<button class="admin-tab-btn shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="print" type="button">🖨️ प्रिंट / PDF पेपर</button>
+<button class="admin-tab-btn shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="reports" type="button">🚩 रिपोर्ट्स (<span id="adminReportCountBadge">0</span>)</button>
+<button class="admin-tab-btn shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="feedback" type="button">💬 हेल्प डेस्क (<span id="admFeedbackCountBadge">0</span>)</button>
+<button class="admin-tab-btn shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="stats" type="button">📊 एनालिटिक्स</button>
+<button class="admin-tab-btn shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="users" type="button">👥 लॉग-इन यूज़र्स (<span id="admUsersCountBadge">2</span>)</button>
+<button class="admin-tab-btn shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="backup" type="button">💾 बैकअप / रीस्टोर</button>
+<button class="admin-tab-btn shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer" data-admin-tab="settings" type="button">⚙️ ऐप व सुरक्षा</button>
 </div>
 
 <!-- Tab 1B: PDF Manager (Inline inside Admin Panel) -->
@@ -12103,7 +12110,7 @@ window.__rpScrollResultTop = function () {
   </div>
 </section>
 <!-- Tab: Create Test, Bulk Upload & Direct Question Search/Edit -->
-<section class="space-y-3 hidden" id="adminTabTests">
+<section class="space-y-3" id="adminTabTests">
 <div class="flex flex-wrap gap-1.5 bg-slate-100 p-1.5 rounded-2xl border border-slate-200" id="admTestsSubTabs">
 <button class="adm-subtab-btn px-3 py-1.5 rounded-xl bg-white text-indigo-700 shadow-xs text-xs font-bold cursor-pointer" data-subtab-group="tests" data-subtab-target="admSubPanelJson" type="button">📤 टेस्ट अपलोड (JSON / CSV / HTML)</button>
 <button class="adm-subtab-btn px-3 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 text-xs font-bold cursor-pointer" data-subtab-group="tests" data-subtab-target="admSubPanelUploaded" type="button">📋 अपलोड किए गए</button>
@@ -12403,23 +12410,35 @@ window.__rpScrollResultTop = function () {
 <div class="hidden bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3" data-subtab-panel="manage" id="admHierarchyManagerCard">
   <div class="flex items-center justify-between gap-2 flex-wrap">
     <div>
-      <h4 class="font-bold text-slate-800 text-xs sm:text-sm">🧩 Sub-category / फ़ोल्डर / टॉपिक ग्रुप मैनेजमेंट</h4>
-      <p class="text-[11px] text-slate-500">किसी भी लेवल को यहीं से जोड़ें, Rename (Edit) करें या हटाएँ — बदलाव सभी संबंधित टेस्ट पर तुरंत लागू होगा।</p>
+      <h4 class="font-bold text-slate-800 text-xs sm:text-sm">🧩 Exam Category → Sub-category → Folder → Group / Topic</h4>
+      <p class="text-[11px] text-slate-500">सभी 4 लेवल को इसी क्रम में देखें, जोड़ें, Rename (Edit) करें या हटाएँ — <b>विषयवार मिनी टेस्ट</b> Sub-category और उसके अंदर के विषय फ़ोल्डर भी यहीं मिलेंगे।</p>
     </div>
   </div>
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs">
     <div class="space-y-1">
-      <label for="admHierCatSel" class="block text-[10px] font-bold text-slate-600">1. Exam Category चुनें</label>
-      <select id="admHierCatSel" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold"></select>
+      <label for="admHierCatSel" class="block text-[10px] font-bold text-slate-600">1️⃣ Exam Category</label>
+      <select id="admHierCatSel" class="w-full px-2.5 py-2 sm:py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold"></select>
     </div>
     <div class="space-y-1">
-      <label for="admHierSubjSel" class="block text-[10px] font-bold text-slate-600">2. Sub-category फ़िल्टर</label>
-      <select id="admHierSubjSel" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold"></select>
+      <label for="admHierSubjSel" class="block text-[10px] font-bold text-slate-600">2️⃣ Sub-category</label>
+      <select id="admHierSubjSel" class="w-full px-2.5 py-2 sm:py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold"></select>
     </div>
     <div class="space-y-1">
-      <label for="admHierSfSel" class="block text-[10px] font-bold text-slate-600">3. फ़ोल्डर फ़िल्टर</label>
-      <select id="admHierSfSel" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold"></select>
+      <label for="admHierSfSel" class="block text-[10px] font-bold text-slate-600">3️⃣ Folder (फ़ोल्डर)</label>
+      <select id="admHierSfSel" class="w-full px-2.5 py-2 sm:py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold"></select>
     </div>
+    <div class="space-y-1">
+      <label for="admHierGrpSel" class="block text-[10px] font-bold text-slate-600">4️⃣ Group / Topic</label>
+      <select id="admHierGrpSel" class="w-full px-2.5 py-2 sm:py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold"></select>
+    </div>
+    <div class="space-y-1">
+      <label for="admHierDateSel" class="block text-[10px] font-bold text-slate-600">5️⃣ Date (तिथि)</label>
+      <select id="admHierDateSel" class="w-full px-2.5 py-2 sm:py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold"></select>
+    </div>
+  </div>
+  <div class="flex items-center justify-between gap-2 flex-wrap text-[11px] bg-white border border-slate-200 rounded-lg px-2.5 py-1.5">
+    <span id="admHierMatchCount" class="font-bold text-indigo-700">📊 सभी फ़िल्टर लागू</span>
+    <button type="button" id="admHierResetFiltersBtn" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">↺ फ़िल्टर रीसेट करें</button>
   </div>
   <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
     <!-- Level 2: Sub-categories -->
@@ -12576,16 +12595,21 @@ window.__rpScrollResultTop = function () {
 
   <div class="divide-y divide-slate-100 text-xs max-h-96 overflow-y-auto" id="admCustomTestsList"><div class="py-4 text-center text-slate-400">इस फ़िल्टर में कोई टेस्ट नहीं मिला।</div></div>
 
-<div class="pt-3 mt-2 border-t border-slate-200 space-y-2" id="admBoxGroupsManager">
-  <div class="flex items-center justify-between gap-2 flex-wrap">
-    <h5 class="font-bold text-slate-800 text-xs">📅 परीक्षा तिथि / टॉपिक ग्रुप (ऊपर / नीचे व Rename)</h5>
-    <span class="text-[10px] text-slate-500">होम पेज के ग्रुप बॉक्स का नाम व क्रम बदलें</span>
-  </div>
-  <div id="admBoxGroupsList" class="divide-y divide-slate-100 text-xs max-h-96 overflow-y-auto">
-    <div class="py-2 text-center text-slate-400">इस श्रेणी में कोई ग्रुप बॉक्स नहीं है।</div>
-  </div>
 </div>
-</div>
+</section>
+<!-- Tab: Section-wise Question Palette -->
+<section class="hidden space-y-4" id="adminTabSecPalette">
+  <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+    <div class="flex items-start justify-between gap-2 flex-wrap">
+      <div>
+        <h3 class="font-bold text-slate-900 text-sm">🧩 सेक्शन-वाइज़ Question Palette (Full Length Test)</h3>
+        <p class="text-xs text-slate-500 mt-0.5">जिस Exam Category में ON होगा, उसके 50+ प्रश्न (2+ सेक्शन) वाले Full Length Test में Question Palette सेक्शन-वाइज़ ग्रुप व रेंज (जैसे 1–25, 26–55) के साथ दिखेगा।</p>
+      </div>
+      <button type="button" id="admSecPaletteSaveBtn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shrink-0">💾 सेव करें</button>
+    </div>
+    <div class="flex flex-wrap gap-2.5 text-xs font-semibold text-slate-700 pt-1" id="admSecWiseCatsWrap"></div>
+    <p id="admSecPaletteStatus" class="text-[11px] font-semibold text-emerald-700 min-h-[1rem]"></p>
+  </div>
 </section>
 <!-- Tab: Study Material & Video Links -->
 <section class="hidden space-y-4" id="adminTabStudyLinks">
@@ -12690,11 +12714,6 @@ window.__rpScrollResultTop = function () {
 <label class="flex items-center gap-1.5 cursor-pointer"><input checked="" class="adm-vis-cat w-4 h-4 accent-indigo-600" type="checkbox" value="pyq"/> 📚 PYQ</label>
 <label class="flex items-center gap-1.5 cursor-pointer"><input checked="" class="adm-vis-cat w-4 h-4 accent-indigo-600" type="checkbox" value="notes"/> 📖 Class Notes</label>
 </div>
-<div class="mt-3 pt-3 border-t border-slate-200/70">
-<div class="text-xs font-bold text-slate-800 mb-1">🧩 सेक्शन-वाइज़ Question Palette (Full Length Test)</div>
-<p class="text-[11px] text-slate-500 mb-2">जिस Exam Category में ON होगा, उसके 50+ प्रश्न (2+ सेक्शन) वाले Full Length Test में Question Palette सेक्शन-वाइज़ ग्रुप व रेंज (जैसे 1–25, 26–55) के साथ दिखेगा।</p>
-<div class="flex flex-wrap gap-2 text-xs font-semibold text-slate-700" id="admSecWiseCatsWrap"></div>
-</div>
 </div>
 <div class="flex flex-wrap gap-4 text-xs font-semibold text-slate-700">
 <label class="flex items-center gap-1.5 cursor-pointer"><input checked="" class="w-4 h-4 accent-indigo-600" id="admFlagPractice" type="checkbox"/> 📖 अभ्यास मोड चालू</label>
@@ -12763,7 +12782,7 @@ window.__rpScrollResultTop = function () {
 </div>
 </section>
 <!-- Tab 6: Backup & Restore -->
-<section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-4" id="adminTabBackup">
+<section class="hidden bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-4" id="adminTabBackup">
 <div>
 <h3 class="font-bold text-slate-900 text-sm">💾 पूरा डेटा बैकअप एवं रीस्टोर (.json / .html)</h3>
 <p class="text-xs text-slate-600 mt-1">इसमें आपके सभी अपलोड किए गए PDFs, कस्टम टेस्ट/प्रश्न, श्रेणियाँ, होम नोटिस, रिपोर्ट्स, टेस्ट प्रोग्रेस और Syllabus Tracker डेटा शामिल रहता है। HTML बैकअप फ़ाइल को आप सीधे ब्राउज़र में खोलकर भी चला सकते हैं या यहाँ से रीस्टोर कर सकते हैं।</p>
@@ -16719,8 +16738,8 @@ window.__rpScrollResultTop = function () {
           if (typeof window.__rpRefreshCatBackupDropdown === 'function') window.__rpRefreshCatBackupDropdown();
           document.querySelectorAll('#adminPanelView .admin-tab-btn').forEach(b => {
             b.className = b === btn
-              ? 'admin-tab-btn px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-bold cursor-pointer'
-              : 'admin-tab-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer';
+              ? 'admin-tab-btn shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-bold cursor-pointer'
+              : 'admin-tab-btn shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer';
           });
           document.getElementById('adminTabHtml')?.classList.toggle('hidden', tab !== 'html');
           document.getElementById('adminTabPdf').classList.toggle('hidden', tab !== 'pdf');
@@ -16734,6 +16753,7 @@ window.__rpScrollResultTop = function () {
           document.getElementById('adminTabTestList')?.classList.toggle('hidden', tab !== 'testlist');
           document.getElementById('adminTabStudyLinks')?.classList.toggle('hidden', tab !== 'studylinks');
           document.getElementById('adminTabStats')?.classList.toggle('hidden', tab !== 'stats');
+          document.getElementById('adminTabSecPalette')?.classList.toggle('hidden', tab !== 'secpalette');
           document.getElementById('adminTabSettings')?.classList.toggle('hidden', tab !== 'settings');
           document.getElementById('adminTabPrint').classList.toggle('hidden', tab !== 'print');
           document.getElementById('adminTabUsers')?.classList.toggle('hidden', tab !== 'users');
@@ -19856,6 +19876,13 @@ window.__rpScrollResultTop = function () {
         emInp.value = emails.join(', ');
         uidInp.value = uids.join(', ');
         document.getElementById('admSettingsStatus').textContent = '✅ आपका ईमेल व UID जोड़ा गया! नीचे "सेव व सिंक करें" दबाएँ।';
+      });
+
+      document.getElementById('admSecPaletteSaveBtn')?.addEventListener('click', () => {
+        if (typeof collectAndSaveAdminSettings === 'function') collectAndSaveAdminSettings();
+        const st = document.getElementById('admSecPaletteStatus');
+        if (st) st.textContent = '✅ सेक्शन-वाइज़ Question Palette सेटिंग सेव हो गई!';
+        if (window.showToast) window.showToast('✅ सेक्शन-वाइज़ Question Palette सेटिंग सेव हो गई!');
       });
 
       function collectAndSaveAdminSettings(extraUpdates) {
@@ -27313,7 +27340,7 @@ document.documentElement.classList.remove('overflow-hidden');
   });
 
   // 2. Populate <datalist id="rpExistingBoxDatalist"> for Upload & Bulk Move
-  window.__rpCustomSubFolders = window.__rpCustomSubFolders || {};
+  try { window.__rpCustomSubFolders = Object.assign(JSON.parse(localStorage.getItem('rp_custom_subfolders_v1') || '{}') || {}, window.__rpCustomSubFolders || {}); } catch (e) { window.__rpCustomSubFolders = window.__rpCustomSubFolders || {}; }
   window.rpRefreshSubFolderSelect = function(catFilter, subjFilter, preferVal) {
     const sel = document.getElementById('admNewTestSubFolderSel');
     if (!sel) return;
@@ -27359,7 +27386,7 @@ document.documentElement.classList.remove('overflow-hidden');
     sel.value = chosen;
   };
 
-  window.__rpCustomTopicGroups = window.__rpCustomTopicGroups || {};
+  try { window.__rpCustomTopicGroups = Object.assign(JSON.parse(localStorage.getItem('rp_custom_topic_groups_v1') || '{}') || {}, window.__rpCustomTopicGroups || {}); } catch (e) { window.__rpCustomTopicGroups = window.__rpCustomTopicGroups || {}; }
   window.rpRefreshTopicGroupSelect = function(catFilter, subjFilter, preferVal) {
     const sel = document.getElementById('admNewTestGroupSel');
     const hiddenInp = document.getElementById('admNewTestDate');
@@ -27500,6 +27527,7 @@ document.documentElement.classList.remove('overflow-hidden');
       window.__rpCustomSubFolders[scopeKey] = window.__rpCustomSubFolders[scopeKey] || [];
       if (!window.__rpCustomSubFolders[scopeKey].some(x => String(x).toLowerCase() === raw.toLowerCase())) {
         window.__rpCustomSubFolders[scopeKey].push(raw);
+        try { localStorage.setItem('rp_custom_subfolders_v1', JSON.stringify(window.__rpCustomSubFolders)); } catch (e) {}
       }
       if (inp) inp.value = '';
       document.getElementById('admNewSubFolderBox')?.classList.add('hidden');
@@ -27530,6 +27558,7 @@ document.documentElement.classList.remove('overflow-hidden');
       window.__rpCustomTopicGroups[scopeKey] = window.__rpCustomTopicGroups[scopeKey] || [];
       if (!window.__rpCustomTopicGroups[scopeKey].some(x => String(x).toLowerCase() === raw.toLowerCase())) {
         window.__rpCustomTopicGroups[scopeKey].push(raw);
+        try { localStorage.setItem('rp_custom_topic_groups_v1', JSON.stringify(window.__rpCustomTopicGroups)); } catch (e) {}
       }
       if (inp) inp.value = '';
       document.getElementById('admNewGroupBox')?.classList.add('hidden');
@@ -27775,6 +27804,8 @@ document.documentElement.classList.remove('overflow-hidden');
     const catSel = document.getElementById('admHierCatSel');
     const subjSel = document.getElementById('admHierSubjSel');
     const sfSel = document.getElementById('admHierSfSel');
+    const grpSel = document.getElementById('admHierGrpSel');
+    const dateSel = document.getElementById('admHierDateSel');
     const subjListEl = document.getElementById('admHierSubjList');
     const sfListEl = document.getElementById('admHierSfList');
     const grpListEl = document.getElementById('admHierGrpList');
@@ -27787,15 +27818,21 @@ document.documentElement.classList.remove('overflow-hidden');
     const activeCat = catSel.value || (cats[0] && cats[0].id) || 'sm';
 
     const allTd = (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) ? TESTS_DATA : [];
-    const catTests = allTd.filter(t => t && !t._isDynamicMini && String(t.category || '') === activeCat);
+    const catAllTests = allTd.filter(t => t && String(t.category || '') === activeCat);
+    const catTests = catAllTests.filter(t => !t._isDynamicMini);
+    const catMiniTests = catAllTests.filter(t => t._isDynamicMini || _miniSet.has(String(t.subject || '').trim().toLowerCase()));
+    const MINI_SUBCAT_LABEL = 'विषयवार मिनी टेस्ट';
 
-    // 2. Sub-categories
+    // 2. Sub-categories (includes विषयवार मिनी टेस्ट when present)
     const subjCounts = new Map();
     catTests.forEach(t => {
       const s = String(t.subject || '').trim();
       if (!s || _miniSet.has(s.toLowerCase())) return;
       subjCounts.set(s, (subjCounts.get(s) || 0) + 1);
     });
+    if (catMiniTests.length > 0) {
+      subjCounts.set(MINI_SUBCAT_LABEL, catMiniTests.length);
+    }
     let customSubjs = [];
     try { customSubjs = JSON.parse(localStorage.getItem('rp_custom_subjects_v1') || '[]') || []; } catch (e) {}
     customSubjs.forEach(cs => {
@@ -27803,7 +27840,15 @@ document.documentElement.classList.remove('overflow-hidden');
       const clean = String(nm || '').trim();
       if (clean && !_miniSet.has(clean.toLowerCase()) && !subjCounts.has(clean)) subjCounts.set(clean, 0);
     });
+    let subjOrdMap = {};
+    try { subjOrdMap = JSON.parse(localStorage.getItem('rp_subject_order_v1') || '{}') || {}; } catch (e) {}
+    const savedSubjOrd = Array.isArray(subjOrdMap[activeCat]) ? subjOrdMap[activeCat] : [];
     const subjArr = Array.from(subjCounts.keys());
+    if (savedSubjOrd.length) {
+      const idxM = new Map();
+      savedSubjOrd.forEach((k, i) => idxM.set(String(k || '').toLowerCase(), i));
+      subjArr.sort((a, b) => (idxM.has(a.toLowerCase()) ? idxM.get(a.toLowerCase()) : 9999) - (idxM.has(b.toLowerCase()) ? idxM.get(b.toLowerCase()) : 9999));
+    }
 
     const prevSubj = subjSel.value;
     subjSel.innerHTML = '<option value="__all__">सभी Sub-category</option>'
@@ -27811,23 +27856,45 @@ document.documentElement.classList.remove('overflow-hidden');
     if (prevSubj && (prevSubj === '__all__' || subjArr.includes(prevSubj))) subjSel.value = prevSubj;
     const activeSubj = subjSel.value || '__all__';
 
-    subjListEl.innerHTML = subjArr.length ? subjArr.map(s => `
-      <div class="py-1.5 flex items-center justify-between gap-1">
+    const renderHierActions = (kind, val, idx, len, allowMove) => `
+      <div class="flex items-center gap-1 shrink-0 flex-wrap justify-end">
+        <button type="button" data-hier-act="up-${kind}" data-hier-val="${escH(val)}" ${idx === 0 ? 'disabled' : ''} class="px-1.5 py-1 sm:py-0.5 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 text-[11px] font-bold cursor-pointer" title="ऊपर / आगे">⬆️</button>
+        <button type="button" data-hier-act="down-${kind}" data-hier-val="${escH(val)}" ${idx === len - 1 ? 'disabled' : ''} class="px-1.5 py-1 sm:py-0.5 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 text-[11px] font-bold cursor-pointer" title="नीचे / पीछे">⬇️</button>
+        <button type="button" data-hier-act="rename-${kind}" data-hier-val="${escH(val)}" class="px-2 py-1 sm:px-1.5 sm:py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold cursor-pointer" title="Rename / Edit">✏️</button>
+        ${allowMove ? `<button type="button" data-hier-act="move-${kind}" data-hier-val="${escH(val)}" class="px-2 py-1 sm:px-1.5 sm:py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 text-[11px] font-bold cursor-pointer" title="Move करें">↗️</button>` : ''}
+        <button type="button" data-hier-act="del-${kind}" data-hier-val="${escH(val)}" class="px-2 py-1 sm:px-1.5 sm:py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer" title="हटाएँ">🗑️</button>
+      </div>`;
+
+    const shownSubjArr = activeSubj === '__all__' ? subjArr : subjArr.filter(s => s === activeSubj);
+    subjListEl.innerHTML = shownSubjArr.length ? shownSubjArr.map((s, idx) => `
+      <div class="py-1.5 flex items-center justify-between gap-1.5 flex-wrap" data-hier-row="subj" data-hier-val="${escH(s)}">
         <div class="min-w-0 truncate"><b class="text-slate-800">${escH(s)}</b> <span class="text-slate-400">(${subjCounts.get(s)})</span></div>
-        <div class="flex items-center gap-1 shrink-0">
-          <button type="button" data-hier-act="rename-subj" data-hier-val="${escH(s)}" class="px-2.5 py-1.5 sm:px-1.5 sm:py-0.5 rounded-lg sm:rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs sm:text-[11px] font-bold cursor-pointer" title="Rename">✏️</button>
-          <button type="button" data-hier-act="del-subj" data-hier-val="${escH(s)}" class="px-2.5 py-1.5 sm:px-1.5 sm:py-0.5 rounded-lg sm:rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-[11px] font-bold cursor-pointer" title="हटाएँ">🗑️</button>
-        </div>
+        ${renderHierActions('subj', s, idx, shownSubjArr.length, s !== MINI_SUBCAT_LABEL)}
       </div>`).join('') : '<div class="py-2 text-center text-slate-400">कोई Sub-category नहीं</div>';
 
-    // 3. Inner Folders (subFolder)
-    const subjFiltered = activeSubj === '__all__' ? catTests : catTests.filter(t => String(t.subject || '').trim().toLowerCase() === activeSubj.toLowerCase());
+    // 3. Inner Folders (for विषयवार मिनी टेस्ट -> show its subject folders; for others -> show subFolder)
+    const isMiniSelected = activeSubj === MINI_SUBCAT_LABEL;
+    const subjFiltered = activeSubj === '__all__'
+      ? catAllTests
+      : (isMiniSelected ? catMiniTests : catTests.filter(t => String(t.subject || '').trim().toLowerCase() === activeSubj.toLowerCase()));
     const sfCounts = new Map();
-    subjFiltered.forEach(t => {
-      const sf = String(t.subFolder || t.subfolder || '').trim();
-      if (!sf) return;
-      sfCounts.set(sf, (sfCounts.get(sf) || 0) + 1);
-    });
+    if (isMiniSelected) {
+      catMiniTests.forEach(t => {
+        const ms = String(t.subject || '').trim();
+        if (ms) sfCounts.set(ms, (sfCounts.get(ms) || 0) + 1);
+      });
+    } else {
+      subjFiltered.forEach(t => {
+        const sf = String(t.subFolder || t.subfolder || '').trim();
+        if (sf) sfCounts.set(sf, (sfCounts.get(sf) || 0) + 1);
+      });
+      if (activeSubj === '__all__' && catMiniTests.length > 0) {
+        catMiniTests.forEach(t => {
+          const ms = String(t.subject || '').trim();
+          if (ms) sfCounts.set(ms, (sfCounts.get(ms) || 0) + 1);
+        });
+      }
+    }
     const sfScopeKey = activeSubj === '__all__' ? null : `${activeCat}::${activeSubj.toLowerCase()}`;
     if (window.__rpCustomSubFolders) {
       Object.entries(window.__rpCustomSubFolders).forEach(([k, list]) => {
@@ -27839,7 +27906,16 @@ document.documentElement.classList.remove('overflow-hidden');
         }
       });
     }
+    let sfOrdMap = {};
+    try { sfOrdMap = JSON.parse(localStorage.getItem('rp_subfolder_order_v1') || '{}') || {}; } catch (e) {}
+    const sfOrdKey = `${activeCat}::${activeSubj.toLowerCase()}`;
+    const savedSfOrd = Array.isArray(sfOrdMap[sfOrdKey]) ? sfOrdMap[sfOrdKey] : [];
     const sfArr = Array.from(sfCounts.keys());
+    if (savedSfOrd.length) {
+      const idxM = new Map();
+      savedSfOrd.forEach((k, i) => idxM.set(String(k || '').toLowerCase(), i));
+      sfArr.sort((a, b) => (idxM.has(a.toLowerCase()) ? idxM.get(a.toLowerCase()) : 9999) - (idxM.has(b.toLowerCase()) ? idxM.get(b.toLowerCase()) : 9999));
+    }
 
     const prevSf = sfSel.value;
     sfSel.innerHTML = '<option value="__all__">सभी फ़ोल्डर</option>'
@@ -27847,17 +27923,20 @@ document.documentElement.classList.remove('overflow-hidden');
     if (prevSf && (prevSf === '__all__' || sfArr.includes(prevSf))) sfSel.value = prevSf;
     const activeSf = sfSel.value || '__all__';
 
-    sfListEl.innerHTML = sfArr.length ? sfArr.map(f => `
-      <div class="py-1.5 flex items-center justify-between gap-1">
+    const shownSfArr = activeSf === '__all__' ? sfArr : sfArr.filter(f => f === activeSf);
+    sfListEl.innerHTML = shownSfArr.length ? shownSfArr.map((f, idx) => `
+      <div class="py-1.5 flex items-center justify-between gap-1.5 flex-wrap" data-hier-row="sf" data-hier-val="${escH(f)}">
         <div class="min-w-0 truncate"><b class="text-slate-800">${escH(f)}</b> <span class="text-slate-400">(${sfCounts.get(f)})</span></div>
-        <div class="flex items-center gap-1 shrink-0">
-          <button type="button" data-hier-act="rename-sf" data-hier-val="${escH(f)}" class="px-2.5 py-1.5 sm:px-1.5 sm:py-0.5 rounded-lg sm:rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs sm:text-[11px] font-bold cursor-pointer" title="Rename">✏️</button>
-          <button type="button" data-hier-act="del-sf" data-hier-val="${escH(f)}" class="px-2.5 py-1.5 sm:px-1.5 sm:py-0.5 rounded-lg sm:rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-[11px] font-bold cursor-pointer" title="हटाएँ">🗑️</button>
-        </div>
+        ${renderHierActions('sf', f, idx, shownSfArr.length, true)}
       </div>`).join('') : '<div class="py-2 text-center text-slate-400">कोई अलग फ़ोल्डर नहीं</div>';
 
     // 4. Topic Groups (examDate)
-    const grpFiltered = activeSf === '__all__' ? subjFiltered : subjFiltered.filter(t => String(t.subFolder || t.subfolder || '').trim().toLowerCase() === activeSf.toLowerCase());
+    const grpFiltered = activeSf === '__all__'
+      ? subjFiltered
+      : subjFiltered.filter(t =>
+          String(t.subFolder || t.subfolder || '').trim().toLowerCase() === activeSf.toLowerCase() ||
+          ((isMiniSelected || activeSubj === '__all__') && String(t.subject || '').trim().toLowerCase() === activeSf.toLowerCase())
+        );
     const _extractGroupFromTitle = (t) => {
       const raw = String((t && t.titleHi) || (t && t.titleEn) || '').trim();
       const d1 = raw.match(/(\d{1,2}\/\d{1,2}\/\d{4})/);
@@ -27870,7 +27949,8 @@ document.documentElement.classList.remove('overflow-hidden');
     const _grpCanon = new Map();
     const addGrp = (name, inc) => {
       const clean = String(name || '').trim();
-      if (!clean || clean === '__other__') return;
+      const _lcChk = clean.toLowerCase();
+      if (!clean || _lcChk === '__other__' || _lcChk === '__cat__' || _lcChk === 'cat') return;
       const lc = clean.toLowerCase();
       const canon = _grpCanon.get(lc) || clean;
       if (!_grpCanon.has(lc)) _grpCanon.set(lc, canon);
@@ -27900,26 +27980,95 @@ document.documentElement.classList.remove('overflow-hidden');
         }
       });
     }
+    let grpOrdMap = {};
+    try { grpOrdMap = JSON.parse(localStorage.getItem('rp_box_order_v1') || '{}') || {}; } catch (e) {}
+    const grpOrdScope = (activeSubj !== '__all__' && activeSubj !== MINI_SUBCAT_LABEL) ? `${activeCat}::sub::${activeSubj.toLowerCase()}` : activeCat;
+    const savedGrpOrd = Array.isArray(grpOrdMap[grpOrdScope]) ? grpOrdMap[grpOrdScope] : [];
     const grpArr = Array.from(grpCounts.keys());
+    if (savedGrpOrd.length) {
+      const idxM = new Map();
+      savedGrpOrd.forEach((k, i) => {
+        const s = String(k || '');
+        const tail = s.includes('::') ? s.split('::').pop() : s;
+        idxM.set(s.toLowerCase(), i);
+        idxM.set(tail.toLowerCase(), i);
+      });
+      grpArr.sort((a, b) => (idxM.has(a.toLowerCase()) ? idxM.get(a.toLowerCase()) : 9999) - (idxM.has(b.toLowerCase()) ? idxM.get(b.toLowerCase()) : 9999));
+    }
 
-    grpListEl.innerHTML = grpArr.length ? grpArr.map(g => `
-      <div class="py-1.5 flex items-center justify-between gap-1">
+    // Populate 4️⃣ Group / Topic filter dropdown
+    const prevGrp = grpSel ? grpSel.value : '__all__';
+    if (grpSel) {
+      grpSel.innerHTML = '<option value="__all__">सभी Group / Topic</option>'
+        + grpArr.map(g => `<option value="${escH(g)}">${escH(g)}</option>`).join('');
+      grpSel.value = (prevGrp && (prevGrp === '__all__' || grpArr.includes(prevGrp))) ? prevGrp : '__all__';
+    }
+    const activeGrp = (grpSel && grpSel.value) ? grpSel.value : '__all__';
+
+    // Populate 5️⃣ Date filter dropdown (filtered by Category -> Sub-category -> Folder -> Group)
+    const datePool = activeGrp === '__all__'
+      ? grpFiltered
+      : grpFiltered.filter(t => {
+          const g = String(t.examDate || '').trim() || _extractGroupFromTitle(t);
+          return g.toLowerCase() === activeGrp.toLowerCase();
+        });
+    const dateSet = new Map();
+    datePool.forEach(t => {
+      const dt = _extractGroupFromTitle(t) || (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(String(t.examDate || '').trim()) ? String(t.examDate).trim() : '');
+      if (dt && !dateSet.has(dt.toLowerCase())) dateSet.set(dt.toLowerCase(), dt);
+    });
+    const dateArr = Array.from(dateSet.values());
+    const prevDate = dateSel ? dateSel.value : '__all__';
+    if (dateSel) {
+      dateSel.innerHTML = '<option value="__all__">सभी Date (तिथि)</option>'
+        + dateArr.map(d => `<option value="${escH(d)}">${escH(d)}</option>`).join('');
+      dateSel.value = (prevDate && (prevDate === '__all__' || dateArr.includes(prevDate))) ? prevDate : '__all__';
+    }
+    const activeDate = (dateSel && dateSel.value) ? dateSel.value : '__all__';
+
+    // Apply Group/Date filter to the visible Group / Topic list
+    const shownGrpArr = grpArr.filter(g => {
+      if (activeGrp !== '__all__' && g !== activeGrp) return false;
+      if (activeDate !== '__all__') {
+        const matchDt = datePool.some(t => {
+          const tg = String(t.examDate || '').trim() || _extractGroupFromTitle(t);
+          const td = _extractGroupFromTitle(t) || String(t.examDate || '').trim();
+          return tg.toLowerCase() === g.toLowerCase() && td.toLowerCase() === activeDate.toLowerCase();
+        });
+        return matchDt;
+      }
+      return true;
+    });
+
+    grpListEl.innerHTML = shownGrpArr.length ? shownGrpArr.map((g, idx) => `
+      <div class="py-1.5 flex items-center justify-between gap-1.5 flex-wrap" data-hier-row="grp" data-hier-val="${escH(g)}">
         <div class="min-w-0 truncate"><b class="text-slate-800">${escH(g)}</b> <span class="text-slate-400">(${grpCounts.get(g)})</span></div>
-        <div class="flex items-center gap-1 shrink-0">
-          <button type="button" data-hier-act="rename-grp" data-hier-val="${escH(g)}" class="px-2.5 py-1.5 sm:px-1.5 sm:py-0.5 rounded-lg sm:rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs sm:text-[11px] font-bold cursor-pointer" title="Rename">✏️</button>
-          <button type="button" data-hier-act="del-grp" data-hier-val="${escH(g)}" class="px-2.5 py-1.5 sm:px-1.5 sm:py-0.5 rounded-lg sm:rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-[11px] font-bold cursor-pointer" title="हटाएँ">🗑️</button>
-        </div>
+        ${renderHierActions('grp', g, idx, shownGrpArr.length, true)}
       </div>`).join('') : '<div class="py-2 text-center text-slate-400">कोई टॉपिक ग्रुप नहीं</div>';
+
+    const finalFilteredTests = activeDate === '__all__'
+      ? datePool
+      : datePool.filter(t => {
+          const td = _extractGroupFromTitle(t) || String(t.examDate || '').trim();
+          return td.toLowerCase() === activeDate.toLowerCase();
+        });
+    const cntEl = document.getElementById('admHierMatchCount');
+    if (cntEl) {
+      cntEl.textContent = `📊 मैचिंग टेस्ट: ${finalFilteredTests.length} • Sub-category: ${shownSubjArr.length} • Folder: ${shownSfArr.length} • Group: ${shownGrpArr.length}`;
+    }
   };
 
   document.addEventListener('change', (ev) => {
     const id = ev.target && ev.target.id;
-    if (id === 'admHierCatSel' || id === 'admHierSubjSel' || id === 'admHierSfSel') {
+    if (id === 'admHierCatSel' || id === 'admHierSubjSel' || id === 'admHierSfSel' || id === 'admHierGrpSel' || id === 'admHierDateSel') {
       if (id === 'admHierCatSel') {
-        const s = document.getElementById('admHierSubjSel'); if (s) s.value = '__all__';
-        const f = document.getElementById('admHierSfSel'); if (f) f.value = '__all__';
+        ['admHierSubjSel', 'admHierSfSel', 'admHierGrpSel', 'admHierDateSel'].forEach(x => { const e = document.getElementById(x); if (e) e.value = '__all__'; });
       } else if (id === 'admHierSubjSel') {
-        const f = document.getElementById('admHierSfSel'); if (f) f.value = '__all__';
+        ['admHierSfSel', 'admHierGrpSel', 'admHierDateSel'].forEach(x => { const e = document.getElementById(x); if (e) e.value = '__all__'; });
+      } else if (id === 'admHierSfSel') {
+        ['admHierGrpSel', 'admHierDateSel'].forEach(x => { const e = document.getElementById(x); if (e) e.value = '__all__'; });
+      } else if (id === 'admHierGrpSel') {
+        const d = document.getElementById('admHierDateSel'); if (d) d.value = '__all__';
       }
       window.rpRenderHierarchyManager();
     }
@@ -27929,6 +28078,11 @@ document.documentElement.classList.remove('overflow-hidden');
     const tgt = ev.target;
     if (!tgt || !tgt.closest) return;
 
+    if (tgt.closest('#admHierResetFiltersBtn')) {
+      ['admHierSubjSel', 'admHierSfSel', 'admHierGrpSel', 'admHierDateSel'].forEach(x => { const e = document.getElementById(x); if (e) e.value = '__all__'; });
+      window.rpRenderHierarchyManager();
+      return;
+    }
     if (tgt.closest('[data-subtab-target="admCatManagerCard"], [data-admin-tab="manage"]')) {
       setTimeout(() => window.rpRenderHierarchyManager(), 100);
       return;
@@ -27962,6 +28116,7 @@ document.documentElement.classList.remove('overflow-hidden');
       window.__rpCustomSubFolders[key] = window.__rpCustomSubFolders[key] || [];
       if (!window.__rpCustomSubFolders[key].some(x => String(x).toLowerCase() === clean.toLowerCase())) {
         window.__rpCustomSubFolders[key].push(clean);
+        try { localStorage.setItem('rp_custom_subfolders_v1', JSON.stringify(window.__rpCustomSubFolders)); } catch (e) {}
       }
       window.rpRenderHierarchyManager();
       if (typeof window.rpRefreshSubFolderSelect === 'function') window.rpRefreshSubFolderSelect();
@@ -27978,6 +28133,7 @@ document.documentElement.classList.remove('overflow-hidden');
       window.__rpCustomTopicGroups[key] = window.__rpCustomTopicGroups[key] || [];
       if (!window.__rpCustomTopicGroups[key].some(x => String(x).toLowerCase() === clean.toLowerCase())) {
         window.__rpCustomTopicGroups[key].push(clean);
+        try { localStorage.setItem('rp_custom_topic_groups_v1', JSON.stringify(window.__rpCustomTopicGroups)); } catch (e) {}
       }
       window.rpRenderHierarchyManager();
       if (typeof window.rpRefreshTopicGroupSelect === 'function') window.rpRefreshTopicGroupSelect();
@@ -27986,10 +28142,44 @@ document.documentElement.classList.remove('overflow-hidden');
     }
 
     const actBtn = tgt.closest('button[data-hier-act]');
-    if (!actBtn) return;
+    if (!actBtn || actBtn.disabled) return;
     const act = actBtn.getAttribute('data-hier-act');
     const oldVal = actBtn.getAttribute('data-hier-val') || '';
     if (!act || !oldVal) return;
+
+    // Handle Up / Down reorder for all 3 levels
+    const moveMatch = act.match(/^(up|down)-(subj|sf|grp)$/);
+    if (moveMatch) {
+      const dir = moveMatch[1] === 'up' ? -1 : 1;
+      const kind = moveMatch[2];
+      const listId = kind === 'subj' ? 'admHierSubjList' : (kind === 'sf' ? 'admHierSfList' : 'admHierGrpList');
+      const rows = Array.from(document.querySelectorAll(`#${listId} [data-hier-row="${kind}"]`)).map(r => r.getAttribute('data-hier-val') || '').filter(Boolean);
+      const idx = rows.indexOf(oldVal);
+      const tIdx = idx + dir;
+      if (idx < 0 || tIdx < 0 || tIdx >= rows.length) return;
+      const tmp = rows[idx]; rows[idx] = rows[tIdx]; rows[tIdx] = tmp;
+      try {
+        if (kind === 'subj') {
+          const m = JSON.parse(localStorage.getItem('rp_subject_order_v1') || '{}') || {};
+          m[activeCat] = rows;
+          localStorage.setItem('rp_subject_order_v1', JSON.stringify(m));
+        } else if (kind === 'sf') {
+          const m = JSON.parse(localStorage.getItem('rp_subfolder_order_v1') || '{}') || {};
+          m[`${activeCat}::${activeSubj.toLowerCase()}`] = rows;
+          localStorage.setItem('rp_subfolder_order_v1', JSON.stringify(m));
+        } else {
+          const m = JSON.parse(localStorage.getItem('rp_box_order_v1') || '{}') || {};
+          const sc = (activeSubj !== '__all__' && activeSubj !== 'विषयवार मिनी टेस्ट') ? `${activeCat}::sub::${activeSubj.toLowerCase()}` : activeCat;
+          m[sc] = rows.map(g => `${sc}::${g}`);
+          localStorage.setItem('rp_box_order_v1', JSON.stringify(m));
+          localStorage.setItem('rp_box_order_ts_v1', String(Date.now()));
+        }
+      } catch (e) {}
+      if (window.rpSyncCustomTestsToCloud) window.rpSyncCustomTestsToCloud(undefined, undefined, undefined, undefined, { silent: true, metaOnly: true });
+      refreshAllAfterHierarchyChange();
+      if (window.showToast) window.showToast(`↕️ "${oldVal}" का क्रम अपडेट हो गया!`);
+      return;
+    }
 
     let ov = {};
     try { ov = JSON.parse(localStorage.getItem('rp_test_overrides_v1') || '{}') || {}; } catch (e) {}
@@ -27997,6 +28187,71 @@ document.documentElement.classList.remove('overflow-hidden');
     try { cts = JSON.parse(localStorage.getItem('rp_custom_tests_v1') || '[]') || []; } catch (e) {}
     const allTd = (typeof TESTS_DATA !== 'undefined' && Array.isArray(TESTS_DATA)) ? TESTS_DATA : [];
     const oldLc = oldVal.toLowerCase();
+
+    // Handle Move (↗️) for Sub-category, Folder, and Topic Group
+    if (act === 'move-subj' || act === 'move-sf' || act === 'move-grp') {
+      const cats = getCatsList();
+      const catHint = cats.map(c => `${c.id} (${c.name || c.short || c.id})`).join('\n');
+      if (act === 'move-subj') {
+        const destCatRaw = window.prompt(`Sub-category "${oldVal}" को किस Exam Category ID में Move करें?\n\n${catHint}`, activeCat);
+        if (!destCatRaw || !destCatRaw.trim()) return;
+        const destCat = destCatRaw.trim();
+        let cnt = 0;
+        allTd.forEach(t => {
+          if (t && !t._isDynamicMini && String(t.category || '') === activeCat && String(t.subject || '').trim().toLowerCase() === oldLc) {
+            t.category = destCat;
+            ov[t.id] = Object.assign({}, ov[t.id] || {}, { category: destCat });
+            const ct = cts.find(x => x && x.id === t.id);
+            if (ct) ct.category = destCat;
+            cnt++;
+          }
+        });
+        persistChanges(cts, ov);
+        refreshAllAfterHierarchyChange();
+        if (window.showToast) window.showToast(`↗️ "${oldVal}" के ${cnt} टेस्ट "${destCat}" में Move हो गए!`);
+        return;
+      }
+      if (act === 'move-sf') {
+        const destSubj = window.prompt(`फ़ोल्डर "${oldVal}" को किस नई Sub-category / विषय में Move करें?`, activeSubj !== '__all__' ? activeSubj : '');
+        if (!destSubj || !destSubj.trim()) return;
+        const cleanSubj = destSubj.trim();
+        let cnt = 0;
+        allTd.forEach(t => {
+          if (!t || t._isDynamicMini || String(t.category || '') !== activeCat) return;
+          if (String(t.subFolder || t.subfolder || '').trim().toLowerCase() !== oldLc) return;
+          t.subject = cleanSubj;
+          t.subjectHi = cleanSubj;
+          ov[t.id] = Object.assign({}, ov[t.id] || {}, { subject: cleanSubj });
+          const ct = cts.find(x => x && x.id === t.id);
+          if (ct) { ct.subject = cleanSubj; ct.subjectHi = cleanSubj; }
+          cnt++;
+        });
+        persistChanges(cts, ov);
+        refreshAllAfterHierarchyChange();
+        if (window.showToast) window.showToast(`↗️ फ़ोल्डर "${oldVal}" के ${cnt} टेस्ट "${cleanSubj}" में Move हो गए!`);
+        return;
+      }
+      if (act === 'move-grp') {
+        const destSubj = window.prompt(`टॉपिक ग्रुप "${oldVal}" को किस Sub-category / विषय में Move करें?`, activeSubj !== '__all__' ? activeSubj : '');
+        if (!destSubj || !destSubj.trim()) return;
+        const cleanSubj = destSubj.trim();
+        let cnt = 0;
+        allTd.forEach(t => {
+          if (!t || t._isDynamicMini || String(t.category || '') !== activeCat) return;
+          if (String(t.examDate || '').trim().toLowerCase() !== oldLc) return;
+          t.subject = cleanSubj;
+          t.subjectHi = cleanSubj;
+          ov[t.id] = Object.assign({}, ov[t.id] || {}, { subject: cleanSubj });
+          const ct = cts.find(x => x && x.id === t.id);
+          if (ct) { ct.subject = cleanSubj; ct.subjectHi = cleanSubj; }
+          cnt++;
+        });
+        persistChanges(cts, ov);
+        refreshAllAfterHierarchyChange();
+        if (window.showToast) window.showToast(`↗️ ग्रुप "${oldVal}" के ${cnt} टेस्ट "${cleanSubj}" में Move हो गए!`);
+        return;
+      }
+    }
 
     if (act === 'rename-subj' || act === 'del-subj') {
       const isDel = act === 'del-subj';
@@ -28107,7 +28362,7 @@ document.documentElement.classList.remove('overflow-hidden');
     'rp_custom_categories_v1', 'rp_custom_categories_deleted_v1',
     'rp_custom_subjects_v1', 'rp_category_order_v1', 'rp_category_overrides_v1',
     'rp_subject_order_v1', 'rp_test_order_v1', 'rp_test_overrides_v1',
-    'rp_box_order_v1', 'rp_box_titles_v1', 'rp_section_timers_v1',
+    'rp_subfolder_order_v1', 'rp_custom_subfolders_v1', 'rp_custom_topic_groups_v1', 'rp_box_order_v1', 'rp_box_titles_v1', 'rp_section_timers_v1',
     'rp_question_edits_v1', 'rp_admin_config_v1'
   ]);
   let _userTimer = null;
