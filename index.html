@@ -12323,10 +12323,12 @@ window.__rpScrollResultTop = function () {
 
 <!-- Tab: Individual Test / Topic List, Reorder & Bulk Move -->
 <section class="space-y-3 hidden" id="adminTabTestList">
-<div class="flex flex-wrap gap-1.5 bg-slate-100 p-1.5 rounded-2xl border border-slate-200" id="admManageSubTabs">
-<button class="adm-subtab-btn px-3 py-1.5 rounded-xl bg-white text-indigo-700 shadow-xs text-xs font-bold cursor-pointer" data-subtab-group="manage" data-subtab-target="admSubPanelTests" type="button">📚 टेस्ट लिस्ट</button>
-<button class="adm-subtab-btn px-3 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 text-xs font-bold cursor-pointer" data-subtab-group="manage" data-subtab-target="admSubPanelFolders" type="button">📂 विषय / फ़ोल्डर</button>
-<button class="adm-subtab-btn px-3 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 text-xs font-bold cursor-pointer" data-subtab-group="manage" data-subtab-target="admCatManagerCard" type="button">🗂️ कैटेगरी</button>
+<div class="flex flex-nowrap overflow-x-auto no-scrollbar gap-1.5 bg-slate-100 p-1.5 rounded-2xl border border-slate-200" id="admManageSubTabs" style="-webkit-overflow-scrolling:touch;">
+<button class="adm-subtab-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl bg-white text-indigo-700 shadow-xs text-xs font-bold cursor-pointer" data-subtab-group="manage" data-subtab-target="admSubPanelTests" type="button">📚 टेस्ट लिस्ट</button>
+<button class="adm-subtab-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 text-xs font-bold cursor-pointer" data-subtab-group="manage" data-subtab-target="admSubPanelFolders" type="button">📂 विषय / फ़ोल्डर</button>
+<button class="adm-subtab-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 text-xs font-bold cursor-pointer" data-subtab-group="manage" data-subtab-target="admCatManagerCard" type="button">🗂️ कैटेगरी</button>
+<button class="adm-subtab-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 text-xs font-bold cursor-pointer" data-subtab-group="manage" data-subtab-target="admHierarchyManagerCard" type="button">🧩 ग्रुप मैनेजमेंट</button>
+<button class="adm-subtab-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 text-xs font-bold cursor-pointer" data-subtab-group="manage" data-subtab-target="admMini20qCatsCard" type="button">🎯 मिनी टेस्ट (20Q)</button>
 </div>
 <!-- Merged: Exam Categories -->
 <div class="hidden bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3" data-subtab-panel="manage" id="admCatManagerCard">
@@ -12396,7 +12398,9 @@ window.__rpScrollResultTop = function () {
 </div>
 </div>
 
-<div class="rounded-xl border border-slate-200 bg-slate-50/80 p-3 space-y-3 mt-3" id="admHierarchyManagerCard">
+</div>
+<!-- Standalone Subtab: Sub-category / Folder / Topic Group Management -->
+<div class="hidden bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3" data-subtab-panel="manage" id="admHierarchyManagerCard">
   <div class="flex items-center justify-between gap-2 flex-wrap">
     <div>
       <h4 class="font-bold text-slate-800 text-xs sm:text-sm">🧩 Sub-category / फ़ोल्डर / टॉपिक ग्रुप मैनेजमेंट</h4>
@@ -12445,7 +12449,8 @@ window.__rpScrollResultTop = function () {
   </div>
 </div>
 
-<div class="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 space-y-2 mt-3" id="admMini20qCatsCard">
+<!-- Standalone Subtab: Subject-wise Mini Tests (20Q) -->
+<div class="hidden bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2" data-subtab-panel="manage" id="admMini20qCatsCard">
   <div class="flex flex-wrap items-center justify-between gap-2">
     <div class="text-xs font-bold text-indigo-800">🧩 विषयवार मिनी टेस्ट (20Q) — कैटेगरी / फ़ोल्डर / टेस्ट चुनें</div>
     <div class="flex items-center gap-1.5">
@@ -12456,8 +12461,6 @@ window.__rpScrollResultTop = function () {
   </div>
   <div id="admMini20qCatsGrid" class="flex flex-wrap gap-2"></div>
   <p id="admMini20qCatsHint" class="text-[11px] text-slate-600">जिन कैटेगरी पर टिक रहेगा, केवल उन्हीं से <b>विषयवार मिनी टेस्ट (20Q)</b> बनेंगे। कोई भी टिक न होने पर सभी डिफ़ॉल्ट कैटेगरी शामिल होंगी।</p>
-</div>
-
 </div>
 <!-- Merged: Subjects / Folders -->
 <div class="hidden bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3" data-subtab-panel="manage" id="admSubPanelFolders">
@@ -16767,8 +16770,8 @@ window.__rpScrollResultTop = function () {
           if (!group || !targetId) return;
           document.querySelectorAll(`#adminPanelView .adm-subtab-btn[data-subtab-group="${group}"]`).forEach(b => {
             b.className = b === btn
-              ? 'adm-subtab-btn px-3 py-1.5 rounded-xl bg-white text-indigo-700 shadow-xs text-xs font-bold cursor-pointer'
-              : 'adm-subtab-btn px-3 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 text-xs font-bold cursor-pointer';
+              ? 'adm-subtab-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl bg-white text-indigo-700 shadow-xs text-xs font-bold cursor-pointer'
+              : 'adm-subtab-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 text-xs font-bold cursor-pointer';
           });
           document.querySelectorAll(`#adminPanelView [data-subtab-panel="${group}"]`).forEach(panel => {
             panel.classList.toggle('hidden', panel.id !== targetId);
@@ -16776,6 +16779,7 @@ window.__rpScrollResultTop = function () {
           if (targetId === 'admSubPanelUploaded' && typeof window.rpRenderAdminHtmlList === 'function') window.rpRenderAdminHtmlList();
           if (targetId === 'admSubPanelFolders' && typeof renderAdminFoldersManager === 'function') renderAdminFoldersManager();
           if (targetId === 'admSubPanelTests' && typeof renderAdminCustomTestsList === 'function') renderAdminCustomTestsList();
+          if (targetId === 'admHierarchyManagerCard' && typeof window.rpRenderHierarchyManager === 'function') window.rpRenderHierarchyManager();
         });
       });
 
@@ -27371,12 +27375,20 @@ document.documentElement.classList.remove('overflow-hidden');
     const groups = [];
     const escG = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+    const _extTitleGrp = (t) => {
+      const raw = String((t && t.titleHi) || (t && t.titleEn) || '').trim();
+      const d1 = raw.match(/(\d{1,2}\/\d{1,2}\/\d{4})/);
+      if (d1) return d1[1];
+      const d2 = raw.match(/(\d{1,2}\s*(?:जनवरी|फ़रवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|सितम्बर|अक्टूबर|नवंबर|नवम्बर|दिसंबर|दिसम्बर|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s*\d{4})/i);
+      if (d2) return d2[1].trim();
+      return '';
+    };
     allTd.forEach(t => {
       if (!t || t._isDynamicMini) return;
       if (catVal && catVal !== 'all' && catVal !== '__new__' && String(t.category || '') !== catVal) return;
       if (subjVal && subjVal !== 'all' && subjVal !== '__new_subj__' && String(t.subject || '').trim().toLowerCase() !== subjLc) return;
       if (sfVal && String(t.subFolder || t.subfolder || '').trim().toLowerCase() !== sfVal) return;
-      const d = String(t.examDate || '').trim();
+      const d = String(t.examDate || '').trim() || _extTitleGrp(t);
       if (d && !seen.has(d.toLowerCase())) {
         seen.add(d.toLowerCase());
         groups.push(d);
@@ -27846,19 +27858,45 @@ document.documentElement.classList.remove('overflow-hidden');
 
     // 4. Topic Groups (examDate)
     const grpFiltered = activeSf === '__all__' ? subjFiltered : subjFiltered.filter(t => String(t.subFolder || t.subfolder || '').trim().toLowerCase() === activeSf.toLowerCase());
+    const _extractGroupFromTitle = (t) => {
+      const raw = String((t && t.titleHi) || (t && t.titleEn) || '').trim();
+      const d1 = raw.match(/(\d{1,2}\/\d{1,2}\/\d{4})/);
+      if (d1) return d1[1];
+      const d2 = raw.match(/(\d{1,2}\s*(?:जनवरी|फ़रवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|सितम्बर|अक्टूबर|नवंबर|नवम्बर|दिसंबर|दिसम्बर|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s*\d{4})/i);
+      if (d2) return d2[1].trim();
+      return '';
+    };
     const grpCounts = new Map();
+    const _grpCanon = new Map();
+    const addGrp = (name, inc) => {
+      const clean = String(name || '').trim();
+      if (!clean || clean === '__other__') return;
+      const lc = clean.toLowerCase();
+      const canon = _grpCanon.get(lc) || clean;
+      if (!_grpCanon.has(lc)) _grpCanon.set(lc, canon);
+      grpCounts.set(canon, (grpCounts.get(canon) || 0) + (inc ? 1 : 0));
+    };
     grpFiltered.forEach(t => {
-      const g = String(t.examDate || '').trim();
-      if (!g) return;
-      grpCounts.set(g, (grpCounts.get(g) || 0) + 1);
+      const g = String(t.examDate || '').trim() || _extractGroupFromTitle(t);
+      if (g) addGrp(g, true);
     });
+    try {
+      const bt = JSON.parse(localStorage.getItem('rp_box_titles_v1') || '{}') || {};
+      Object.keys(bt).forEach(bk => {
+        if (!bk.startsWith(activeCat + '::')) return;
+        const parts = bk.split('::');
+        if (activeSubj !== '__all__' && parts.includes('sub')) {
+          const sIdx = parts.indexOf('sub');
+          if (parts[sIdx + 1] && parts[sIdx + 1].toLowerCase() !== activeSubj.toLowerCase()) return;
+        }
+        const last = parts[parts.length - 1];
+        if (last && last !== '__other__') addGrp(last, false);
+      });
+    } catch (e) {}
     if (window.__rpCustomTopicGroups) {
       Object.entries(window.__rpCustomTopicGroups).forEach(([k, list]) => {
         if (sfScopeKey ? k === sfScopeKey : k.startsWith(activeCat + '::')) {
-          (list || []).forEach(g => {
-            const clean = String(g || '').trim();
-            if (clean && !grpCounts.has(clean)) grpCounts.set(clean, 0);
-          });
+          (list || []).forEach(g => addGrp(g, false));
         }
       });
     }
