@@ -9166,7 +9166,43 @@ window.__rpScrollResultTop = function () {
         });
         shrunk.pausedTests = lightPaused;
       }
-      return JSON.parse(JSON.stringify(shrunk));
+      let jFinal = JSON.stringify(shrunk);
+      if (rpUtf8ByteLen(jFinal) > 780000) {
+        const stripHeavy = (mapObj) => {
+          if (!mapObj || typeof mapObj !== 'object') return mapObj;
+          const out = {};
+          Object.keys(mapObj).forEach(k => {
+            const e = mapObj[k];
+            if (!e || typeof e !== 'object') { out[k] = e; return; }
+            const c = Object.assign({}, e);
+            delete c.qTimes;
+            delete c.qKeys;
+            delete c.marked;
+            if (Array.isArray(c.attempts)) {
+              c.attempts = c.attempts.slice(0, 1).map(a => {
+                if (!a || typeof a !== 'object') return a;
+                const ac = Object.assign({}, a);
+                delete ac.qTimes;
+                delete ac.qKeys;
+                delete ac.marked;
+                return ac;
+              });
+            }
+            out[k] = c;
+          });
+          return out;
+        };
+        if (shrunk.progress) shrunk.progress = stripHeavy(shrunk.progress);
+        if (shrunk.practiceProgress) shrunk.practiceProgress = stripHeavy(shrunk.practiceProgress);
+        if (shrunk.pausedTests) shrunk.pausedTests = {};
+        shrunk.pausedTest = null;
+        if (shrunk.appSettings && typeof shrunk.appSettings === 'object') {
+          delete shrunk.appSettings.reports;
+          delete shrunk.appSettings.customData;
+        }
+        jFinal = JSON.stringify(shrunk);
+      }
+      return JSON.parse(jFinal);
     }
 
     window.rpSerializeSafeCloudPayload = serializeSafeCloudPayload;
@@ -9237,7 +9273,7 @@ window.__rpScrollResultTop = function () {
           if (_lc > 0) payload.loginCount = _lc;
         } catch (e) {}
         const safeMainPayload = serializeSafeCloudPayload(payload);
-        try { _lastPayloadKb = Math.round(rpUtf8ByteLen(JSON.stringify(safeMainPayload)) / 1024); } catch (e) {}
+        try { _lastPayloadKb = Math.round(rpUtf8ByteLen(JSON.stringify(safeMainPayload)) / 1024); window.__rpLastSyncKb = _lastPayloadKb; } catch (e) {}
         let _repDirtySnap = 0;
         try { _repDirtySnap = Number(localStorage.getItem('rp_reports_dirty_at') || 0); } catch (e) {}
         const _saveMainDoc = async () => {
@@ -9304,7 +9340,10 @@ window.__rpScrollResultTop = function () {
       } catch (err) {
         console.error("Cloud save error:", err);
         const _kbInfo = (typeof _lastPayloadKb !== 'undefined' && _lastPayloadKb > 0) ? ` (${_lastPayloadKb}KB)` : '';
-        setSyncStatus(err && err.code === "timeout" ? "⚠️ सिंक धीमा (लोकल सेव)" : ("⚠️ सिंक त्रुटि: " + (err && err.code ? err.code : "Error") + _kbInfo));
+        const _errMsg = err && err.code === "timeout" ? "⚠️ सिंक धीमा (लोकल सेव)" : ("⚠️ सिंक त्रुटि: " + (err && err.code ? err.code : "Error") + _kbInfo);
+        window.__rpLastSyncErr = _errMsg;
+        setSyncStatus(_errMsg);
+        if (typeof window.showToast === 'function') window.showToast(_errMsg);
         return false;
       } finally {
         _rpCloudSaving = false;
@@ -9572,7 +9611,14 @@ window.__rpScrollResultTop = function () {
               await window.syncAllMediaWithCloud({ force: !silent }).catch(() => {});
             }
             if (savedOk) {
+              window.__rpLastSyncErr = '';
               setSyncStatus("☁️ सिंक्ड");
+              if (!silent && typeof window.showToast === 'function') {
+                const _tCnt = Object.keys(state.progress || {}).length;
+                const _pCnt = Object.keys(state.practiceProgress || {}).length;
+                const _kbTxt = window.__rpLastSyncKb ? ` • ${window.__rpLastSyncKb}KB` : '';
+                window.showToast(`✅ सिंक पूरा: ${_tCnt} टेस्ट • ${_pCnt} अभ्यास${_kbTxt}`);
+              }
             }
           } catch (e) {
             console.error("syncFromCloud error:", e);
