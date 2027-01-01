@@ -599,6 +599,10 @@
       --rp-input-bg: #141210;
       --rp-input-border: #443d36;
     }
+    html.sepia-mode,
+    body.sepia-mode {
+      --rp-bg-card: #fbf6e9;
+    }
     .q-html, .opt-html { font-size: var(--q-font-size) !important; }
     .sol-html, .sol-html p, .sol-html div, .sol-html ul, .sol-html li, .sol-html span { font-size: var(--q-font-size) !important; line-height: 1.65 !important; }
     html { background-color: #f1f5f9; color-scheme: light; }
@@ -3035,7 +3039,7 @@ window.__rpScrollResultTop = function () {
 </select>
 </div>
 <div>
-<label class="block font-bold text-slate-700 mb-1">व्याख्या (Solution / Important Points)</label>
+<label class="block font-bold text-slate-700 mb-1">व्याख्या (Solution / 📌 Important Points)</label>
 <textarea class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-xs sm:text-sm leading-relaxed font-mono min-h-[260px] resize-y" id="admEditSol" rows="12"></textarea>
 </div>
 <p class="hidden text-xs font-semibold text-emerald-700" id="admEditQStatus"></p>
@@ -21437,6 +21441,9 @@ window.__rpScrollResultTop = function () {
       if (!cleaned) return '';
       if (cleaned.includes('|')) {
         const ps = cleaned.split('|').map(x => x.trim()).filter(Boolean);
+        if (ps.length >= 2 && /^Computer$/i.test(ps[0])) {
+          return `Computer ${ps.slice(1).join(' ')}`.replace(/\s{2,}/g, ' ').trim();
+        }
         return ps.join(' | ');
       }
       const mSub = cleaned.match(/^(Physics|Chemistry|Biology|Mathematics|Maths|Math|Reasoning|Computer|General\s+Knowledge|GK|GS|General\s+Science|Science|Current\s+Affairs|Static\s+GK|History|Geography|Polity|Economy|Environment|English|Hindi)\s+([\s\S]+)$/i);
@@ -21444,6 +21451,7 @@ window.__rpScrollResultTop = function () {
         let s = mSub[1].trim();
         let tp = mSub[2].replace(/^[:\-–—\/]+\s*/, '').trim();
         if (/^Math/i.test(s)) s = 'Maths';
+        if (/^Computer$/i.test(s)) return tp ? `Computer ${tp}` : 'Computer';
         if (tp) return `${s} | ${tp}`;
       }
       return cleaned;
@@ -21469,7 +21477,7 @@ window.__rpScrollResultTop = function () {
           }
         } else {
           const direct = splitSubjectTopic(mFallback);
-          if (direct.includes('|')) return cleanPrefix(direct);
+          if (direct.includes('|') || /^Computer\s+/i.test(direct)) return cleanPrefix(direct);
           examPrefix = cleanPrefix(mFallback);
         }
       }
@@ -25644,6 +25652,148 @@ document.documentElement.classList.remove('overflow-hidden');
     if (typeof MutationObserver === 'function' && document.body) {
       var obs = new MutationObserver(scheduleScan);
       obs.observe(document.body, { childList: true, subtree: true });
+    }
+  }
+})();
+</script>
+<script id="rpImportantPointsNormalizeScript">
+(function () {
+  var CONTAINER_SEL = '#solText, #practiceSolBox, .sol-html';
+  var OLD_HEADING_RE = /(?:[📌🎯💡]\s*)*महत्वपूर्ण\s+विकल्प\s*(?:\(\s*Exam\s+Points\s*\))?\s*:|(?:[📌🎯💡]\s*)*परीक्षा[\s\-–—]+उपयोगी\s+अतिरिक्त\s+बिंदु\s*:/gi;
+  var CANON_HEADING = '📌 Important Points:';
+  var CANON_EXACT_RE = /^📌\s*Important\s+Points\s*:$/i;
+  var SKIP_TAGS = { INPUT: 1, TEXTAREA: 1, SCRIPT: 1, STYLE: 1, SVG: 1, OPTION: 1 };
+  var isRunning = false;
+
+  function normText(s) {
+    return String(s || '').replace(/\s+/g, ' ').replace(/[।.,;:!?'"`]+$/g, '').trim().toLowerCase();
+  }
+
+  function nextNonEmptySibling(node) {
+    var cur = node ? node.nextSibling : null;
+    while (cur) {
+      if (cur.nodeType === 3 && !cur.nodeValue.trim()) {
+        cur = cur.nextSibling;
+        continue;
+      }
+      if (cur.nodeType === 1 && cur.tagName === 'BR') {
+        cur = cur.nextSibling;
+        continue;
+      }
+      return cur;
+    }
+    return null;
+  }
+
+  function normalizeContainer(container) {
+    if (!container || SKIP_TAGS[container.tagName]) return;
+    // Skip outer container if it wraps inner .sol-html elements (handled individually)
+    if (container.id === 'revList' || container.id === 'reviewList') return;
+
+    var walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
+    var nodes = [];
+    var n;
+    while ((n = walker.nextNode())) {
+      if (!n.nodeValue || !n.parentNode) continue;
+      var p = n.parentNode;
+      var skip = false;
+      while (p && p !== container) {
+        if (SKIP_TAGS[p.tagName]) { skip = true; break; }
+        p = p.parentNode;
+      }
+      if (!skip && OLD_HEADING_RE.test(n.nodeValue)) {
+        OLD_HEADING_RE.lastIndex = 0;
+        nodes.push(n);
+      } else {
+        OLD_HEADING_RE.lastIndex = 0;
+      }
+    }
+
+    nodes.forEach(function (textNode) {
+      var val = textNode.nodeValue;
+      var updated = val.replace(OLD_HEADING_RE, CANON_HEADING);
+      updated = updated.replace(/(?:📌\s*){2,}Important\s+Points\s*:/gi, CANON_HEADING);
+      if (updated !== val) textNode.nodeValue = updated;
+    });
+
+    // Merge duplicate 📌 Important Points: sections inside the same question container
+    var headings = [];
+    container.querySelectorAll('b, strong, h3, h4').forEach(function (el) {
+      var txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (CANON_EXACT_RE.test(txt)) headings.push(el);
+    });
+
+    if (headings.length > 1) {
+      var primaryH = headings[0];
+      var primaryUl = nextNonEmptySibling(primaryH);
+      if (primaryUl && primaryUl.nodeType === 1 && primaryUl.tagName === 'UL') {
+        var seen = {};
+        primaryUl.querySelectorAll('li').forEach(function (li) {
+          var k = normText(li.textContent);
+          if (k) seen[k] = true;
+        });
+
+        for (var i = 1; i < headings.length; i++) {
+          var dupH = headings[i];
+          var dupUl = nextNonEmptySibling(dupH);
+          if (dupUl && dupUl.nodeType === 1 && dupUl.tagName === 'UL') {
+            var items = Array.prototype.slice.call(dupUl.querySelectorAll(':scope > li'));
+            items.forEach(function (li) {
+              var k = normText(li.textContent);
+              if (k && !seen[k]) {
+                seen[k] = true;
+                primaryUl.appendChild(li);
+              }
+            });
+            if (dupUl.parentNode) dupUl.parentNode.removeChild(dupUl);
+          }
+          // Remove dangling <br> right before duplicate heading
+          var prev = dupH.previousSibling;
+          while (prev && prev.nodeType === 3 && !prev.nodeValue.trim()) prev = prev.previousSibling;
+          if (prev && prev.nodeType === 1 && prev.tagName === 'BR' && prev.parentNode) {
+            prev.parentNode.removeChild(prev);
+          }
+          // If heading is wrapped inside a sole <p> or <div>, remove the wrapper
+          var parent = dupH.parentNode;
+          if (parent && parent !== container && (parent.tagName === 'P' || parent.tagName === 'DIV') && normText(parent.textContent) === normText(dupH.textContent)) {
+            if (parent.parentNode) parent.parentNode.removeChild(parent);
+          } else if (dupH.parentNode) {
+            dupH.parentNode.removeChild(dupH);
+          }
+        }
+      }
+    }
+  }
+
+  function scanAll() {
+    if (isRunning) return;
+    isRunning = true;
+    try {
+      document.querySelectorAll(CONTAINER_SEL).forEach(normalizeContainer);
+    } catch (_) {}
+    isRunning = false;
+  }
+
+  var timer = null;
+  function scheduleScan() {
+    if (isRunning || timer) return;
+    timer = setTimeout(function () {
+      timer = null;
+      scanAll();
+    }, 50);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      scheduleScan();
+      if (typeof MutationObserver === 'function' && document.body) {
+        new MutationObserver(scheduleScan).observe(document.body, { childList: true, subtree: true });
+      }
+    });
+  } else {
+    scheduleScan();
+    if (typeof MutationObserver === 'function' && document.body) {
+      new MutationObserver(scheduleScan).observe(document.body, { childList: true, subtree: true });
     }
   }
 })();
