@@ -25656,6 +25656,11 @@ document.documentElement.classList.remove('overflow-hidden');
   }
 })();
 </script>
+<style id="rpImportantPointsColorStyle">
+  .rp-ip-heading { color: #92400e !important; font-weight: 700; }
+  body.dark-mode .rp-ip-heading,
+  html.dark-mode .rp-ip-heading { color: #fcd34d !important; }
+</style>
 <script id="rpImportantPointsNormalizeScript">
 (function () {
   var CONTAINER_SEL = '#solText, #practiceSolBox, .sol-html';
@@ -25720,7 +25725,10 @@ document.documentElement.classList.remove('overflow-hidden');
     var headings = [];
     container.querySelectorAll('b, strong, h3, h4').forEach(function (el) {
       var txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
-      if (CANON_EXACT_RE.test(txt)) headings.push(el);
+      if (CANON_EXACT_RE.test(txt)) {
+        el.classList.add('rp-ip-heading');
+        headings.push(el);
+      }
     });
 
     if (headings.length > 1) {
