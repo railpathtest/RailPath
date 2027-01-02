@@ -8129,12 +8129,28 @@ window.__rpScrollResultTop = function () {
             if (!dup) customSubjs.push(ms);
           });
         }
+        const _utf8Len = (str) => (typeof TextEncoder !== 'undefined') ? new TextEncoder().encode(str).length : str.length * 2;
         const rawTests = Array.isArray(customTests) ? customTests : [];
-        const cleanTests = metaOnly ? [] : JSON.parse(JSON.stringify(rawTests)).map(t => (typeof window.__rpNormalizeCustomTest === 'function' ? window.__rpNormalizeCustomTest(t) : t));
+        const cleanTests = [];
+        const testSizes = [];
+        let totalTestsBytes = 0;
+        if (!metaOnly) {
+          for (let i = 0; i < rawTests.length; i++) {
+            const rawStr = JSON.stringify(rawTests[i]);
+            let obj = JSON.parse(rawStr);
+            if (typeof window.__rpNormalizeCustomTest === 'function') obj = window.__rpNormalizeCustomTest(obj);
+            cleanTests.push(obj);
+            const tBytes = _utf8Len(rawStr) + 2;
+            testSizes.push(tBytes);
+            totalTestsBytes += tBytes;
+          }
+        }
         const nowTs = Date.now();
         const baseMeta = { categories: cats, deletedCatIds: delCats, categoryOverrides: catOv, categoryOrder: catOrd, testOverrides: testOv, testOrder: testOrd, subjectOrder: subjOrd, customSubjects: customSubjs, subFolderOrder: subFolderOrder, boxTitles: boxTitles, boxTitlesUpdatedAt: boxTitlesUpdatedAt, boxOrder: boxOrder, boxOrderUpdatedAt: boxOrderUpdatedAt, updatedAt: nowTs };
         if (Array.isArray(deletedIds)) baseMeta.deletedIds = deletedIds;
-        const cleanMeta = JSON.parse(JSON.stringify(baseMeta));
+        const cleanMetaStr = JSON.stringify(baseMeta);
+        const cleanMeta = JSON.parse(cleanMetaStr);
+        const metaBytes = _utf8Len(cleanMetaStr);
         const _rpWriteWithRetry = async (writeFn, timeoutMs, label) => {
           try {
             return await rpWithTimeout(writeFn(), timeoutMs, label);
@@ -8146,41 +8162,50 @@ window.__rpScrollResultTop = function () {
         if (metaOnly) {
           await _rpWriteWithRetry(() => setDoc(doc(db, "public_media", "railpath_custom_tests"), cleanMeta, { merge: true }), 25000, 'custom_tests_meta');
         } else {
-          const fullPayload = Object.assign({ tests: cleanTests, testChunkCount: 0 }, cleanMeta);
-          const byteLen = (obj) => {
-            const s = JSON.stringify(obj);
-            return (typeof TextEncoder !== 'undefined') ? new TextEncoder().encode(s).length : s.length * 2;
-          };
-          if (byteLen(fullPayload) <= 700000) {
+          if (totalTestsBytes + metaBytes + 200 <= 700000) {
+            const fullPayload = Object.assign({ tests: cleanTests, testChunkCount: 0 }, cleanMeta);
             await _rpWriteWithRetry(() => setDoc(doc(db, "public_media", "railpath_custom_tests"), fullPayload, { merge: true }), 30000, 'custom_tests_single');
           } else {
             const chunks = [];
             let curChunk = [];
             let curSize = 200;
-            for (const t of cleanTests) {
-              const tSize = byteLen(t) + 2;
-              if (curChunk.length > 0 && curSize + tSize > 250000) {
+            const CHUNK_LIMIT = 650000;
+            for (let i = 0; i < cleanTests.length; i++) {
+              const tSize = testSizes[i];
+              if (curChunk.length > 0 && curSize + tSize > CHUNK_LIMIT) {
                 chunks.push(curChunk);
                 curChunk = [];
                 curSize = 200;
               }
-              curChunk.push(t);
+              curChunk.push(cleanTests[i]);
               curSize += tSize;
             }
             if (curChunk.length > 0) chunks.push(curChunk);
-            for (let ci = 0; ci < chunks.length; ci++) {
-              if (!silentStatus) setSyncStatus(`⏳ टेस्ट सिंक (${ci + 1}/${chunks.length})...`);
-              const ch = chunks[ci];
-              await _rpWriteWithRetry(() => setDoc(doc(db, "public_media", `railpath_custom_tests_c_${ci}`), {
-                chunkIndex: ci,
-                tests: ch,
-                updatedAt: nowTs
-              }), 60000, `custom_tests_chunk_${ci}`);
+            let doneChunks = 0;
+            const CONCURRENCY = 3;
+            for (let start = 0; start < chunks.length; start += CONCURRENCY) {
+              const batch = chunks.slice(start, start + CONCURRENCY);
+              if (!silentStatus) setSyncStatus(`⏳ टेस्ट सिंक (${doneChunks}/${chunks.length})...`);
+              await Promise.all(batch.map((ch, offset) => {
+                const ci = start + offset;
+                return _rpWriteWithRetry(() => setDoc(doc(db, "public_media", `railpath_custom_tests_c_${ci}`), {
+                  chunkIndex: ci,
+                  tests: ch,
+                  updatedAt: nowTs
+                }), 60000, `custom_tests_chunk_${ci}`).then(() => {
+                  doneChunks++;
+                  if (!silentStatus) setSyncStatus(`⏳ टेस्ट सिंक (${doneChunks}/${chunks.length})...`);
+                });
+              }));
             }
             await _rpWriteWithRetry(() => setDoc(doc(db, "public_media", "railpath_custom_tests"), Object.assign({ tests: [], testChunkCount: chunks.length }, cleanMeta), { merge: true }), 30000, 'custom_tests_index');
           }
         }
         window._rpLastCtUpdatedAt = nowTs;
+        if (!metaOnly) {
+          window.__rpLastManualCtSyncOkAt = Date.now();
+          if (typeof window.__rpCancelScheduledMediaSync === 'function') window.__rpCancelScheduledMediaSync();
+        }
         if (!silentStatus) setSyncStatus("☁️ सिंक्ड");
         return { ok: true };
       } catch (e) {
@@ -19545,6 +19570,7 @@ window.__rpScrollResultTop = function () {
         }
         if (stEl) stEl.textContent = '⏳ टेस्ट सेव व क्लाउड सिंक हो रहा है...';
         let ctSyncRes = null;
+        if (typeof window.__rpCancelScheduledMediaSync === 'function') window.__rpCancelScheduledMediaSync();
         if (window.rpSyncCustomTestsToCloud) {
           ctSyncRes = await window.rpSyncCustomTestsToCloud(cts, undefined, undefined, undefined, { silent: false, metaOnly: false });
         }
@@ -25656,6 +25682,7 @@ document.documentElement.classList.remove('overflow-hidden');
   }
 })();
 </script>
+
 <style id="rpImportantPointsColorStyle">
   .rp-ip-heading { color: #92400e !important; font-weight: 700; }
   body.dark-mode .rp-ip-heading,
@@ -28538,6 +28565,11 @@ document.documentElement.classList.remove('overflow-hidden');
       }
     }, 1500);
   }
+
+  window.__rpCancelScheduledMediaSync = function() {
+    clearTimeout(_mediaTimer);
+    _mediaTimer = null;
+  };
 
   function scheduleMediaSync() {
     try { _origSet.call(localStorage, 'rp_custom_tests_dirty_v1', String(Date.now())); } catch (_) {}
